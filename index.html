@@ -26,7 +26,12 @@
       <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 22c-2-6 2-14 9-15 6-1 12 3 11 9-1 5-5 6-8 9-3 3-10 3-12-3z"/><circle cx="15" cy="15" r="3"/></svg>
       <span>Graduador <em>de vías</em></span>
     </a>
-    <a href="#/nueva" class="boton boton-chico"><span aria-hidden="true">＋</span> Cargar vía</a>
+    <div class="barra-acciones">
+      <a href="#/sugerencias" class="boton-icono" aria-label="Mandar una sugerencia" title="Sugerencias">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg>
+      </a>
+      <a href="#/nueva" class="boton boton-chico"><span aria-hidden="true">＋</span> Cargar vía</a>
+    </div>
   </header>
   <div id="instalar" class="instalar" hidden>
     <img src="icons/icon-192.png" alt="" width="40" height="40">
@@ -35,9 +40,6 @@
     <button type="button" class="instalar-cerrar" id="btn-cerrar-instalar" aria-label="Cerrar">×</button>
   </div>
   <main id="app"></main>
-  <footer class="pie">
-    <a href="#/sugerencias">¿Ideas para mejorar la app? Mandanos una sugerencia</a>
-  </footer>
   <dialog id="visor" class="visor" aria-label="Foto de la vía">
     <img alt="Inicio de la vía">
     <button type="button" class="visor-cerrar" aria-label="Cerrar">×</button>
@@ -74,7 +76,7 @@
           <label class="boton boton-chico boton-secundario"><input class="foto-input" type="file" accept="image/*">Elegir de la galería</label>
         </div>
       </div>
-      <label>Nombre<input name="nombre" required maxlength="80" placeholder="Ej: La amarilla del techo"></label>
+      <label><span>Nombre <small>(opcional)</small></span><input name="nombre" maxlength="80" placeholder="Si no tiene, se muestra el color y el sector"></label>
       <div class="campo">
         <span class="etiqueta">Color de presas</span>
         <div class="muestras" id="muestras"></div>

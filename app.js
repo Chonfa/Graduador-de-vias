@@ -152,6 +152,15 @@ function normalizar(s) {
   return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
 }
 
+// El nombre es opcional: si no tiene, se arma con el color y el sector ("Amarilla · Placa izquierda").
+// Los colores de la lista se pasan a femenino porque se lee como "la vía amarilla".
+function tituloVia(v) {
+  if (v.nombre) return v.nombre;
+  const conocido = COLORES.find(([n]) => normalizar(n) === normalizar(v.color));
+  const color = conocido ? conocido[0].replace(/o$/, 'a') : v.color;
+  return [color, v.sector].filter(Boolean).join(' · ') || 'Vía sin nombre';
+}
+
 function colorPresa(nombre) {
   const n = normalizar(nombre);
   const c = n && COLORES.find(([, raiz]) => n.startsWith(raiz));
@@ -256,7 +265,7 @@ async function vistaLista() {
     const activa = filtro.desmontadas ? '0' : '1';
     const filtradas = vias.filter((v) => v.activa === activa &&
       (!filtro.sector || v.sector === filtro.sector) &&
-      normalizar([v.nombre, v.sector, v.color, v.grado, v.armador].join(' ')).includes(q));
+      normalizar([tituloVia(v), v.sector, v.color, v.grado, v.armador].join(' ')).includes(q));
 
     if (!filtradas.length) {
       ul.innerHTML = !vias.length
@@ -271,7 +280,7 @@ async function vistaLista() {
           <span class="grado">${esc(v.grado)}</span>
         </div>
         <div class="tarjeta-info">
-          <div class="tarjeta-titulo">${colorPresa(v.color) ? `<span class="punto"${estiloPresa(v.color)}></span>` : ''}${esc(v.nombre)}</div>
+          <div class="tarjeta-titulo">${colorPresa(v.color) ? `<span class="punto"${estiloPresa(v.color)}></span>` : ''}${esc(tituloVia(v))}</div>
           ${subtitulo(v) ? `<div class="tarjeta-sub">${esc(subtitulo(v))}</div>` : ''}
           <div class="tarjeta-pie">
             ${veredictoHTML(v)}
@@ -304,8 +313,9 @@ async function vistaLista() {
   }
 }
 
+// Sin nombre, el color y el sector ya van en el título: no se repiten abajo.
 function subtitulo(v) {
-  return [v.sector, v.color, v.armador && `por ${v.armador}`].filter(Boolean).join(' · ');
+  return [v.nombre && v.sector, v.nombre && v.color, v.armador && `por ${v.armador}`].filter(Boolean).join(' · ');
 }
 
 function vistaSugerencias() {
@@ -391,10 +401,15 @@ function vistaNueva() {
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    error.textContent = '';
+    // Sin nombre, el color es lo que permite reconocerla (el título se arma con él).
+    if (!form.nombre.value.trim() && !form.color.value.trim()) {
+      error.textContent = 'Si no le ponés nombre, elegí el color de las presas';
+      return;
+    }
     const boton = form.querySelector('button[type=submit]');
     boton.disabled = true;
     boton.textContent = 'Guardando…';
-    error.textContent = '';
     try {
       const { foto: _, ...valores } = Object.fromEntries(new FormData(form));
       try {
@@ -450,9 +465,11 @@ function dibujarVia(id) {
     });
   }
   $('.pill-desmontada').hidden = v.activa === '1';
-  $('.nombre').textContent = v.nombre;
+  $('.nombre').textContent = tituloVia(v);
   $('.meta').innerHTML = (hex ? `<span class="punto" style="--presa:${hex}"></span>` : '') +
     esc([v.color, v.sector].filter(Boolean).join(' · '));
+  // Sin nombre, el color y el sector ya están en el título.
+  $('.meta').hidden = !v.nombre;
   const cuando = hace(v.creada);
   $('.armado').textContent = (v.armador ? `Armada por ${v.armador} · ` : 'Armada ') +
     (/^\d/.test(cuando) ? `el ${cuando}` : cuando);
@@ -660,7 +677,6 @@ async function router() {
   if (visor.open) visor.close();
   vistaActual++;
   const [, ruta, id] = location.hash.split('/');
-  document.querySelector('.pie').hidden = ruta === 'sugerencias';
   try {
     if (ruta === 'nueva') vistaNueva();
     else if (ruta === 'sugerencias') vistaSugerencias();

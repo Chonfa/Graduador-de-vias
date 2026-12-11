@@ -108,14 +108,16 @@ function texto(v, max) {
 function crearVia(b) {
   const nombre = texto(b.nombre, 80);
   const grado = texto(b.grado, 5);
-  if (!nombre) throw new Error('Falta el nombre');
+  const color = texto(b.color, 30);
+  // El nombre es opcional; sin nombre, la página la muestra por color y sector.
+  if (!nombre && !color) throw new Error('Si no le ponés nombre, elegí el color de las presas');
   if (!GRADOS.includes(grado)) throw new Error('Grado inválido');
   const id = Utilities.getUuid().slice(0, 8);
   hoja('vias').appendRow(fila('vias', {
     id,
     nombre,
     sector: texto(b.sector, 60),
-    color: texto(b.color, 30),
+    color,
     grado,
     descripcion: texto(b.descripcion, 1000),
     foto: guardarFoto(b.foto, id),

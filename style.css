@@ -371,6 +371,15 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .visor-cerrar:focus:not(:focus-visible) { outline: none; }
 
 /* Sugerencias */
-.pie { max-width: 980px; margin: 0 auto; padding: 8px 16px calc(28px + env(safe-area-inset-bottom)); text-align: center; }
-.pie a { color: var(--muted); font-size: .9rem; font-weight: 600; }
+.barra-acciones { display: flex; align-items: center; gap: 8px; }
+.boton-icono {
+  display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px;
+  background: rgb(255 255 255 / .1); color: #f4f1ec;
+}
+.barra-top { gap: 8px; }
+.logo, .barra-acciones .boton { white-space: nowrap; }
+/* En celulares angostos el logo queda en "Graduador" para que entre todo en una línea. */
+@media (max-width: 400px) { .logo em { display: none; } }
+.boton-icono:hover { background: rgb(255 255 255 / .18); }
+.boton-icono svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .bajada { color: var(--muted); margin: 4px 0 0; }
