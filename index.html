@@ -58,15 +58,19 @@
     <a href="#/" class="volver">← Volver</a>
     <h1>Cargar vía</h1>
     <form id="form-via" class="form">
-      <label class="foto-drop">
-        <input name="foto" type="file" accept="image/*" capture="environment">
+      <div class="foto-drop">
         <img id="preview" hidden alt="">
         <span class="foto-texto">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
-          <b>Sacá una foto del inicio</b>
+          <b>Foto del inicio</b>
           <small>Que se vean las presas de salida</small>
         </span>
-      </label>
+        <!-- Sin nombre a propósito: la foto se manda aparte, ya achicada. -->
+        <div class="foto-botones">
+          <label class="boton boton-chico"><input class="foto-input" type="file" accept="image/*" capture="environment">Sacar foto</label>
+          <label class="boton boton-chico boton-secundario"><input class="foto-input" type="file" accept="image/*">Elegir de la galería</label>
+        </div>
+      </div>
       <label>Nombre<input name="nombre" required maxlength="80" placeholder="Ej: La amarilla del techo"></label>
       <div class="campo">
         <span class="etiqueta">Color de presas</span>

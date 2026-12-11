@@ -173,21 +173,22 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .error:empty { display: none; }
 
 .foto-drop {
-  position: relative; display: block !important;
-  aspect-ratio: 16 / 10;
+  position: relative;
+  aspect-ratio: 16 / 10; min-height: 210px;
   border: 2px dashed var(--border); border-radius: var(--radio);
-  background: var(--card); overflow: hidden; cursor: pointer;
+  background: var(--card); overflow: hidden;
 }
-.foto-drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .foto-drop img { width: 100%; height: 100%; object-fit: cover; }
-.foto-texto { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 2px; color: var(--muted); text-align: center; pointer-events: none; }
+.foto-texto { position: absolute; inset: 0 0 56px; display: grid; place-content: center; justify-items: center; gap: 2px; color: var(--muted); text-align: center; pointer-events: none; }
 .foto-texto svg { width: 40px; height: 40px; color: var(--accent); margin-bottom: 6px; }
 .foto-texto b { color: var(--text); font-size: 1.05rem; }
 .foto-texto small { font-weight: 500; }
+.foto-botones { position: absolute; inset: auto 10px 12px; display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+.form .foto-botones label { display: inline-flex; align-items: center; position: relative; overflow: hidden; cursor: pointer; }
+.foto-botones input { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 0; }
 .foto-drop.con-foto { border-style: solid; }
-.foto-drop.con-foto .foto-texto { inset: auto 10px 10px auto; display: block; padding: 6px 12px; border-radius: 99px; background: rgb(0 0 0 / .65); color: #fff; font-size: .85rem; }
-.foto-drop.con-foto .foto-texto > :not(b) { display: none; }
-.foto-drop.con-foto .foto-texto b { color: #fff; font-size: .85rem; }
+.foto-drop.con-foto .foto-texto { display: none; }
+.foto-drop.con-foto .boton-secundario { background: rgb(0 0 0 / .65); color: #fff; }
 
 .muestras { display: flex; flex-wrap: wrap; gap: 10px; }
 .muestra {

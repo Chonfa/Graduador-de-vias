@@ -338,19 +338,23 @@ function vistaNueva() {
   });
   form.color.addEventListener('input', marcarMuestra);
 
-  form.foto.addEventListener('change', async () => {
-    const file = form.foto.files[0];
+  // Dos entradas: una abre la cámara y la otra la galería. Cualquiera de las dos
+  // reemplaza la foto elegida antes.
+  drop.querySelectorAll('.foto-input').forEach((input) => input.addEventListener('change', async () => {
+    const file = input.files[0];
+    input.value = '';
+    if (!file) return;
+    error.textContent = '';
     try {
-      foto = file ? await comprimirFoto(file) : null;
+      foto = await comprimirFoto(file);
     } catch (err) {
       foto = null;
       error.textContent = err.message;
     }
     preview.hidden = !foto;
     drop.classList.toggle('con-foto', !!foto);
-    drop.querySelector('.foto-texto b').textContent = foto ? 'Cambiar foto' : 'Sacá una foto del inicio';
     if (foto) preview.src = foto;
-  });
+  }));
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
