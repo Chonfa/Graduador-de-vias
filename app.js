@@ -677,6 +677,8 @@ async function router() {
   if (visor.open) visor.close();
   vistaActual++;
   const [, ruta, id] = location.hash.split('/');
+  // El CSS lo usa para mostrar el botón flotante de sugerencias solo en la lista.
+  document.body.dataset.ruta = ['nueva', 'sugerencias', 'via'].includes(ruta) ? ruta : 'lista';
   try {
     if (ruta === 'nueva') vistaNueva();
     else if (ruta === 'sugerencias') vistaSugerencias();

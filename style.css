@@ -382,4 +382,19 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 @media (max-width: 400px) { .logo em { display: none; } }
 .boton-icono:hover { background: rgb(255 255 255 / .18); }
 .boton-icono svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* Botón flotante: solo en la lista, que es donde entra todo el mundo. En el detalle de una vía
+   chocaría con "La encadené", así que ahí queda el ícono de la barra de arriba. */
+.flotante {
+  position: fixed; z-index: 15;
+  right: max(16px, env(safe-area-inset-right)); bottom: calc(18px + env(safe-area-inset-bottom));
+  display: none; align-items: center; gap: 8px;
+  padding: 12px 18px 12px 14px; border-radius: 99px;
+  background: #1d1b18; color: #fff; text-decoration: none; font-weight: 700;
+  box-shadow: 0 8px 24px rgb(0 0 0 / .28); animation: aparecer .25s ease-out;
+}
+.flotante svg { width: 22px; height: 22px; fill: none; stroke: var(--accent); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.flotante:active { transform: scale(.96); }
+body[data-ruta=lista] .flotante { display: flex; }
+body[data-ruta=lista] .boton-icono { display: none; }
+@media (prefers-color-scheme: dark) { .flotante { background: #f4f1ec; color: #1d1b18; } }
 .bajada { color: var(--muted); margin: 4px 0 0; }
