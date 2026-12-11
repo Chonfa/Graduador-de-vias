@@ -11,7 +11,7 @@ App web para que la gente del gimnasio opine si las vías están bien graduadas.
 ## Cómo funciona
 
 - **GitHub Pages** sirve la página (`index.html`, `app.js`, `style.css`, `grados.js`, `config.js`).
-- **Google Sheets** es la base de datos: hojas `vias` y `encadenes`.
+- **Google Sheets** es la base de datos: hojas `vias`, `encadenes` y `sugerencias`. Las sugerencias solo se ven en la planilla, no en la página.
 - **Google Drive** guarda las fotos, en la carpeta "Grados del gimnasio - fotos".
 - **Apps Script** (`apps-script/Code.gs`) conecta la página con la planilla.
 
@@ -57,6 +57,7 @@ suelen bloquear que el script sea público o que las fotos se compartan con link
 
 ## Mantenimiento
 
+- **Leer las sugerencias:** están en la hoja `sugerencias`, que se crea sola con la primera que llega.
 - **Moderar:** editá o borrá filas directamente en la planilla. Si borrás una vía, borrá también sus filas en `encadenes`.
 - **Si cambiás `Code.gs`:** tenés que publicar una versión nueva en **Implementar → Gestionar implementaciones → ✏️ → Versión: Nueva versión**.
   Si no, la URL sigue usando el código viejo. La URL no cambia.

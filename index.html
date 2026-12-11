@@ -35,6 +35,9 @@
     <button type="button" class="instalar-cerrar" id="btn-cerrar-instalar" aria-label="Cerrar">×</button>
   </div>
   <main id="app"></main>
+  <footer class="pie">
+    <a href="#/sugerencias">¿Ideas para mejorar la app? Mandanos una sugerencia</a>
+  </footer>
   <dialog id="visor" class="visor" aria-label="Foto de la vía">
     <img alt="Inicio de la vía">
     <button type="button" class="visor-cerrar" aria-label="Cerrar">×</button>
@@ -143,6 +146,18 @@
       <ul class="encadenes"></ul>
       <button class="link" id="btn-activa"></button>
     </article>
+  </template>
+
+  <template id="t-sugerencias">
+    <a href="#/" class="volver">← Volver</a>
+    <h1>Sugerencias</h1>
+    <p class="bajada">¿Qué le agregarías o cambiarías a la app? ¿Algo no anda? Contanos.</p>
+    <form id="form-sugerencia" class="form">
+      <label>Tu sugerencia<textarea name="texto" rows="6" required maxlength="2000" placeholder="Ej: estaría bueno poder filtrar por grado"></textarea></label>
+      <label><span>Tu nombre <small>(opcional)</small></span><input name="nombre" maxlength="60" autocomplete="nickname"></label>
+      <p class="error" id="error"></p>
+      <button type="submit" class="boton boton-grande">Mandar sugerencia</button>
+    </form>
   </template>
 
   <script src="config.js"></script>

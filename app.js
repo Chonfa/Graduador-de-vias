@@ -308,6 +308,39 @@ function subtitulo(v) {
   return [v.sector, v.color, v.armador && `por ${v.armador}`].filter(Boolean).join(' · ');
 }
 
+function vistaSugerencias() {
+  app.replaceChildren(plantilla('t-sugerencias'));
+  const form = document.getElementById('form-sugerencia');
+  const error = document.getElementById('error');
+  try {
+    form.nombre.value = localStorage.getItem('escalador') || '';
+  } catch {}
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    error.textContent = '';
+    const boton = form.querySelector('button[type=submit]');
+    boton.disabled = true;
+    boton.textContent = 'Mandando…';
+    try {
+      // Va directo con pedir: la respuesta no trae datos y no hay nada que refrescar.
+      await pedir({
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ accion: 'sugerencia', ...Object.fromEntries(new FormData(form)) }),
+      });
+      toast('¡Gracias! Ya nos llegó tu sugerencia');
+      location.hash = '#/';
+    } catch (err) {
+      error.textContent = err.message === 'Acción desconocida'
+        ? 'Las sugerencias todavía no están activadas. Probá más tarde.'
+        : err.message;
+      boton.disabled = false;
+      boton.textContent = 'Mandar sugerencia';
+    }
+  });
+}
+
 function vistaNueva() {
   app.replaceChildren(plantilla('t-nueva'));
   const form = document.getElementById('form-via');
@@ -627,8 +660,10 @@ async function router() {
   if (visor.open) visor.close();
   vistaActual++;
   const [, ruta, id] = location.hash.split('/');
+  document.querySelector('.pie').hidden = ruta === 'sugerencias';
   try {
     if (ruta === 'nueva') vistaNueva();
+    else if (ruta === 'sugerencias') vistaSugerencias();
     else if (ruta === 'via' && id) await vistaVia(decodeURIComponent(id));
     else await vistaLista();
   } catch (err) {

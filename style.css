@@ -369,3 +369,8 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
   background: rgb(255 255 255 / .18); color: #fff; font-size: 1.8rem; line-height: 1; cursor: pointer;
 }
 .visor-cerrar:focus:not(:focus-visible) { outline: none; }
+
+/* Sugerencias */
+.pie { max-width: 980px; margin: 0 auto; padding: 8px 16px calc(28px + env(safe-area-inset-bottom)); text-align: center; }
+.pie a { color: var(--muted); font-size: .9rem; font-weight: 600; }
+.bajada { color: var(--muted); margin: 4px 0 0; }

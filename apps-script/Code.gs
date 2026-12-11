@@ -1,5 +1,5 @@
 // Backend de la app. Se pega en la planilla: Extensiones > Apps Script.
-// La planilla hace de base de datos (hojas "vias" y "encadenes") y las fotos van a una carpeta de Drive.
+// La planilla hace de base de datos (hojas "vias", "encadenes" y "sugerencias") y las fotos van a una carpeta de Drive.
 
 // Tiene que coincidir con grados.js del frontend.
 const GRADOS = [
@@ -12,6 +12,7 @@ const GRADOS = [
 const COLUMNAS = {
   vias: ['id', 'nombre', 'sector', 'color', 'grado', 'descripcion', 'foto', 'activa', 'creada', 'armador'],
   encadenes: ['id', 'via_id', 'escalador', 'estilo', 'grado_sugerido', 'comentario', 'fecha', 'estrellas'],
+  sugerencias: ['id', 'fecha', 'nombre', 'texto'],
 };
 const CARPETA_FOTOS = 'Grados del gimnasio - fotos';
 const CLAVE_CACHE = 'datos';
@@ -32,6 +33,9 @@ function doPost(e) {
     const lock = LockService.getScriptLock();
     lock.waitLock(15000);
     try {
+      // Las sugerencias no cambian lo que muestra la página: no hace falta devolver los datos.
+      // Solo se guardan en la planilla; nunca se mandan a la página.
+      if (b.accion === 'sugerencia') return guardarSugerencia(b);
       let resultado;
       if (b.accion === 'crearVia') resultado = crearVia(b);
       else if (b.accion === 'encadenar') resultado = encadenar(b);
@@ -58,6 +62,7 @@ function todo() {
 function configurar() {
   hoja('vias');
   hoja('encadenes');
+  hoja('sugerencias');
   carpetaFotos();
 }
 
@@ -150,6 +155,18 @@ function encadenar(b) {
   const h = hoja('encadenes');
   if (i >= 0) h.getRange(i + 2, 1, 1, valores.length).setValues([valores]);
   else h.appendRow(valores);
+  return { ok: true };
+}
+
+function guardarSugerencia(b) {
+  const textoSugerencia = texto(b.texto, 2000);
+  if (!textoSugerencia) throw new Error('Escribí tu sugerencia');
+  hoja('sugerencias').appendRow(fila('sugerencias', {
+    id: Utilities.getUuid().slice(0, 8),
+    fecha: new Date().toISOString(),
+    nombre: texto(b.nombre, 60),
+    texto: textoSugerencia,
+  }));
   return { ok: true };
 }
 
