@@ -2,7 +2,7 @@
 // Los datos (Supabase) y las fotos (Supabase y Drive) no pasan por acá: siempre van a la red.
 // Después de subir cambios, cada celular los ve a partir de la segunda vez que abre la app.
 // Si se agrega o se saca un archivo de ARCHIVOS, subí VERSION para borrar lo guardado antes.
-const VERSION = 'v1';
+const VERSION = 'v2';
 const ARCHIVOS = [
   './',
   'index.html',
@@ -15,7 +15,10 @@ const ARCHIVOS = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(ARCHIVOS)).then(() => self.skipWaiting()));
+  // cache: 'reload' saltea la caché del navegador (GitHub la guarda 10 min) para no mezclar versiones.
+  e.waitUntil(caches.open(VERSION)
+    .then((c) => c.addAll(ARCHIVOS.map((a) => new Request(a, { cache: 'reload' }))))
+    .then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
@@ -33,7 +36,8 @@ self.addEventListener('fetch', (e) => {
   e.respondWith(
     caches.open(VERSION).then(async (cache) => {
       const guardado = await cache.match(e.request, { ignoreSearch: true });
-      const red = fetch(e.request)
+      // 'no-cache' pregunta siempre al servidor: así index.html y app.js se actualizan juntos.
+      const red = fetch(e.request, { cache: 'no-cache' })
         .then((res) => {
           if (res.ok) cache.put(e.request, res.clone());
           return res;
