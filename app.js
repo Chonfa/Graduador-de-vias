@@ -28,7 +28,7 @@ const ICONO_PRESA ='<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 22c-
 // Filtros de la lista: se mantienen al ir y volver de una vía.
 const filtro = { texto: '', sector: '', desmontadas: false };
 
-// Todos los datos vienen en un solo pedido al Apps Script. La última copia queda guardada
+// Los datos están en Supabase (ver supabase/esquema.sql). La última copia queda guardada
 // en el navegador: las pantallas se dibujan al instante con ella y se actualizan cuando
 // llega la respuesta nueva.
 const CLAVE_DATOS = 'datos-v1';
@@ -58,19 +58,39 @@ function guardarDatos(d) {
   return cambio;
 }
 
-async function pedir(opciones) {
-  if (!/^https:/.test(window.API_URL)) throw new Error('Falta configurar API_URL en config.js');
-  const res = await fetch(window.API_URL, opciones);
-  const data = await res.json();
-  if (data.error) throw new Error(data.error);
+// Pedido a la API de Supabase. La clave "publishable" es pública a propósito:
+// lo que se puede leer o escribir lo deciden las reglas de la base, no la clave.
+async function supabase(ruta, opciones = {}) {
+  const res = await fetch(`${window.SUPABASE_URL}${ruta}`, {
+    ...opciones,
+    headers: { apikey: window.SUPABASE_KEY, ...opciones.headers },
+  });
+  const texto = await res.text();
+  const data = texto ? JSON.parse(texto) : null;
+  if (!res.ok) throw new Error(data?.message || data?.error || `Error ${res.status}`);
   return data;
 }
 
-// Pide los datos al servidor (comparte el pedido si ya hay uno en camino).
+// La base guarda tipos de verdad (booleanos, números); la app trabaja con el formato
+// de texto que usaba la planilla, así no hay que tocar el resto del código.
+function aTexto(vias, encadenes) {
+  return {
+    vias: vias.map((v) => ({ ...v, activa: v.activa ? '1' : '0' })),
+    encadenes: encadenes.map((e) => ({ ...e, estrellas: e.estrellas == null ? '' : String(e.estrellas) })),
+  };
+}
+
+// Pide los datos (comparte el pedido si ya hay uno en camino).
 function refrescar() {
   if (!pedidoEnCurso) {
-    pedidoEnCurso = pedir()
-      .then((d) => ({ datos: d, cambio: guardarDatos(d) }))
+    pedidoEnCurso = Promise.all([
+      supabase('/rest/v1/vias?select=*&order=creada'),
+      supabase('/rest/v1/encadenes?select=*&order=fecha'),
+    ])
+      .then(([vias, encadenes]) => {
+        const d = aTexto(vias, encadenes);
+        return { datos: d, cambio: guardarDatos(d) };
+      })
       .finally(() => (pedidoEnCurso = null));
   }
   return pedidoEnCurso;
@@ -80,17 +100,36 @@ async function datos() {
   return cache || (await refrescar()).datos;
 }
 
-// text/plain evita el preflight CORS, que Apps Script no responde.
-async function enviar(accion, cuerpo) {
-  const { datos: nuevos, ...resultado } = await pedir({
+// Las escrituras van por las funciones de la base, que validan los datos.
+function rpc(funcion, parametros) {
+  return supabase(`/rest/v1/rpc/${funcion}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ accion, ...cuerpo }),
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(parametros),
   });
-  // Las versiones viejas del script no devuelven los datos: en ese caso se piden aparte.
-  if (nuevos) guardarDatos(nuevos);
-  else await refrescar();
+}
+
+// Escribe y después trae los datos actualizados.
+async function enviar(funcion, parametros) {
+  const resultado = await rpc(funcion, parametros);
+  await refrescar();
   return resultado;
+}
+
+// Sube la foto en dos tamaños: la grande para el detalle y una chica para la lista.
+// Devuelve la ruta dentro del almacenamiento (p. ej. "fotos/k3j2h1.jpg").
+async function subirFoto(dataUrl) {
+  const nombre = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const subir = async (url, archivo) => supabase(`/storage/v1/object/fotos/${archivo}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'image/jpeg', 'x-upsert': 'false' },
+    body: await (await fetch(url)).blob(),
+  });
+  await Promise.all([
+    subir(dataUrl, `${nombre}.jpg`),
+    subir(await achicar(dataUrl, 640), `${nombre}-chica.jpg`),
+  ]);
+  return `fotos/${nombre}.jpg`;
 }
 
 // Actualiza en segundo plano y vuelve a dibujar si cambió algo y el usuario sigue en la misma pantalla.
@@ -102,8 +141,13 @@ function actualizarDetras(vista, redibujar) {
     .catch(() => {});
 }
 
-function urlFoto(id, ancho = 1280) {
-  return `https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w${ancho}`;
+// Las fotos nuevas están en Supabase ("fotos/xxx.jpg"); las de antes de la mudanza, en Drive (solo el id).
+function urlFoto(foto, ancho = 1280) {
+  if (foto.includes('/')) {
+    const archivo = ancho <= 640 ? foto.replace(/\.jpg$/, '-chica.jpg') : foto;
+    return `${window.SUPABASE_URL}/storage/v1/object/public/${archivo}`;
+  }
+  return `https://drive.google.com/thumbnail?id=${encodeURIComponent(foto)}&sz=w${ancho}`;
 }
 
 // Resumen de opiniones: promedio sobre el índice de la escala y veredicto.
@@ -214,6 +258,10 @@ function toast(mensaje) {
 
 // Achica la foto en el navegador para no subir archivos de varios MB.
 function comprimirFoto(file, max = 1280) {
+  return achicar(URL.createObjectURL(file), max, true);
+}
+
+function achicar(src, max, liberar = false) {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => {
@@ -222,11 +270,11 @@ function comprimirFoto(file, max = 1280) {
       c.width = Math.round(img.width * k);
       c.height = Math.round(img.height * k);
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      URL.revokeObjectURL(img.src);
+      if (liberar) URL.revokeObjectURL(src);
       resolve(c.toDataURL('image/jpeg', 0.82));
     };
     img.onerror = () => reject(new Error('No se pudo leer la imagen'));
-    img.src = URL.createObjectURL(file);
+    img.src = src;
   });
 }
 
@@ -333,18 +381,12 @@ function vistaSugerencias() {
     boton.disabled = true;
     boton.textContent = 'Mandando…';
     try {
-      // Va directo con pedir: la respuesta no trae datos y no hay nada que refrescar.
-      await pedir({
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ accion: 'sugerencia', ...Object.fromEntries(new FormData(form)) }),
-      });
+      // Las sugerencias no cambian nada de lo que se muestra: no hace falta refrescar.
+      await rpc('sugerir', Object.fromEntries(new FormData(form)));
       toast('¡Gracias! Ya nos llegó tu sugerencia');
       location.hash = '#/';
     } catch (err) {
-      error.textContent = err.message === 'Acción desconocida'
-        ? 'Las sugerencias todavía no están activadas. Probá más tarde.'
-        : err.message;
+      error.textContent = err.message;
       boton.disabled = false;
       boton.textContent = 'Mandar sugerencia';
     }
@@ -415,7 +457,8 @@ function vistaNueva() {
       try {
         localStorage.setItem('armador', valores.armador.trim());
       } catch {}
-      const { id } = await enviar('crearVia', { ...valores, foto });
+      const ruta = foto ? await subirFoto(foto) : '';
+      const id = await enviar('crear_via', { ...valores, foto: ruta });
       toast('Vía cargada');
       location.hash = `#/via/${id}`;
     } catch (err) {
@@ -516,7 +559,7 @@ function dibujarVia(id) {
   btnActiva.addEventListener('click', async () => {
     btnActiva.disabled = true;
     try {
-      await enviar('activa', { via_id: id, activa: !activa });
+      await enviar('cambiar_activa', { via_id: id, activa: !activa });
       toast(activa ? 'Vía marcada como desmontada' : 'Vía activada de nuevo');
       dibujarVia(id);
     } catch (err) {
@@ -599,7 +642,7 @@ function formularioEncadene(v) {
     boton.textContent = 'Enviando…';
     try {
       localStorage.setItem('escalador', valores.escalador.trim());
-      await enviar('encadenar', { ...valores, grado_sugerido: elegido, estrellas: estrellas || '', via_id: v.id });
+      await enviar('encadenar', { ...valores, grado_sugerido: elegido, estrellas: estrellas || null, via_id: v.id });
       toast('¡Gracias! Tu opinión quedó guardada');
       dibujarVia(v.id);
     } catch (err) {

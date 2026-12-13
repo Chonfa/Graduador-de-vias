@@ -1,5 +1,5 @@
 // Guarda los archivos de la página para que abra al instante, incluso con mala señal.
-// Los datos (Apps Script) y las fotos (Drive) no pasan por acá: siempre van a la red.
+// Los datos (Supabase) y las fotos (Supabase y Drive) no pasan por acá: siempre van a la red.
 // Después de subir cambios, cada celular los ve a partir de la segunda vez que abre la app.
 // Si se agrega o se saca un archivo de ARCHIVOS, subí VERSION para borrar lo guardado antes.
 const VERSION = 'v1';
