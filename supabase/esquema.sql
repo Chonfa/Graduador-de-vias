@@ -1,0 +1,163 @@
+-- Base de datos de la app en Supabase. Se pega entera en SQL Editor → New query → Run.
+-- Se puede volver a correr sin romper nada: solo crea lo que falta y reemplaza las funciones.
+--
+-- Cómo está armado:
+--   * Cualquiera puede LEER vías y encadenes (la página los muestra a todo el mundo).
+--   * Nadie puede escribir las tablas directamente. Todas las escrituras pasan por las
+--     funciones de abajo (crear_via, encadenar, cambiar_activa, sugerir), que validan los datos.
+--   * Las sugerencias no se pueden leer desde la página: solo se ven en el panel de Supabase.
+--   * Las fotos nuevas van al bucket público "fotos". Las viejas siguen en Drive.
+
+-- Tiene que coincidir con grados.js del frontend.
+create or replace function grados() returns text[] language sql immutable as $$
+  select array['4','4+','5','5+',
+               '6a','6a+','6b','6b+','6c','6c+',
+               '7a','7a+','7b','7b+','7c','7c+',
+               '8a','8a+','8b','8b+','8c','8c+','9a']
+$$;
+
+create or replace function nuevo_id() returns text language sql volatile as $$
+  select substr(replace(gen_random_uuid()::text, '-', ''), 1, 8)
+$$;
+
+-- Tablas. El grado no se valida acá (sí en las funciones) para poder importar vías
+-- viejas con grados que ya no están en la escala, como 5b.
+create table if not exists vias (
+  id          text primary key default nuevo_id(),
+  nombre      text not null default '' check (char_length(nombre) <= 80),
+  sector      text not null default '' check (char_length(sector) <= 60),
+  color       text not null default '' check (char_length(color) <= 30),
+  grado       text not null check (char_length(grado) <= 5),
+  descripcion text not null default '' check (char_length(descripcion) <= 1000),
+  foto        text not null default '',
+  activa      boolean not null default true,
+  creada      timestamptz not null default now(),
+  armador     text not null default '' check (char_length(armador) <= 60)
+);
+
+create table if not exists encadenes (
+  id             text primary key default nuevo_id(),
+  via_id         text not null references vias (id) on delete cascade,
+  escalador      text not null check (char_length(escalador) between 1 and 60),
+  estilo         text not null check (estilo in ('top', 'primero')),
+  grado_sugerido text not null check (char_length(grado_sugerido) <= 5),
+  comentario     text not null default '' check (char_length(comentario) <= 500),
+  fecha          timestamptz not null default now(),
+  estrellas      smallint check (estrellas between 1 and 5)
+);
+-- Una opinión por persona y vía (sin importar mayúsculas): si vuelve a opinar, se reemplaza.
+create unique index if not exists encadenes_una_por_persona on encadenes (via_id, lower(escalador));
+
+create table if not exists sugerencias (
+  id     text primary key default nuevo_id(),
+  fecha  timestamptz not null default now(),
+  nombre text not null default '' check (char_length(nombre) <= 60),
+  texto  text not null check (char_length(texto) between 1 and 2000)
+);
+
+-- Permisos: solo lectura de vías y encadenes. Sin políticas de escritura, nadie escribe directo.
+alter table vias enable row level security;
+alter table encadenes enable row level security;
+alter table sugerencias enable row level security;
+
+drop policy if exists "leer vias" on vias;
+create policy "leer vias" on vias for select to anon, authenticated using (true);
+drop policy if exists "leer encadenes" on encadenes;
+create policy "leer encadenes" on encadenes for select to anon, authenticated using (true);
+
+revoke all on vias, encadenes, sugerencias from anon, authenticated;
+grant select on vias, encadenes to anon, authenticated;
+
+-- Escrituras. "security definer" hace que corran con permisos del dueño de la base,
+-- así pueden escribir aunque la página no pueda. Por eso validan todo lo que reciben.
+create or replace function limpiar(v text, max int) returns text language sql immutable as $$
+  select left(btrim(coalesce(v, '')), max)
+$$;
+
+create or replace function crear_via(
+  nombre text, sector text, color text, grado text,
+  descripcion text default '', foto text default '', armador text default ''
+) returns text
+language plpgsql security definer set search_path = public as $$
+declare
+  v_id text := nuevo_id();
+begin
+  if grado is null or not (limpiar(grado, 5) = any (grados())) then
+    raise exception 'Grado inválido';
+  end if;
+  if limpiar(nombre, 80) = '' and limpiar(color, 30) = '' then
+    raise exception 'Si no le ponés nombre, elegí el color de las presas';
+  end if;
+  insert into vias (id, nombre, sector, color, grado, descripcion, foto, armador)
+  values (v_id, limpiar(nombre, 80), limpiar(sector, 60), limpiar(color, 30), limpiar(grado, 5),
+          limpiar(descripcion, 1000), limpiar(foto, 200), limpiar(armador, 60));
+  return v_id;
+end $$;
+
+create or replace function encadenar(
+  via_id text, escalador text, estilo text, grado_sugerido text,
+  comentario text default '', estrellas int default null
+) returns void
+language plpgsql security definer set search_path = public as $$
+-- Los parámetros se llaman igual que las columnas (así los manda la página):
+-- adentro se los nombra siempre como encadenar.x para no confundirlos.
+#variable_conflict use_column
+begin
+  if not exists (select 1 from vias v where v.id = encadenar.via_id) then
+    raise exception 'Vía no encontrada';
+  end if;
+  if limpiar(encadenar.escalador, 60) = '' then
+    raise exception 'Falta tu nombre';
+  end if;
+  if encadenar.estilo is null or encadenar.estilo not in ('top', 'primero') then
+    raise exception 'Estilo inválido';
+  end if;
+  if encadenar.grado_sugerido is null or not (encadenar.grado_sugerido = any (grados())) then
+    raise exception 'Grado inválido';
+  end if;
+  if encadenar.estrellas is not null and encadenar.estrellas not between 1 and 5 then
+    raise exception 'Puntaje inválido';
+  end if;
+  insert into encadenes (via_id, escalador, estilo, grado_sugerido, comentario, estrellas)
+  values (encadenar.via_id, limpiar(encadenar.escalador, 60), encadenar.estilo, encadenar.grado_sugerido,
+          limpiar(encadenar.comentario, 500), encadenar.estrellas)
+  on conflict (via_id, lower(escalador)) do update set
+    escalador      = excluded.escalador,
+    estilo         = excluded.estilo,
+    grado_sugerido = excluded.grado_sugerido,
+    comentario     = excluded.comentario,
+    estrellas      = excluded.estrellas,
+    fecha          = now();
+end $$;
+
+create or replace function cambiar_activa(via_id text, activa boolean) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  update vias v set activa = cambiar_activa.activa where v.id = cambiar_activa.via_id;
+  if not found then
+    raise exception 'Vía no encontrada';
+  end if;
+end $$;
+
+create or replace function sugerir(texto text, nombre text default '') returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if limpiar(sugerir.texto, 2000) = '' then
+    raise exception 'Escribí tu sugerencia';
+  end if;
+  insert into sugerencias (nombre, texto) values (limpiar(sugerir.nombre, 60), limpiar(sugerir.texto, 2000));
+end $$;
+
+revoke execute on function crear_via, encadenar, cambiar_activa, sugerir from public;
+grant execute on function crear_via, encadenar, cambiar_activa, sugerir to anon, authenticated;
+
+-- Fotos: bucket público de solo JPEG de hasta 2 MB (la página ya las achica antes de subirlas).
+-- Se puede subir pero no reemplazar ni borrar desde la página.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('fotos', 'fotos', true, 2097152, array['image/jpeg'])
+on conflict (id) do update set
+  public = true, file_size_limit = 2097152, allowed_mime_types = array['image/jpeg'];
+
+drop policy if exists "subir fotos" on storage.objects;
+create policy "subir fotos" on storage.objects for insert to anon, authenticated
+  with check (bucket_id = 'fotos');
