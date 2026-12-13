@@ -776,7 +776,7 @@ function dibujarVia(id) {
     <li>
       <span class="avatar" style="--hue:${tono(e.escalador)}">${esc(iniciales(e.escalador))}</span>
       <div>
-        <div class="encadene-nombre">${esc(e.escalador)}${e.usuario_id ? '<span class="con-cuenta" title="Opinó con su cuenta" aria-label="con cuenta">✓</span>' : ''}</div>
+        <div class="encadene-nombre">${esc(e.escalador)}${e.usuario_id ? '<span class="verificado" title="Opinó con su cuenta de Google">✓ Verificado</span>' : ''}</div>
         <div class="encadene-meta"><span class="estilo-pill">${e.estilo === 'top' ? 'De top' : 'De primero'}</span>${Number(e.estrellas) ? estrellasHTML(Number(e.estrellas)) : ''}${hace(e.fecha)}</div>
         ${e.comentario ? `<p>${esc(e.comentario)}</p>` : ''}
       </div>

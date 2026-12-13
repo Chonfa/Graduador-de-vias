@@ -416,7 +416,7 @@ body[data-ruta=lista] .boton-sugerencias { display: none; }
 .ayuda-cuenta, .opinas-como { margin: -6px 0 0; color: var(--muted); font-size: .9rem; }
 .opinas-como { margin: 0; color: var(--text); }
 .ayuda-cuenta a, .opinas-como a { color: var(--accent); font-weight: 700; }
-.con-cuenta { display: inline-grid; place-items: center; width: 17px; height: 17px; margin-left: 6px; border-radius: 50%; background: var(--accent); color: #fff; font-size: .65rem; vertical-align: 2px; }
+.verificado { display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); font-size: .7rem; font-weight: 700; vertical-align: 2px; white-space: nowrap; }
 .beneficios { padding-left: 20px; margin: 10px 0 22px; line-height: 1.6; }
 .boton-google { display: flex; align-items: center; justify-content: center; gap: 10px; background: #fff; color: #1f1f1f; border: 1.5px solid var(--border); }
 .google-boton { display: flex; justify-content: center; min-height: 44px; }
