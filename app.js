@@ -471,6 +471,43 @@ async function entrar() {
   if (error) throw error;
 }
 
+let scriptGoogle = null;
+function cargarScriptGoogle() {
+  scriptGoogle ||= new Promise((listo, fallo) => {
+    const s = document.createElement('script');
+    s.src = 'https://accounts.google.com/gsi/client';
+    s.onload = listo;
+    s.onerror = () => {
+      scriptGoogle = null;
+      fallo(new Error('No se pudo cargar el login de Google'));
+    };
+    document.head.append(s);
+  });
+  return scriptGoogle;
+}
+
+// Google firma un token con el usuario y Supabase lo canjea por la sesión. El nonce evita que
+// alguien reuse un token ajeno: a Google va su hash y a Supabase el original.
+async function botonGoogle(contenedor, alFallar) {
+  await cargarScriptGoogle();
+  const nonce = crypto.randomUUID();
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(nonce));
+  const hash = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  google.accounts.id.initialize({
+    client_id: window.GOOGLE_CLIENT_ID,
+    nonce: hash,
+    callback: async ({ credential }) => {
+      const { error } = await auth.signInWithIdToken({ provider: 'google', token: credential, nonce });
+      if (error) alFallar(error);
+    },
+  });
+  contenedor.hidden = false;
+  google.accounts.id.renderButton(contenedor, {
+    theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', locale: 'es',
+    width: Math.min(400, contenedor.clientWidth || 300),
+  });
+}
+
 function vistaCuenta() {
   app.replaceChildren(plantilla('t-cuenta'));
   const $ = (s) => app.querySelector(s);
@@ -482,8 +519,13 @@ function vistaCuenta() {
   }
   if (!sesion) {
     $('.cuenta-afuera').hidden = false;
-    $('#btn-entrar').addEventListener('click', () =>
-      entrar().catch((err) => ($('#error-entrar').textContent = err.message)));
+    const mostrarError = (err) => ($('#error-entrar').textContent = err.message);
+    $('#btn-entrar').addEventListener('click', () => entrar().catch(mostrarError));
+    if (window.GOOGLE_CLIENT_ID) {
+      // Botón propio de Google: el login pasa en esta página, sin ir por el dominio de Supabase.
+      $('#btn-entrar').hidden = true;
+      botonGoogle($('#google-boton'), mostrarError).catch(() => ($('#btn-entrar').hidden = false));
+    }
     return;
   }
 

@@ -7,3 +7,8 @@ window.SUPABASE_KEY = 'sb_publishable_EV3zpxF4H0ZqNY7j5wjabQ_wlmaT1pC';
 // Cuentas con Google (opcionales). Necesitan Google activado en Supabase
 // (Authentication → Sign In / Providers → Google). Con false se apagan y la app funciona sin cuentas.
 window.LOGIN_GOOGLE = true;
+
+// ID de cliente de Google (Google Cloud → Clientes; es público). Con él, el login usa el botón de Google
+// en la página y Google muestra "chonfa.github.io" en vez del dominio de Supabase. Necesita
+// https://chonfa.github.io en "Orígenes autorizados de JavaScript". Vacío = login redirigiendo por Supabase.
+window.GOOGLE_CLIENT_ID = '';

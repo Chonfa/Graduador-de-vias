@@ -419,6 +419,7 @@ body[data-ruta=lista] .boton-sugerencias { display: none; }
 .con-cuenta { display: inline-grid; place-items: center; width: 17px; height: 17px; margin-left: 6px; border-radius: 50%; background: var(--accent); color: #fff; font-size: .65rem; vertical-align: 2px; }
 .beneficios { padding-left: 20px; margin: 10px 0 22px; line-height: 1.6; }
 .boton-google { display: flex; align-items: center; justify-content: center; gap: 10px; background: #fff; color: #1f1f1f; border: 1.5px solid var(--border); }
+.google-boton { display: flex; justify-content: center; min-height: 44px; }
 .boton-google svg { width: 22px; height: 22px; }
 .aviso-perfil { padding: 12px 14px; border-radius: 12px; background: color-mix(in srgb, var(--accent) 14%, var(--card)); font-weight: 600; }
 .mis-encadenes { list-style: none; padding: 0; margin: 0 0 8px; display: grid; gap: 8px; }
