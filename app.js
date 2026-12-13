@@ -503,7 +503,7 @@ async function botonGoogle(contenedor, alFallar) {
   });
   contenedor.hidden = false;
   google.accounts.id.renderButton(contenedor, {
-    theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', locale: 'es',
+    theme: matchMedia('(prefers-color-scheme: dark)').matches ? 'filled_black' : 'outline', size: 'large', shape: 'pill', text: 'continue_with', locale: 'es',
     width: Math.min(400, contenedor.clientWidth || 300),
   });
 }
@@ -530,7 +530,7 @@ function vistaCuenta() {
   }
 
   $('.cuenta-adentro').hidden = false;
-  $('.cuenta-mail').textContent = `Entraste como ${sesion.user.email}. Tu mail no lo ve nadie más.`;
+  $('.cuenta-mail').textContent = `Entraste como ${sesion.user.email}.`;
   $('.aviso-perfil').hidden = !!perfil;
   const form = $('#form-perfil');
   const meta = sesion.user.user_metadata || {};
