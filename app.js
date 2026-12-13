@@ -26,7 +26,27 @@ const SECTORES = ['Placa izquierda', 'Placa derecha', 'Desplome izquierdo', 'Des
 const ICONO_PRESA ='<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 22c-2-6 2-14 9-15 6-1 12 3 11 9-1 5-5 6-8 9-3 3-10 3-12-3z"/></svg>';
 
 // Filtros de la lista: se mantienen al ir y volver de una vía.
-const filtro = { texto: '', sector: '', desmontadas: false };
+const filtro = { texto: '', sector: '', desmontadas: false, orden: leerOrden() };
+
+// Cómo ordenar la lista. Los empates se desempatan por las más nuevas primero.
+const masNuevas = (a, b) => b.creada.localeCompare(a.creada);
+const ORDENES = {
+  nuevas: masNuevas,
+  viejas: (a, b) => a.creada.localeCompare(b.creada),
+  encadenadas: (a, b) => b.encadenes.length - a.encadenes.length || masNuevas(a, b),
+  // Las que no tienen estrellas quedan al final; con el mismo promedio, primero la que tiene más votos.
+  puntaje: (a, b) => b.estrellas - a.estrellas || b.estrellas_votos - a.estrellas_votos || masNuevas(a, b),
+};
+
+// El orden elegido se recuerda en este celular.
+function leerOrden() {
+  try {
+    const o = localStorage.getItem('orden');
+    return ['nuevas', 'viejas', 'encadenadas', 'puntaje'].includes(o) ? o : 'nuevas';
+  } catch {
+    return 'nuevas';
+  }
+}
 
 // Los datos están en Supabase (ver supabase/esquema.sql). La última copia queda guardada
 // en el navegador: las pantallas se dibujan al instante con ella y se actualizan cuando
@@ -288,9 +308,7 @@ async function vistaLista() {
   let vias = [];
 
   function cargar({ vias: todas, encadenes }) {
-    vias = todas
-      .map((v) => conConsenso(v, encadenes))
-      .sort((a, b) => b.creada.localeCompare(a.creada));
+    vias = todas.map((v) => conConsenso(v, encadenes));
     const activas = vias.filter((v) => v.activa === '1');
     app.querySelector('.contador').textContent = plural(activas.length, 'vía activa', 'vías activas');
     pintarFiltros();
@@ -313,7 +331,8 @@ async function vistaLista() {
     const activa = filtro.desmontadas ? '0' : '1';
     const filtradas = vias.filter((v) => v.activa === activa &&
       (!filtro.sector || v.sector === filtro.sector) &&
-      normalizar([tituloVia(v), v.sector, v.color, v.grado, v.armador].join(' ')).includes(q));
+      normalizar([tituloVia(v), v.sector, v.color, v.grado, v.armador].join(' ')).includes(q))
+      .sort(ORDENES[filtro.orden]);
 
     if (!filtradas.length) {
       ul.innerHTML = !vias.length
@@ -337,6 +356,16 @@ async function vistaLista() {
         </div>
       </a></li>`).join('');
   }
+
+  const orden = document.getElementById('orden');
+  orden.value = filtro.orden;
+  orden.addEventListener('change', () => {
+    filtro.orden = orden.value;
+    try {
+      localStorage.setItem('orden', orden.value);
+    } catch {}
+    pintar();
+  });
 
   buscar.addEventListener('input', () => {
     filtro.texto = buscar.value;

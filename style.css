@@ -83,7 +83,12 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 .buscador { position: relative; margin-bottom: 12px; }
 .buscador svg { position: absolute; left: 14px; top: 50%; width: 20px; height: 20px; transform: translateY(-50%); color: var(--muted); }
 .buscador input { padding-left: 44px; border-radius: 12px; }
-.filtros { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 16px; scrollbar-width: none; }
+.filtros { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 10px; scrollbar-width: none; }
+.orden { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-bottom: 14px; color: var(--muted); font-size: .9rem; font-weight: 600; }
+.orden select {
+  width: auto; padding: 6px 30px 6px 12px; border-radius: 99px;
+  font-size: .9rem; font-weight: 700; color: var(--text);
+}
 .filtros::-webkit-scrollbar { display: none; }
 .filtro {
   flex: none; padding: 7px 14px;
