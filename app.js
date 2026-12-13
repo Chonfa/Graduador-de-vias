@@ -750,21 +750,25 @@ function dibujarVia(id) {
     (/^\d/.test(cuando) ? `el ${cuando}` : cuando);
   $('.grado-hero').textContent = v.grado;
   $('.descripcion').textContent = v.descripcion;
+  $('.tarjeta-descripcion').hidden = !(v.descripcion || '').trim();
   $('.puntaje').hidden = !v.estrellas_votos;
   $('.puntaje').innerHTML = v.estrellas_votos
     ? `${estrellasHTML(v.estrellas)} <b>${promedioEstrellas(v)}</b> <span>· ${plural(v.estrellas_votos, 'voto', 'votos')}</span>`
     : '';
 
+  // El grado marcado ya está en la foto: acá va solo lo que dice la gente.
+  // El gráfico aparece solo si no todos opinan lo mismo.
+  const distintos = new Set(v.encadenes.map((e) => e.grado_sugerido).filter((g) => GRADOS.includes(g))).size;
   $('.consenso').innerHTML = v.votos ? `
     <div class="resumen ${v.veredicto}">
-      <div class="comparacion">
-        <div><small>Marcado</small><b>${esc(v.grado)}</b></div>
-        <span class="flecha">→</span>
+      <div class="resumen-linea">
         <div class="consensuado"><small>La gente dice</small><b>${esc(v.grado_consenso)}</b></div>
+        <div class="resumen-der">
+          ${veredictoHTML(v, false)}
+          <span class="resumen-detalle">${v.diferencia ? textoDiferencia(v.diferencia) + ' · ' : ''}${plural(v.votos, 'opinión', 'opiniones')}</span>
+        </div>
       </div>
-      ${veredictoHTML(v, false)}
-      <p class="resumen-detalle">${textoDiferencia(v.diferencia)} · ${plural(v.votos, 'opinión', 'opiniones')}</p>
-      ${histograma(v)}
+      ${distintos > 1 ? histograma(v) : ''}
     </div>` : `
     <div class="resumen sin-opiniones">
       <b>Todavía nadie opinó</b>
