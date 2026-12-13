@@ -400,7 +400,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .flotante svg { width: 22px; height: 22px; fill: none; stroke: var(--accent); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .flotante:active { transform: scale(.96); }
 body[data-ruta=lista] .flotante { display: flex; }
-body[data-ruta=lista] .boton-icono { display: none; }
+body[data-ruta=lista] .boton-sugerencias { display: none; }
 @media (prefers-color-scheme: dark) { .flotante { background: #f4f1ec; color: #1d1b18; } }
 .bajada { color: var(--muted); margin: 4px 0 0; }
 
