@@ -30,10 +30,29 @@ La carpeta `apps-script/` es la versión anterior (Google Sheets + Apps Script).
    Nunca pongas ahí la clave *secret* ni *service_role*.
 4. Subí todo a un repositorio de GitHub y activá **Settings → Pages** (rama `main`, carpeta `/ (root)`).
 
+## Cuentas con Google (opcionales)
+
+Sin cuenta se puede usar todo igual. Quien entra con Google elige un nombre que queda reservado
+(nadie sin cuenta puede opinar con él) y solo esa cuenta puede cambiar sus opiniones.
+
+1. **Google Cloud Console** ([console.cloud.google.com](https://console.cloud.google.com)): creá un proyecto.
+   - **Google Auth Platform → Branding / Pantalla de consentimiento:** tipo *Externo*, nombre de la app y tu mail.
+   - **Clientes → Crear cliente → Aplicación web.**
+     - Orígenes de JavaScript autorizados: `https://chonfa.github.io`
+     - URI de redireccionamiento autorizados: `https://anuontkibslaicmmlqeh.supabase.co/auth/v1/callback`
+   - Copiá el **ID de cliente** y el **secreto**.
+   - **Público:** tocá **Publicar app** para que pueda entrar cualquiera (en modo prueba solo entran los usuarios de prueba).
+2. **Supabase → Authentication → Sign In / Providers → Google:** activalo y pegá el ID y el secreto.
+3. **Supabase → Authentication → URL Configuration:** en *Site URL* y en *Redirect URLs* poné
+   `https://chonfa.github.io/Graduador-de-vias/`.
+4. Corré `supabase/esquema.sql` de nuevo en el SQL Editor (agrega lo de cuentas sin tocar los datos).
+5. En `config.js` poné `window.LOGIN_GOOGLE = true`.
+
 ## Mantenimiento
 
 - **Ver y corregir datos:** en Supabase, **Table Editor**. Si borrás una vía, se borran solas sus opiniones.
 - **Leer las sugerencias:** **Table Editor → sugerencias**.
+- **Cuentas:** los nombres elegidos están en **Table Editor → perfiles** y los usuarios en **Authentication → Users**.
 - **Pausa por inactividad:** en el plan gratis, si el proyecto pasa una semana sin uso, Supabase lo pausa.
   Se reactiva desde el panel con **Restore**.
 - **Cambiar la escala de grados:** está en `grados.js` y en la función `grados()` de `supabase/esquema.sql`.

@@ -81,9 +81,15 @@ function guardarDatos(d) {
 // Pedido a la API de Supabase. La clave "publishable" es pública a propósito:
 // lo que se puede leer o escribir lo deciden las reglas de la base, no la clave.
 async function supabase(ruta, opciones = {}) {
+  // Con cuenta se manda también el token: la base lo usa para saber quién es (auth.uid()).
+  const token = await tokenSesion();
   const res = await fetch(`${window.SUPABASE_URL}${ruta}`, {
     ...opciones,
-    headers: { apikey: window.SUPABASE_KEY, ...opciones.headers },
+    headers: {
+      apikey: window.SUPABASE_KEY,
+      ...(token && { Authorization: `Bearer ${token}` }),
+      ...opciones.headers,
+    },
   });
   const texto = await res.text();
   const data = texto ? JSON.parse(texto) : null;
@@ -96,7 +102,7 @@ async function supabase(ruta, opciones = {}) {
 function aTexto(vias, encadenes) {
   return {
     vias: vias.map((v) => ({ ...v, activa: v.activa ? '1' : '0' })),
-    encadenes: encadenes.map((e) => ({ ...e, estrellas: e.estrellas == null ? '' : String(e.estrellas) })),
+    encadenes: encadenes.map((e) => ({ ...e, estrellas: e.estrellas == null ? '' : String(e.estrellas), usuario_id: e.usuario_id || '' })),
   };
 }
 
@@ -395,12 +401,150 @@ function subtitulo(v) {
   return [v.nombre && v.sector, v.nombre && v.color, v.armador && `por ${v.armador}`].filter(Boolean).join(' · ');
 }
 
+// Cuentas con Google (opcionales). Usa la librería de Supabase solo para el login:
+// se carga únicamente si LOGIN_GOOGLE está activado en config.js.
+let auth = null; // cliente de Supabase Auth
+let sesion = null; // sesión actual, o null si no entró
+let perfil = null; // { nombre } elegido en la app, o null si todavía no eligió
+
+async function tokenSesion() {
+  if (!auth) return null;
+  const { data } = await auth.getSession(); // la renueva sola si está por vencer
+  return data.session?.access_token || null;
+}
+
+async function cargarPerfil() {
+  perfil = sesion ? (await supabase('/rest/v1/perfiles?select=nombre'))[0] || null : null;
+}
+
+async function iniciarCuentas() {
+  if (!window.LOGIN_GOOGLE) return;
+  document.body.classList.add('con-cuentas');
+  try {
+    const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm');
+    auth = createClient(window.SUPABASE_URL, window.SUPABASE_KEY, {
+      auth: { flowType: 'pkce', detectSessionInUrl: true, persistSession: true },
+    }).auth;
+    // Al volver de Google la URL trae ?code=…: la librería lo canjea por la sesión.
+    const volviendo = new URLSearchParams(location.search).has('code');
+    sesion = (await auth.getSession()).data.session;
+    if (volviendo) {
+      const destino = sessionStorage.getItem('volver-a') || '#/';
+      sessionStorage.removeItem('volver-a');
+      history.replaceState(null, '', location.pathname + destino);
+    }
+    if (sesion) await cargarPerfil();
+    // Recién entrado y sin nombre elegido: a elegirlo.
+    if (volviendo && sesion && !perfil) history.replaceState(null, '', location.pathname + '#/cuenta');
+    auth.onAuthStateChange((evento, nueva) => {
+      if ((nueva?.user?.id || null) === (sesion?.user?.id || null)) {
+        sesion = nueva;
+        return;
+      }
+      sesion = nueva;
+      cargarPerfil().catch(() => (perfil = null)).finally(() => {
+        pintarBotonCuenta();
+        router();
+      });
+    });
+  } catch (err) {
+    console.error('No se pudo iniciar el login', err);
+    auth = null;
+  }
+  pintarBotonCuenta();
+}
+
+function pintarBotonCuenta() {
+  const boton = document.getElementById('btn-cuenta');
+  boton.hidden = !auth;
+  boton.innerHTML = perfil
+    ? `<span class="avatar avatar-chico" style="--hue:${tono(perfil.nombre)}">${esc(iniciales(perfil.nombre))}</span>`
+    : '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4.2-7 8-7s7 2.5 8 7"/></svg>';
+}
+
+async function entrar() {
+  sessionStorage.setItem('volver-a', location.hash || '#/');
+  const { error } = await auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: location.origin + location.pathname },
+  });
+  if (error) throw error;
+}
+
+function vistaCuenta() {
+  app.replaceChildren(plantilla('t-cuenta'));
+  const $ = (s) => app.querySelector(s);
+  if (!auth) {
+    $('.cuenta-afuera').hidden = false;
+    $('#btn-entrar').hidden = true;
+    $('#error-entrar').textContent = 'Las cuentas todavía no están activadas.';
+    return;
+  }
+  if (!sesion) {
+    $('.cuenta-afuera').hidden = false;
+    $('#btn-entrar').addEventListener('click', () =>
+      entrar().catch((err) => ($('#error-entrar').textContent = err.message)));
+    return;
+  }
+
+  $('.cuenta-adentro').hidden = false;
+  $('.cuenta-mail').textContent = `Entraste como ${sesion.user.email}. Tu mail no lo ve nadie más.`;
+  $('.aviso-perfil').hidden = !!perfil;
+  const form = $('#form-perfil');
+  const meta = sesion.user.user_metadata || {};
+  form.nombre.value = perfil?.nombre || meta.given_name || (meta.full_name || meta.name || '').split(' ')[0] || '';
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const error = $('#error');
+    const boton = form.querySelector('button[type=submit]');
+    error.textContent = '';
+    boton.disabled = true;
+    try {
+      const primeraVez = !perfil;
+      await enviar('guardar_perfil', { nombre: form.nombre.value });
+      await cargarPerfil();
+      pintarBotonCuenta();
+      toast(primeraVez ? '¡Listo! Ya podés opinar con tu cuenta' : 'Nombre actualizado');
+      vistaCuenta();
+    } catch (err) {
+      error.textContent = err.message;
+      boton.disabled = false;
+    }
+  });
+
+  const pintarMios = ({ vias, encadenes }) => {
+    const mios = encadenes
+      .filter((e) => e.usuario_id === sesion.user.id)
+      .sort((a, b) => b.fecha.localeCompare(a.fecha));
+    $('.titulo-seccion .cuenta').textContent = mios.length ? `(${mios.length})` : '';
+    $('.mis-encadenes').innerHTML = mios.map((e) => {
+      const v = vias.find((x) => x.id === e.via_id);
+      return v ? `<li><a href="#/via/${esc(v.id)}">
+        <span class="punto"${estiloPresa(v.color)}></span>
+        <span class="mio-titulo">${esc(tituloVia(v))}</span>
+        <span class="mio-meta">${e.estilo === 'top' ? 'De top' : 'De primero'} · ${hace(e.fecha)}</span>
+        <span class="grado">${esc(e.grado_sugerido)}</span>
+      </a></li>` : '';
+    }).join('') || '<li class="vacio">Todavía no opinaste con tu cuenta.</li>';
+  };
+  datos().then(pintarMios).catch(() => {});
+
+  $('#btn-salir').addEventListener('click', async () => {
+    await auth.signOut();
+    sesion = null;
+    perfil = null;
+    pintarBotonCuenta();
+    toast('Saliste de tu cuenta');
+    location.hash = '#/';
+  });
+}
+
 function vistaSugerencias() {
   app.replaceChildren(plantilla('t-sugerencias'));
   const form = document.getElementById('form-sugerencia');
   const error = document.getElementById('error');
   try {
-    form.nombre.value = localStorage.getItem('escalador') || '';
+    form.nombre.value = perfil?.nombre || localStorage.getItem('escalador') || '';
   } catch {}
 
   form.addEventListener('submit', async (e) => {
@@ -573,7 +717,7 @@ function dibujarVia(id) {
     <li>
       <span class="avatar" style="--hue:${tono(e.escalador)}">${esc(iniciales(e.escalador))}</span>
       <div>
-        <div class="encadene-nombre">${esc(e.escalador)}</div>
+        <div class="encadene-nombre">${esc(e.escalador)}${e.usuario_id ? '<span class="con-cuenta" title="Opinó con su cuenta" aria-label="con cuenta">✓</span>' : ''}</div>
         <div class="encadene-meta"><span class="estilo-pill">${e.estilo === 'top' ? 'De top' : 'De primero'}</span>${Number(e.estrellas) ? estrellasHTML(Number(e.estrellas)) : ''}${hace(e.fecha)}</div>
         ${e.comentario ? `<p>${esc(e.comentario)}</p>` : ''}
       </div>
@@ -646,6 +790,20 @@ function formularioEncadene(v) {
   otro.addEventListener('change', () => elegir(otro.value));
 
   form.escalador.value = localStorage.getItem('escalador') || '';
+  // Con cuenta, el nombre sale del perfil y no se pregunta.
+  if (perfil) {
+    $('.campo-nombre').hidden = true;
+    form.escalador.required = false;
+    $('.opinas-como').hidden = false;
+    $('.opinas-como').innerHTML = `Opinás como <b>${esc(perfil.nombre)}</b> · <a href="#/cuenta">cambiar</a>`;
+  } else if (sesion) {
+    $('.campo-nombre').hidden = true;
+    form.escalador.required = false;
+    $('.opinas-como').hidden = false;
+    $('.opinas-como').innerHTML = 'Para opinar con tu cuenta, primero <a href="#/cuenta">elegí tu nombre</a>.';
+  } else if (auth) {
+    $('.ayuda-cuenta').hidden = false;
+  }
 
   $('#btn-encadene').addEventListener('click', () => {
     form.hidden = false;
@@ -670,7 +828,7 @@ function formularioEncadene(v) {
     boton.disabled = true;
     boton.textContent = 'Enviando…';
     try {
-      localStorage.setItem('escalador', valores.escalador.trim());
+      if (!sesion) localStorage.setItem('escalador', valores.escalador.trim());
       await enviar('encadenar', { ...valores, grado_sugerido: elegido, estrellas: estrellas || null, via_id: v.id });
       toast('¡Gracias! Tu opinión quedó guardada');
       dibujarVia(v.id);
@@ -750,10 +908,11 @@ async function router() {
   vistaActual++;
   const [, ruta, id] = location.hash.split('/');
   // El CSS lo usa para mostrar el botón flotante de sugerencias solo en la lista.
-  document.body.dataset.ruta = ['nueva', 'sugerencias', 'via'].includes(ruta) ? ruta : 'lista';
+  document.body.dataset.ruta = ['nueva', 'sugerencias', 'via', 'cuenta'].includes(ruta) ? ruta : 'lista';
   try {
     if (ruta === 'nueva') vistaNueva();
     else if (ruta === 'sugerencias') vistaSugerencias();
+    else if (ruta === 'cuenta') vistaCuenta();
     else if (ruta === 'via' && id) await vistaVia(decodeURIComponent(id));
     else await vistaLista();
   } catch (err) {
@@ -816,4 +975,5 @@ if ('serviceWorker' in navigator) {
 
 avisoInstalar();
 window.addEventListener('hashchange', router);
-router();
+// Si hay cuentas, primero se recupera la sesión (es local y rápido) para dibujar ya con ella.
+iniciarCuentas().finally(router);

@@ -29,7 +29,8 @@
       <a href="#/sugerencias" class="boton-icono" aria-label="Mandar una sugerencia" title="Sugerencias">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg>
       </a>
-      <a href="#/nueva" class="boton boton-chico"><span aria-hidden="true">＋</span> Cargar vía</a>
+      <a href="#/cuenta" class="boton-icono boton-cuenta" id="btn-cuenta" aria-label="Tu cuenta" title="Tu cuenta" hidden></a>
+      <a href="#/nueva" class="boton boton-chico boton-cargar" aria-label="Cargar vía"><span aria-hidden="true">＋</span><span class="texto-cargar"> Cargar vía</span></a>
     </div>
   </header>
   <div id="instalar" class="instalar" hidden>
@@ -130,7 +131,9 @@
 
       <form id="form-encadene" class="form tarjeta-form" hidden>
         <h2>¡Bien ahí! Contanos</h2>
-        <label>Tu nombre<input name="escalador" required maxlength="60" autocomplete="nickname"></label>
+        <label class="campo-nombre">Tu nombre<input name="escalador" required maxlength="60" autocomplete="nickname"></label>
+        <p class="ayuda-cuenta" hidden>¿Querés que nadie más pueda usar tu nombre? <a href="#/cuenta">Entrá con Google</a> (es opcional).</p>
+        <p class="opinas-como" hidden></p>
         <div class="campo">
           <span class="etiqueta">¿Cómo la encadenaste?</span>
           <div class="segmentado">
@@ -159,6 +162,36 @@
       <ul class="encadenes"></ul>
       <button class="link" id="btn-activa"></button>
     </article>
+  </template>
+
+  <template id="t-cuenta">
+    <a href="#/" class="volver">← Volver</a>
+    <h1>Tu cuenta</h1>
+    <section class="cuenta-afuera" hidden>
+      <p class="bajada">Es opcional: sin cuenta podés seguir usando todo igual. Con cuenta:</p>
+      <ul class="beneficios">
+        <li>Tu nombre queda reservado: nadie más puede opinar con él.</li>
+        <li>Solo vos podés cambiar tus opiniones.</li>
+        <li>Ves todas las vías que encadenaste.</li>
+      </ul>
+      <button type="button" class="boton boton-grande boton-google" id="btn-entrar">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.9 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 7l7.4 5.7c4.3-4 6.9-9.9 6.9-17.2z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.2-13.5-10l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>
+        Entrar con Google
+      </button>
+      <p class="error" id="error-entrar"></p>
+    </section>
+    <section class="cuenta-adentro" hidden>
+      <p class="bajada cuenta-mail"></p>
+      <p class="aviso-perfil" hidden>Elegí cómo te van a ver los demás. Ese nombre queda reservado para vos.</p>
+      <form id="form-perfil" class="form">
+        <label>Tu nombre en la app<input name="nombre" required maxlength="60" autocomplete="nickname"></label>
+        <p class="error" id="error"></p>
+        <button type="submit" class="boton">Guardar nombre</button>
+      </form>
+      <h2 class="titulo-seccion">Tus encadenes <span class="cuenta"></span></h2>
+      <ul class="mis-encadenes"></ul>
+      <button type="button" class="link" id="btn-salir">Salir de la cuenta</button>
+    </section>
   </template>
 
   <template id="t-sugerencias">

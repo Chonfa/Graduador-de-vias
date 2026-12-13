@@ -7,6 +7,8 @@
 --     funciones de abajo (crear_via, encadenar, cambiar_activa, sugerir), que validan los datos.
 --   * Las sugerencias no se pueden leer desde la página: solo se ven en el panel de Supabase.
 --   * Las fotos nuevas van al bucket público "fotos". Las viejas siguen en Drive.
+--   * Cuentas (opcionales, con Google): quien entra elige un nombre en "perfiles". Ese nombre queda
+--     reservado: nadie sin cuenta puede opinar con él. Sin cuenta se puede seguir usando todo igual.
 
 -- Tiene que coincidir con grados.js del frontend.
 create or replace function grados() returns text[] language sql immutable as $$
@@ -55,18 +57,35 @@ create table if not exists sugerencias (
   texto  text not null check (char_length(texto) between 1 and 2000)
 );
 
+-- Cuentas. usuario_id queda vacío en lo que se cargó sin cuenta.
+alter table encadenes add column if not exists usuario_id uuid references auth.users (id) on delete set null;
+alter table sugerencias add column if not exists usuario_id uuid references auth.users (id) on delete set null;
+
+create table if not exists perfiles (
+  id     uuid primary key references auth.users (id) on delete cascade,
+  nombre text not null check (char_length(nombre) between 1 and 60),
+  creado timestamptz not null default now()
+);
+create unique index if not exists perfiles_nombre on perfiles (lower(nombre));
+
 -- Permisos: solo lectura de vías y encadenes. Sin políticas de escritura, nadie escribe directo.
 alter table vias enable row level security;
 alter table encadenes enable row level security;
 alter table sugerencias enable row level security;
+alter table perfiles enable row level security;
 
 drop policy if exists "leer vias" on vias;
 create policy "leer vias" on vias for select to anon, authenticated using (true);
 drop policy if exists "leer encadenes" on encadenes;
 create policy "leer encadenes" on encadenes for select to anon, authenticated using (true);
 
-revoke all on vias, encadenes, sugerencias from anon, authenticated;
+-- Cada uno ve solo su propio perfil (los nombres ya se ven en los encadenes).
+drop policy if exists "ver mi perfil" on perfiles;
+create policy "ver mi perfil" on perfiles for select to authenticated using (id = auth.uid());
+
+revoke all on vias, encadenes, sugerencias, perfiles from anon, authenticated;
 grant select on vias, encadenes to anon, authenticated;
+grant select on perfiles to authenticated;
 
 -- Escrituras. "security definer" hace que corran con permisos del dueño de la base,
 -- así pueden escribir aunque la página no pueda. Por eso validan todo lo que reciben.
@@ -94,6 +113,10 @@ begin
   return v_id;
 end $$;
 
+-- Con cuenta, el nombre sale del perfil (lo que mande la página se ignora).
+-- Sin cuenta, no se puede usar un nombre que tenga reservado alguien con cuenta.
+-- Si alguien con cuenta opina en una vía donde ya había una opinión sin cuenta con su nombre,
+-- la reemplaza y queda a su nombre (se asume que era suya).
 create or replace function encadenar(
   via_id text, escalador text, estilo text, grado_sugerido text,
   comentario text default '', estrellas int default null
@@ -102,12 +125,26 @@ language plpgsql security definer set search_path = public as $$
 -- Los parámetros se llaman igual que las columnas (así los manda la página):
 -- adentro se los nombra siempre como encadenar.x para no confundirlos.
 #variable_conflict use_column
+declare
+  v_usuario uuid := auth.uid();
+  v_nombre text;
 begin
   if not exists (select 1 from vias v where v.id = encadenar.via_id) then
     raise exception 'Vía no encontrada';
   end if;
-  if limpiar(encadenar.escalador, 60) = '' then
-    raise exception 'Falta tu nombre';
+  if v_usuario is not null then
+    select p.nombre into v_nombre from perfiles p where p.id = v_usuario;
+    if v_nombre is null then
+      raise exception 'Antes de opinar, elegí tu nombre en tu cuenta';
+    end if;
+  else
+    v_nombre := limpiar(encadenar.escalador, 60);
+    if v_nombre = '' then
+      raise exception 'Falta tu nombre';
+    end if;
+    if exists (select 1 from perfiles p where lower(p.nombre) = lower(v_nombre)) then
+      raise exception 'Ese nombre es de alguien con cuenta. Si sos vos, entrá con Google; si no, usá otro nombre.';
+    end if;
   end if;
   if encadenar.estilo is null or encadenar.estilo not in ('top', 'primero') then
     raise exception 'Estilo inválido';
@@ -118,16 +155,42 @@ begin
   if encadenar.estrellas is not null and encadenar.estrellas not between 1 and 5 then
     raise exception 'Puntaje inválido';
   end if;
-  insert into encadenes (via_id, escalador, estilo, grado_sugerido, comentario, estrellas)
-  values (encadenar.via_id, limpiar(encadenar.escalador, 60), encadenar.estilo, encadenar.grado_sugerido,
-          limpiar(encadenar.comentario, 500), encadenar.estrellas)
+  insert into encadenes (via_id, escalador, estilo, grado_sugerido, comentario, estrellas, usuario_id)
+  values (encadenar.via_id, v_nombre, encadenar.estilo, encadenar.grado_sugerido,
+          limpiar(encadenar.comentario, 500), encadenar.estrellas, v_usuario)
   on conflict (via_id, lower(escalador)) do update set
     escalador      = excluded.escalador,
     estilo         = excluded.estilo,
     grado_sugerido = excluded.grado_sugerido,
     comentario     = excluded.comentario,
     estrellas      = excluded.estrellas,
-    fecha          = now();
+    usuario_id     = coalesce(excluded.usuario_id, encadenes.usuario_id),
+    fecha          = now()
+  -- Una opinión hecha con cuenta solo la puede cambiar esa misma cuenta.
+  where encadenes.usuario_id is null or encadenes.usuario_id = excluded.usuario_id;
+end $$;
+
+-- Crea o cambia el nombre de la cuenta, y lo actualiza en todas sus opiniones.
+create or replace function guardar_perfil(nombre text) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  v_usuario uuid := auth.uid();
+  v_nombre text := limpiar(guardar_perfil.nombre, 60);
+begin
+  if v_usuario is null then
+    raise exception 'Tenés que entrar con tu cuenta';
+  end if;
+  if v_nombre = '' then
+    raise exception 'Falta tu nombre';
+  end if;
+  if exists (select 1 from perfiles p where lower(p.nombre) = lower(v_nombre) and p.id <> v_usuario) then
+    raise exception 'Ese nombre ya lo usa otra persona';
+  end if;
+  insert into perfiles (id, nombre) values (v_usuario, v_nombre)
+  on conflict (id) do update set nombre = excluded.nombre;
+  update encadenes e set escalador = v_nombre where e.usuario_id = v_usuario;
+exception when unique_violation then
+  raise exception 'En alguna vía ya hay una opinión de otra persona con ese nombre. Elegí otro.';
 end $$;
 
 create or replace function cambiar_activa(via_id text, activa boolean) returns void
@@ -145,11 +208,12 @@ begin
   if limpiar(sugerir.texto, 2000) = '' then
     raise exception 'Escribí tu sugerencia';
   end if;
-  insert into sugerencias (nombre, texto) values (limpiar(sugerir.nombre, 60), limpiar(sugerir.texto, 2000));
+  insert into sugerencias (nombre, texto, usuario_id)
+  values (limpiar(sugerir.nombre, 60), limpiar(sugerir.texto, 2000), auth.uid());
 end $$;
 
-revoke execute on function crear_via, encadenar, cambiar_activa, sugerir from public;
-grant execute on function crear_via, encadenar, cambiar_activa, sugerir to anon, authenticated;
+revoke execute on function crear_via, encadenar, cambiar_activa, sugerir, guardar_perfil from public;
+grant execute on function crear_via, encadenar, cambiar_activa, sugerir, guardar_perfil to anon, authenticated;
 
 -- Fotos: bucket público de solo JPEG de hasta 2 MB (la página ya las achica antes de subirlas).
 -- Se puede subir pero no reemplazar ni borrar desde la página.
