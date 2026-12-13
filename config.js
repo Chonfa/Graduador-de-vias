@@ -4,6 +4,6 @@
 window.SUPABASE_URL = 'https://anuontkibslaicmmlqeh.supabase.co';
 window.SUPABASE_KEY = 'sb_publishable_EV3zpxF4H0ZqNY7j5wjabQ_wlmaT1pC';
 
-// Cuentas con Google (opcionales). Poné false para apagarlas (por ejemplo, si se desconfigura Google en Supabase:
-// (Authentication → Sign In / Providers → Google); si no, el botón de entrar daría error.
+// Cuentas con Google (opcionales). Necesitan Google activado en Supabase
+// (Authentication → Sign In / Providers → Google). Con false se apagan y la app funciona sin cuentas.
 window.LOGIN_GOOGLE = true;
