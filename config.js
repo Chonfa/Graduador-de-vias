@@ -11,4 +11,4 @@ window.LOGIN_GOOGLE = true;
 // ID de cliente de Google (Google Cloud → Clientes; es público). Con él, el login usa el botón de Google
 // en la página y Google muestra "chonfa.github.io" en vez del dominio de Supabase. Necesita
 // https://chonfa.github.io en "Orígenes autorizados de JavaScript". Vacío = login redirigiendo por Supabase.
-window.GOOGLE_CLIENT_ID = '';
+window.GOOGLE_CLIENT_ID = '85662621450-hhijtb72t8c642fcqsa80g7fdg2p11a2.apps.googleusercontent.com';
