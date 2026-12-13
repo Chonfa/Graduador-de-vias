@@ -535,6 +535,23 @@ function vistaCuenta() {
   const form = $('#form-perfil');
   const meta = sesion.user.user_metadata || {};
   form.nombre.value = perfil?.nombre || meta.given_name || (meta.full_name || meta.name || '').split(' ')[0] || '';
+  // Con nombre ya elegido se muestra el nombre; el formulario aparece solo si toca "Cambiar".
+  if (perfil) {
+    const actual = $('.perfil-actual');
+    actual.hidden = false;
+    actual.querySelector('.avatar').style.setProperty('--hue', tono(perfil.nombre));
+    actual.querySelector('.avatar').textContent = iniciales(perfil.nombre);
+    actual.querySelector('.perfil-nombre').textContent = perfil.nombre;
+    form.hidden = true;
+    $('#btn-cancelar-nombre').hidden = false;
+    $('#btn-cambiar-nombre').addEventListener('click', () => {
+      actual.hidden = true;
+      form.hidden = false;
+      form.nombre.focus();
+      form.nombre.select();
+    });
+    $('#btn-cancelar-nombre').addEventListener('click', () => vistaCuenta());
+  }
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const error = $('#error');

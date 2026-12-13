@@ -438,3 +438,9 @@ body[data-ruta=lista] .boton-sugerencias { display: none; }
 .legal a { color: var(--accent); }
 .legales { margin-top: 14px; color: var(--muted); font-size: .85rem; text-align: center; }
 .legales a { color: inherit; }
+
+.perfil-actual { display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin: 4px 0 18px; background: var(--card, #fff); border: 1.5px solid var(--border); border-radius: 14px; }
+.perfil-actual > div { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.perfil-actual strong { font-size: 1.1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.perfil-actual span:not(.avatar) { font-size: .85rem; color: var(--muted, #666); }
+.form-botones { display: flex; align-items: center; gap: 16px; }
