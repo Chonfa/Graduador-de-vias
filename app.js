@@ -576,6 +576,7 @@ function vistaCuenta() {
       .filter((e) => e.usuario_id === sesion.user.id)
       .sort((a, b) => b.fecha.localeCompare(a.fecha));
     $('.titulo-seccion .cuenta').textContent = mios.length ? `(${mios.length})` : '';
+    pintarEstadisticas(mios, vias);
     $('.mis-encadenes').innerHTML = mios.map((e) => {
       const v = vias.find((x) => x.id === e.via_id);
       return v ? `<li><a href="#/via/${esc(v.id)}">
@@ -585,6 +586,28 @@ function vistaCuenta() {
         <span class="grado">${esc(e.grado_sugerido)}</span>
       </a></li>` : '';
     }).join('') || '<li class="vacio">Todavía no opinaste con tu cuenta.</li>';
+  };
+  // Cuántas vías encadenó y de qué grados (el grado marcado de cada vía).
+  const pintarEstadisticas = (mios, vias) => {
+    const caja = $('.estadisticas');
+    caja.hidden = !mios.length;
+    if (!mios.length) return;
+    $('.n-total').textContent = mios.length;
+    $('.l-total').textContent = mios.length === 1 ? 'Vía encadenada' : 'Vías encadenadas';
+    $('.n-primero').textContent = mios.filter((e) => e.estilo !== 'top').length;
+    $('.n-top').textContent = mios.filter((e) => e.estilo === 'top').length;
+    const cuenta = {};
+    for (const e of mios) {
+      const g = vias.find((x) => x.id === e.via_id)?.grado;
+      if (GRADOS.includes(g)) cuenta[g] = (cuenta[g] || 0) + 1;
+    }
+    const indices = Object.keys(cuenta).map((g) => GRADOS.indexOf(g));
+    if (!indices.length) return;
+    const max = Math.max(...Object.values(cuenta));
+    $('.distribucion').innerHTML = GRADOS.slice(Math.min(...indices), Math.max(...indices) + 1).map((g) => {
+      const n = cuenta[g] || 0;
+      return `<div class="fila-grado"><span class="g">${g}</span><div class="pista"><div style="width:${(n / max) * 100}%"></div></div><span class="n">${n || ''}</span></div>`;
+    }).join('');
   };
   datos().then(pintarMios).catch(() => {});
 

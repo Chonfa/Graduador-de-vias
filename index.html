@@ -29,7 +29,7 @@
       <a href="#/sugerencias" class="boton-icono boton-sugerencias" aria-label="Mandar una sugerencia" title="Sugerencias">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg>
       </a>
-      <a href="#/cuenta" class="boton-icono boton-cuenta" id="btn-cuenta" aria-label="Tu cuenta" title="Tu cuenta" hidden></a>
+      <a href="#/cuenta" class="boton-icono boton-cuenta" id="btn-cuenta" aria-label="Tu perfil" title="Tu perfil" hidden></a>
       <a href="#/nueva" class="boton boton-chico boton-cargar" aria-label="Cargar vía"><span aria-hidden="true">＋</span><span class="texto-cargar"> Cargar vía</span></a>
     </div>
   </header>
@@ -169,7 +169,7 @@
 
   <template id="t-cuenta">
     <a href="#/" class="volver">← Volver</a>
-    <h1>Tu cuenta</h1>
+    <h1>Tu perfil</h1>
     <section class="cuenta-afuera" hidden>
       <p class="bajada">Entrá con tu cuenta para llevar registro de tus encadenes y ver algunas estadísticas.</p>
       <button type="button" class="boton boton-grande boton-google" id="btn-entrar">
@@ -196,6 +196,15 @@
           <button type="button" class="link" id="btn-cancelar-nombre" hidden>Cancelar</button>
         </div>
       </form>
+      <section class="estadisticas" hidden>
+        <div class="numeros">
+          <div><b class="n-total"></b><span class="l-total"></span></div>
+          <div><b class="n-primero"></b><span>De primero</span></div>
+          <div><b class="n-top"></b><span>De top</span></div>
+        </div>
+        <h2>Grados que encadenaste</h2>
+        <div class="distribucion"></div>
+      </section>
       <h2 class="titulo-seccion">Tus encadenes <span class="cuenta"></span></h2>
       <ul class="mis-encadenes"></ul>
       <button type="button" class="link" id="btn-salir">Salir de la cuenta</button>

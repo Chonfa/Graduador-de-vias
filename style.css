@@ -448,3 +448,16 @@ body[data-ruta=lista] .boton-sugerencias { display: none; }
 .perfil-actual .boton-lapiz svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .perfil-actual .boton-lapiz:hover { background: var(--border); color: var(--text, inherit); }
 .cuenta-afuera .bajada { margin-bottom: 22px; }
+
+.estadisticas { background: var(--card); border-radius: var(--radio); box-shadow: var(--sombra); padding: 16px 18px; margin: 0 0 20px; }
+.estadisticas .numeros { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 8px; text-align: center; }
+.estadisticas .numeros b { display: block; font-family: var(--display); font-size: 2.2rem; font-weight: 800; line-height: 1.1; }
+.estadisticas .numeros div:first-child b { color: var(--accent); }
+.estadisticas .numeros span { color: var(--muted); font-size: .8rem; font-weight: 600; }
+.estadisticas h2 { margin: 18px 0 10px; font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-family: inherit; }
+.distribucion { display: grid; gap: 6px; }
+.fila-grado { display: grid; grid-template-columns: 38px 1fr 22px; align-items: center; gap: 10px; }
+.fila-grado .g { font-family: var(--display); font-weight: 700; font-size: 1rem; }
+.fila-grado .pista { height: 14px; border-radius: 7px; background: var(--soft); overflow: hidden; }
+.fila-grado .pista div { height: 100%; border-radius: 7px; background: var(--accent); min-width: 0; }
+.fila-grado .n { text-align: right; font-weight: 700; font-size: .85rem; color: var(--muted); }
