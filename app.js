@@ -1123,7 +1123,7 @@ async function imagenHistoria(v, e) {
   ctx.restore();
   ctx.fillStyle = '#fff';
   ctx.font = `800 64px ${DISPLAY}`;
-  ctx.fillText('GRADUADOR', M + 92, 134);
+  ctx.fillText('V11 ESCALADA', M + 92, 134);
   const estrellas = Number(e.estrellas) || 0;
   if (estrellas) {
     ctx.font = `54px ${TEXTO}`;
