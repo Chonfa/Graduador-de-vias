@@ -508,6 +508,40 @@ async function botonGoogle(contenedor, alFallar) {
   });
 }
 
+// Histograma de barras apiladas (de primero abajo, de top arriba) con ejes, en SVG.
+function histogramaApilado(cuenta, visibles) {
+  const grados = Object.keys(cuenta).map((g) => GRADOS.indexOf(g));
+  if (!grados.length) return '';
+  const escala = GRADOS.slice(Math.min(...grados), Math.max(...grados) + 1);
+  const total = (g) => (visibles.primero ? cuenta[g]?.primero || 0 : 0) + (visibles.top ? cuenta[g]?.top || 0 : 0);
+  // La escala vertical no cambia al ocultar una serie, para poder comparar.
+  const maxReal = Math.max(1, ...escala.map((g) => (cuenta[g]?.primero || 0) + (cuenta[g]?.top || 0)));
+  const paso = maxReal <= 5 ? 1 : maxReal <= 10 ? 2 : Math.ceil(maxReal / 5);
+  const max = Math.ceil(maxReal / paso) * paso;
+  const W = 320, H = 170, L = 24, R = 4, T = 8, B = 22, pw = W - L - R, ph = H - T - B;
+  const ancho = pw / escala.length, barra = Math.max(4, Math.min(28, ancho - 6));
+  const Y = (n) => T + ph - (n / max) * ph;
+  let s = '';
+  for (let n = 0; n <= max; n += paso) {
+    s += `<line class="guia" x1="${L}" x2="${W - R}" y1="${Y(n)}" y2="${Y(n)}"/><text x="${L - 6}" y="${Y(n) + 3.5}" text-anchor="end">${n}</text>`;
+  }
+  const chico = escala.length > 12;
+  escala.forEach((g, k) => {
+    const cx = L + k * ancho + ancho / 2, x = cx - barra / 2;
+    const p = visibles.primero ? cuenta[g]?.primero || 0 : 0, t = visibles.top ? cuenta[g]?.top || 0 : 0;
+    // Segmentos con 2px de separación; el de arriba con las puntas redondeadas.
+    const tramos = [['primero', 0, p], ['top', p, t]].filter(([, , n]) => n);
+    tramos.forEach(([serie, desde, n], i) => {
+      const y0 = Y(desde) - (i ? 1 : 0), y1 = Y(desde + n) + (i < tramos.length - 1 ? 1 : 0);
+      const r = i === tramos.length - 1 ? Math.min(4, barra / 2, y0 - y1) : 0;
+      s += `<path class="seg-${serie}" d="M${x},${y0} V${y1 + r} q0,${-r} ${r},${-r} H${x + barra - r} q${r},0 ${r},${r} V${y0} Z"><title>${g} · ${serie === 'top' ? 'de top' : 'de primero'}: ${n}</title></path>`;
+    });
+    if (!chico || k % 2 === 0) s += `<text x="${cx}" y="${H - 6}" text-anchor="middle">${g}</text>`;
+  });
+  s += `<line class="eje" x1="${L}" x2="${W - R}" y1="${Y(0)}" y2="${Y(0)}"/>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Vías encadenadas por grado">${s}</svg>`;
+}
+
 function vistaCuenta() {
   app.replaceChildren(plantilla('t-cuenta'));
   const $ = (s) => app.querySelector(s);
@@ -587,28 +621,36 @@ function vistaCuenta() {
       </a></li>` : '';
     }).join('') || '<li class="vacio">Todavía no opinaste con tu cuenta.</li>';
   };
-  // Cuántas vías encadenó y de qué grados (el grado marcado de cada vía).
+  // Cuántas vías encadenó y un histograma por grado (grado marcado de cada vía),
+  // apilado de primero + de top; tocando cada serie se muestra u oculta.
+  const visibles = { primero: true, top: true };
+  let ultimos = null;
   const pintarEstadisticas = (mios, vias) => {
-    const caja = $('.estadisticas');
-    caja.hidden = !mios.length;
+    ultimos = [mios, vias];
+    $('.estadisticas').hidden = !mios.length;
     if (!mios.length) return;
+    const estilo = (e) => (e.estilo === 'top' ? 'top' : 'primero');
     $('.n-total').textContent = mios.length;
-    $('.l-total').textContent = mios.length === 1 ? 'Vía encadenada' : 'Vías encadenadas';
-    $('.n-primero').textContent = mios.filter((e) => e.estilo !== 'top').length;
-    $('.n-top').textContent = mios.filter((e) => e.estilo === 'top').length;
+    $('.l-total').textContent = mios.length === 1 ? 'vía encadenada' : 'vías encadenadas';
+    $('.n-primero').textContent = mios.filter((e) => estilo(e) === 'primero').length;
+    $('.n-top').textContent = mios.filter((e) => estilo(e) === 'top').length;
     const cuenta = {};
     for (const e of mios) {
       const g = vias.find((x) => x.id === e.via_id)?.grado;
-      if (GRADOS.includes(g)) cuenta[g] = (cuenta[g] || 0) + 1;
+      if (!GRADOS.includes(g)) continue;
+      cuenta[g] ||= { primero: 0, top: 0 };
+      cuenta[g][estilo(e)]++;
     }
-    const indices = Object.keys(cuenta).map((g) => GRADOS.indexOf(g));
-    if (!indices.length) return;
-    const max = Math.max(...Object.values(cuenta));
-    $('.distribucion').innerHTML = GRADOS.slice(Math.min(...indices), Math.max(...indices) + 1).map((g) => {
-      const n = cuenta[g] || 0;
-      return `<div class="fila-grado"><span class="g">${g}</span><div class="pista"><div style="width:${(n / max) * 100}%"></div></div><span class="n">${n || ''}</span></div>`;
-    }).join('');
+    $('.grafico-grados').innerHTML = histogramaApilado(cuenta, visibles);
   };
+  app.querySelectorAll('.serie').forEach((b) => b.addEventListener('click', () => {
+    const otra = b.dataset.serie === 'top' ? 'primero' : 'top';
+    // Siempre queda al menos una serie visible.
+    if (visibles[b.dataset.serie] && !visibles[otra]) return;
+    visibles[b.dataset.serie] = !visibles[b.dataset.serie];
+    b.setAttribute('aria-pressed', visibles[b.dataset.serie]);
+    if (ultimos) pintarEstadisticas(...ultimos);
+  }));
   datos().then(pintarMios).catch(() => {});
 
   $('#btn-salir').addEventListener('click', async () => {

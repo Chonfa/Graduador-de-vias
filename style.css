@@ -450,14 +450,22 @@ body[data-ruta=lista] .boton-sugerencias { display: none; }
 .cuenta-afuera .bajada { margin-bottom: 22px; }
 
 .estadisticas { background: var(--card); border-radius: var(--radio); box-shadow: var(--sombra); padding: 16px 18px; margin: 0 0 20px; }
-.estadisticas .numeros { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 8px; text-align: center; }
-.estadisticas .numeros b { display: block; font-family: var(--display); font-size: 2.2rem; font-weight: 800; line-height: 1.1; }
-.estadisticas .numeros div:first-child b { color: var(--accent); }
-.estadisticas .numeros span { color: var(--muted); font-size: .8rem; font-weight: 600; }
-.estadisticas h2 { margin: 18px 0 10px; font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-family: inherit; }
-.distribucion { display: grid; gap: 6px; }
-.fila-grado { display: grid; grid-template-columns: 38px 1fr 22px; align-items: center; gap: 10px; }
-.fila-grado .g { font-family: var(--display); font-weight: 700; font-size: 1rem; }
-.fila-grado .pista { height: 14px; border-radius: 7px; background: var(--soft); overflow: hidden; }
-.fila-grado .pista div { height: 100%; border-radius: 7px; background: var(--accent); min-width: 0; }
-.fila-grado .n { text-align: right; font-weight: 700; font-size: .85rem; color: var(--muted); }
+.estadisticas { --serie-primero: #e8590c; --serie-top: #3b6fd8; }
+.stats-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.stats-cabeza > div:first-child b { font-family: var(--display); font-size: 2.2rem; font-weight: 800; line-height: 1; margin-right: 6px; }
+.stats-cabeza > div:first-child span { color: var(--muted); font-weight: 600; }
+.series { display: flex; gap: 6px; }
+.serie { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 99px; border: 1.5px solid var(--border); background: transparent; color: var(--text); font: inherit; font-size: .82rem; font-weight: 600; cursor: pointer; }
+.serie i { width: 10px; height: 10px; border-radius: 3px; }
+.serie-primero i { background: var(--serie-primero); }
+.serie-top i { background: var(--serie-top); }
+.serie b { color: var(--muted); }
+.serie[aria-pressed=false] { opacity: .45; }
+.serie[aria-pressed=false] i { background: transparent; box-shadow: inset 0 0 0 1.5px var(--muted); }
+.grafico-grados svg { display: block; width: 100%; height: auto; stroke-width: 1; }
+.grafico-grados text { font-size: 10px; font-weight: 500; fill: var(--muted); stroke: none; }
+.grafico-grados .guia { stroke: var(--soft); }
+.grafico-grados .eje { stroke: var(--muted); stroke-opacity: .5; }
+.grafico-grados path { stroke: none; }
+.seg-primero { fill: var(--serie-primero); }
+.seg-top { fill: var(--serie-top); }
