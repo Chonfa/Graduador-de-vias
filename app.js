@@ -281,12 +281,23 @@ function cargando() {
 }
 
 let timerToast;
-function toast(mensaje) {
+// accion (opcional): { texto, alTocar } agrega un botón al aviso y lo deja más tiempo en pantalla.
+function toast(mensaje, accion) {
   const el = document.getElementById('toast');
   el.textContent = mensaje;
+  if (accion) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = accion.texto;
+    b.addEventListener('click', () => {
+      el.hidden = true;
+      accion.alTocar();
+    });
+    el.append(b);
+  }
   el.hidden = false;
   clearTimeout(timerToast);
-  timerToast = setTimeout(() => (el.hidden = true), 2800);
+  timerToast = setTimeout(() => (el.hidden = true), accion ? 7000 : 2800);
 }
 
 // Achica la foto en el navegador para no subir archivos de varios MB.
@@ -973,10 +984,9 @@ function formularioEncadene(v) {
       if (!sesion) localStorage.setItem('escalador', valores.escalador.trim());
       await enviar('encadenar', { ...valores, grado_sugerido: elegido, estrellas: estrellas || null, via_id: v.id });
       dibujarVia(v.id);
-      // Recién opinó: se ofrece compartirlo con la opinión ya guardada.
+      // Recién opinó: el aviso ofrece compartirlo, sin interrumpir.
       const mia = cache.encadenes.find((x) => x.via_id === v.id && normalizar(x.escalador) === normalizar(perfil?.nombre || valores.escalador));
-      if (mia) abrirCompartir(v, mia, '¡Bien ahí! ¿Lo compartís?');
-      else toast('¡Gracias! Tu opinión quedó guardada');
+      toast('¡Gracias! Tu opinión quedó guardada', mia && { texto: 'Compartir', alTocar: () => abrirCompartir(v, mia) });
     } catch (err) {
       error.textContent = err.message;
       boton.disabled = false;
