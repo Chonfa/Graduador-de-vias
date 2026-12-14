@@ -1146,15 +1146,14 @@ async function imagenHistoria(v, e) {
   }
 
   // Se mide primero el alto del bloque para centrarlo entre el encabezado y el pie.
-  let tam = 480;
+  // El grado va del mismo tamaño que el nombre.
+  const tam = 108;
   ctx.font = `800 ${tam}px ${DISPLAY}`;
-  while (ctx.measureText(v.grado).width > W - 2 * M && tam > 200) ctx.font = `800 ${(tam -= 20)}px ${DISPLAY}`;
-  ctx.font = `800 108px ${DISPLAY}`;
   const lineasTitulo = partirEnLineas(ctx, nombreCitado(v).toUpperCase(), W - 2 * M, 2);
   ctx.font = `400 48px ${TEXTO}`;
   const lineasComentario = e.comentario ? partirEnLineas(ctx, e.comentario, W - 2 * M - 40, 4) : [];
   const detalle = [v.nombre && v.color, v.nombre && v.sector].filter(Boolean).join(' · ');
-  const alto = 360 + 110 + tam * 0.86 + lineasTitulo.length * 112 + (detalle ? 76 : 0) +
+  const alto = 360 + 110 + 30 + tam + lineasTitulo.length * 112 + (detalle ? 76 : 0) +
     (lineasComentario.length ? 66 + lineasComentario.length * 66 : 0);
   const arriba = Math.max(230, (H - alto) / 2 - 20);
 
@@ -1184,13 +1183,11 @@ async function imagenHistoria(v, e) {
   while (ctx.measureText(etiqueta).width > W - 2 * M && tamEtiqueta > 40) ctx.font = `800 ${(tamEtiqueta -= 4)}px ${DISPLAY}`;
   ctx.fillText(etiqueta, M, y);
 
-  // El grado, lo más grande que entre.
-  ctx.font = `800 ${tam}px ${DISPLAY}`;
-  y += tam * 0.86;
+    ctx.font = `800 ${tam}px ${DISPLAY}`;
+  y += 30 + tam;
   ctx.fillStyle = '#fff';
-  ctx.fillText(v.grado, M - 8, y);
+  ctx.fillText(v.grado, M - 4, y);
 
-  ctx.font = `800 108px ${DISPLAY}`;
   for (const linea of lineasTitulo) {
     y += 112;
     ctx.fillText(linea, M, y);
