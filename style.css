@@ -98,6 +98,10 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 }
 .filtro[aria-pressed=true] { background: var(--text); border-color: var(--text); color: var(--bg); }
 .filtro.secundario { color: var(--muted); }
+.filtro-pendientes[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+.marca-via { position: absolute; top: 10px; left: 10px; padding: 4px 10px; border-radius: 99px; font-size: .8rem; font-weight: 700; line-height: 1.3; box-shadow: 0 2px 8px rgb(0 0 0 / .25); }
+.marca-hecha { background: rgb(20 19 17 / .78); color: #fff; backdrop-filter: blur(4px); }
+.marca-nueva { background: var(--accent); color: var(--accent-text); text-transform: uppercase; letter-spacing: .05em; font-size: .72rem; padding: 5px 10px; }
 
 .grilla { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
 @media (min-width: 640px) { .grilla { grid-template-columns: 1fr 1fr; } }

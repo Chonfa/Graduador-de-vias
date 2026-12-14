@@ -26,7 +26,8 @@ const SECTORES = ['Placa izquierda', 'Placa derecha', 'Desplome izquierdo', 'Des
 const ICONO_PRESA ='<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 22c-2-6 2-14 9-15 6-1 12 3 11 9-1 5-5 6-8 9-3 3-10 3-12-3z"/></svg>';
 
 // Filtros de la lista: se mantienen al ir y volver de una vía.
-const filtro = { texto: '', sector: '', desmontadas: false, orden: leerOrden() };
+const filtro = { texto: '', sector: '', desmontadas: false, sinEncadenar: false, orden: leerOrden() };
+const DIAS_NUEVA = 7; // una vía se marca como «Nueva» durante su primera semana
 
 // Cómo ordenar la lista. Los empates se desempatan por las más nuevas primero.
 const masNuevas = (a, b) => b.creada.localeCompare(a.creada);
@@ -322,6 +323,10 @@ function achicar(src, max, liberar = false) {
   });
 }
 
+function esNueva(v) {
+  return v.activa === '1' && Date.now() - new Date(v.creada).getTime() < DIAS_NUEVA * 864e5;
+}
+
 async function vistaLista() {
   const vista = vistaActual;
   app.replaceChildren(plantilla('t-lista'));
@@ -330,9 +335,13 @@ async function vistaLista() {
   const filtros = document.getElementById('filtros');
   buscar.value = filtro.texto;
   let vias = [];
+  let mias = new Set(); // vías que encadené (con mi cuenta o con mi nombre en este celular)
+  // Sin cuenta ni nombre guardado no sabemos quién sos: no se muestran marcas ni el filtro.
+  const conocido = () => !!sesion || !!localStorage.getItem('escalador');
 
   function cargar({ vias: todas, encadenes }) {
     vias = todas.map((v) => conConsenso(v, encadenes));
+    mias = new Set(encadenes.filter(esMio).map((e) => e.via_id));
     const activas = vias.filter((v) => v.activa === '1');
     app.querySelector('.contador').textContent = plural(activas.length, 'vía activa', 'vías activas');
     pintarFiltros();
@@ -346,7 +355,10 @@ async function vistaLista() {
     if (filtro.sector && !sectores.includes(filtro.sector)) filtro.sector = '';
     const boton = (valor, texto) =>
       `<button type="button" class="filtro" data-sector="${esc(valor)}" aria-pressed="${filtro.sector === valor}">${esc(texto)}</button>`;
-    filtros.innerHTML = sectores.map((s) => boton(s, s)).join('') +
+    filtros.innerHTML = (conocido()
+      ? `<button type="button" class="filtro filtro-pendientes" data-sin-encadenar aria-pressed="${filtro.sinEncadenar}">Sin encadenar</button>`
+      : '') +
+      sectores.map((s) => boton(s, s)).join('') +
       `<button type="button" class="filtro secundario" data-desmontadas aria-pressed="${filtro.desmontadas}">Desmontadas</button>`;
   }
 
@@ -355,13 +367,16 @@ async function vistaLista() {
     const activa = filtro.desmontadas ? '0' : '1';
     const filtradas = vias.filter((v) => v.activa === activa &&
       (!filtro.sector || v.sector === filtro.sector) &&
+      (!filtro.sinEncadenar || !conocido() || !mias.has(v.id)) &&
       normalizar([tituloVia(v), v.sector, v.color, v.grado, v.armador].join(' ')).includes(q))
       .sort(ORDENES[filtro.orden]);
 
     if (!filtradas.length) {
       ul.innerHTML = !vias.length
         ? `<li class="vacio-grande">${ICONO_PRESA}<p>Todavía no hay vías cargadas.</p><a href="#/nueva" class="boton">Cargar la primera</a></li>`
-        : `<li class="vacio-grande">${ICONO_PRESA}<p>No hay vías que coincidan.</p></li>`;
+        : filtro.sinEncadenar && !filtro.texto && !filtro.desmontadas
+          ? `<li class="vacio-grande">${ICONO_PRESA}<p>¡Las encadenaste todas${filtro.sector ? ` en ${esc(filtro.sector)}` : ''}!</p></li>`
+          : `<li class="vacio-grande">${ICONO_PRESA}<p>No hay vías que coincidan.</p></li>`;
       return;
     }
     ul.innerHTML = filtradas.map((v) => `
@@ -369,6 +384,9 @@ async function vistaLista() {
         <div class="tarjeta-foto"${estiloPresa(v.color)}>
           ${v.foto ? `<img src="${urlFoto(v.foto, 640)}" alt="" loading="lazy">` : `<div class="placeholder">${ICONO_PRESA}</div>`}
           <span class="grado">${esc(v.grado)}</span>
+          ${conocido() && mias.has(v.id)
+            ? '<span class="marca-via marca-hecha">✔ Encadenada</span>'
+            : esNueva(v) ? '<span class="marca-via marca-nueva">Nueva</span>' : ''}
         </div>
         <div class="tarjeta-info">
           <div class="tarjeta-titulo">${colorPresa(v.color) ? `<span class="punto"${estiloPresa(v.color)}></span>` : ''}${esc(tituloVia(v))}</div>
@@ -399,6 +417,7 @@ async function vistaLista() {
     const b = e.target.closest('.filtro');
     if (!b) return;
     if (b.hasAttribute('data-desmontadas')) filtro.desmontadas = !filtro.desmontadas;
+    else if (b.hasAttribute('data-sin-encadenar')) filtro.sinEncadenar = !filtro.sinEncadenar;
     // Tocar el sector elegido lo desmarca y vuelven a verse todas.
     else filtro.sector = filtro.sector === b.dataset.sector ? '' : b.dataset.sector;
     pintarFiltros();
