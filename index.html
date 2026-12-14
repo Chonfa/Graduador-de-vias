@@ -50,6 +50,11 @@
   </dialog>
   <dialog id="compartir" class="compartir" aria-label="Compartir encadene">
     <h2>Compartí tu encadene</h2>
+    <div class="formatos" role="group" aria-label="Diseño de la imagen">
+      <button type="button" data-formato="oscura" aria-pressed="true">Oscura</button>
+      <button type="button" data-formato="foto" aria-pressed="false">Foto</button>
+      <button type="button" data-formato="tarjeta" aria-pressed="false">Tarjeta</button>
+    </div>
     <div class="compartir-vista"><img alt="Imagen para compartir" hidden><span class="compartir-cargando">Armando la imagen…</span></div>
     <p class="error" id="error-compartir"></p>
     <div class="acciones">

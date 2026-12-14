@@ -1066,8 +1066,8 @@ const SVG_LOGO = new Path2D('M6 22c-2-6 2-14 9-15 6-1 12 3 11 9-1 5-5 6-8 9-3 3-
 
 // Para dibujar en el canvas la foto tiene que permitir CORS: las de Drive se piden directo a
 // googleusercontent (la dirección de drive.google.com redirige sin permitirlo).
-function urlFotoCanvas(foto) {
-  return foto.includes('/') ? urlFoto(foto, 640) : `https://lh3.googleusercontent.com/d/${encodeURIComponent(foto)}=w640`;
+function urlFotoCanvas(foto, ancho = 640) {
+  return foto.includes('/') ? urlFoto(foto, ancho) : `https://lh3.googleusercontent.com/d/${encodeURIComponent(foto)}=w${ancho}`;
 }
 
 function cargarImagen(src) {
@@ -1109,145 +1109,325 @@ function esPrimeroDelGrado(v, e) {
 // Con nombre va entre comillas; sin nombre, el título es color · sector.
 const nombreCitado = (v) => (v.nombre ? `“${v.nombre}”` : tituloVia(v));
 
-async function imagenHistoria(v, e) {
+// Tres diseños: 'oscura' (tipográfica, foto en círculo), 'foto' (foto de fondo completa) y
+// 'tarjeta' (foto arriba y los datos abajo, tipo ticket). Todas de 1080×1920.
+const FORMATOS_HISTORIA = ['oscura', 'foto', 'tarjeta'];
+const DISPLAY = '"Barlow Condensed", system-ui, sans-serif', TEXTO = 'Barlow, system-ui, sans-serif';
+
+function dibujarMarca(ctx, x, y, colorTexto, fondo) {
+  ctx.save();
+  ctx.translate(x - 6, y - 68);
+  ctx.scale(2.6, 2.6);
+  ctx.fillStyle = '#e8590c';
+  ctx.fill(SVG_LOGO);
+  ctx.fillStyle = fondo;
+  ctx.beginPath(); ctx.arc(15, 15, 3, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = colorTexto;
+  ctx.font = `800 64px ${DISPLAY}`;
+  ctx.textAlign = 'left';
+  ctx.fillText('V11 ESCALADA', x + 92, y);
+}
+
+// Dibuja las estrellas terminando en xFin (alineadas a la derecha); devuelve el ancho usado.
+function dibujarEstrellas(ctx, n, xFin, y, tam, apagada) {
+  if (!n) return 0;
+  ctx.font = `${tam}px ${TEXTO}`;
+  ctx.textAlign = 'right';
+  const paso = tam * 1.07;
+  for (let i = 0; i < 5; i++) {
+    ctx.fillStyle = i < n ? '#fab005' : apagada;
+    ctx.fillText('★', xFin - (4 - i) * paso, y);
+  }
+  ctx.textAlign = 'left';
+  return 5 * paso;
+}
+
+function cubrirConFoto(ctx, foto, x, y, w, h) {
+  const escala = Math.max(w / foto.width, h / foto.height);
+  const fw = foto.width * escala, fh = foto.height * escala;
+  ctx.drawImage(foto, x + (w - fw) / 2, y + (h - fh) / 2, fw, fh);
+}
+
+function puntoPresa(ctx, hex, x, y, r, borde) {
+  ctx.fillStyle = hex;
+  ctx.beginPath(); ctx.arc(x + r, y, r, 0, Math.PI * 2); ctx.fill();
+  if (borde) { ctx.lineWidth = 5; ctx.strokeStyle = borde; ctx.stroke(); }
+  return 2 * r + 18;
+}
+
+async function imagenHistoria(v, e, formato = 'oscura') {
   const W = 1080, H = 1920, M = 78;
-  const DISPLAY = '"Barlow Condensed", system-ui, sans-serif', TEXTO = 'Barlow, system-ui, sans-serif';
-  await Promise.all([`800 100px ${DISPLAY}`, `400 48px ${TEXTO}`].map((f) => document.fonts.load(f).catch(() => {})));
-  const foto = v.foto ? await cargarImagen(urlFotoCanvas(v.foto)).catch(() => null) : null;
+  await Promise.all([`800 100px ${DISPLAY}`, `400 48px ${TEXTO}`, `italic 400 48px ${TEXTO}`].map((f) => document.fonts.load(f).catch(() => {})));
+  const ancho = formato === 'oscura' ? 640 : 1280;
+  const foto = v.foto ? await cargarImagen(urlFotoCanvas(v.foto, ancho)).catch(() => null) : null;
 
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#161412';
-  ctx.fillRect(0, 0, W, H);
   ctx.textBaseline = 'alphabetic';
 
-  // Arriba: logo, nombre de la app y estrellas.
-  ctx.save();
-  ctx.translate(M - 6, 66);
-  ctx.scale(2.6, 2.6);
-  ctx.fillStyle = '#e8590c';
-  ctx.fill(SVG_LOGO);
-  ctx.fillStyle = '#161412';
-  ctx.beginPath(); ctx.arc(15, 15, 3, 0, Math.PI * 2); ctx.fill();
-  ctx.restore();
-  ctx.fillStyle = '#fff';
-  ctx.font = `800 64px ${DISPLAY}`;
-  ctx.fillText('V11 ESCALADA', M + 92, 134);
-  const estrellas = Number(e.estrellas) || 0;
-  if (estrellas) {
-    ctx.font = `54px ${TEXTO}`;
-    ctx.textAlign = 'right';
-    for (let i = 0; i < 5; i++) {
-      ctx.fillStyle = i < estrellas ? '#fab005' : '#4a463f';
-      ctx.fillText('★', W - M - (4 - i) * 58, 132);
-    }
-    ctx.textAlign = 'left';
-  }
-
-  // Se mide primero el alto del bloque para centrarlo entre el encabezado y el pie.
-  // El grado va del mismo tamaño que el nombre.
-  const tam = 108;
-  ctx.font = `800 ${tam}px ${DISPLAY}`;
-  const lineasTitulo = partirEnLineas(ctx, nombreCitado(v).toUpperCase(), W - 2 * M, 2);
-  ctx.font = `400 48px ${TEXTO}`;
-  const lineasComentario = e.comentario ? partirEnLineas(ctx, e.comentario, W - 2 * M - 40, 4) : [];
-  const detalle = [v.nombre && v.color, v.nombre && v.sector].filter(Boolean).join(' · ');
-  const alto = 360 + 110 + 30 + tam + lineasTitulo.length * 112 + (detalle ? 76 : 0) +
-    (lineasComentario.length ? 66 + lineasComentario.length * 66 : 0);
-  const arriba = Math.max(230, (H - alto) / 2 - 20);
-
-  // Foto en un círculo con borde naranja (o el color de la presa si no hay foto).
-  const R = 180, cx = M + R, cy = arriba + R;
-  ctx.save();
-  ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.clip();
-  if (foto) {
-    const escala = Math.max((2 * R) / foto.width, (2 * R) / foto.height);
-    const w = foto.width * escala, h = foto.height * escala;
-    ctx.drawImage(foto, cx - w / 2, cy - h / 2, w, h);
-  } else {
-    ctx.fillStyle = colorPresa(v.color) || '#3a3630';
-    ctx.fillRect(cx - R, cy - R, 2 * R, 2 * R);
-  }
-  ctx.restore();
-  ctx.lineWidth = 12;
-  ctx.strokeStyle = '#e8590c';
-  ctx.beginPath(); ctx.arc(cx, cy, R - 6, 0, Math.PI * 2); ctx.stroke();
-
-  let y = cy + R + 110;
-  ctx.fillStyle = '#e8590c';
   const estilo = e.estilo === 'top' ? 'DE TOP' : 'DE PRIMERO';
-  const etiqueta = esPrimeroDelGrado(v, e) ? `✔ MI PRIMER ${v.grado} ${estilo}` : `✔ ENCADENADA ${estilo}`;
-  let tamEtiqueta = 72;
-  ctx.font = `800 ${tamEtiqueta}px ${DISPLAY}`;
-  while (ctx.measureText(etiqueta).width > W - 2 * M && tamEtiqueta > 40) ctx.font = `800 ${(tamEtiqueta -= 4)}px ${DISPLAY}`;
-  ctx.fillText(etiqueta, M, y);
+  const primero = esPrimeroDelGrado(v, e);
+  const etiqueta = primero ? `MI PRIMER ${v.grado} ${estilo}` : `ENCADENADA ${estilo}`;
+  const titulo = nombreCitado(v).toUpperCase();
+  const detalle = [v.nombre && v.color, v.nombre && v.sector].filter(Boolean).join(' · ');
+  const hex = colorPresa(v.color);
+  const estrellas = Number(e.estrellas) || 0;
+  const url = location.host + location.pathname.replace(/\/$/, '');
+
+  if (formato === 'foto') {
+    // Foto de fondo con degradé arriba y abajo para que se lea el texto.
+    ctx.fillStyle = hex || '#3a3630';
+    ctx.fillRect(0, 0, W, H);
+    if (foto) cubrirConFoto(ctx, foto, 0, 0, W, H);
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, 'rgba(0,0,0,.5)'); g.addColorStop(0.2, 'rgba(0,0,0,0)');
+    g.addColorStop(0.42, 'rgba(0,0,0,0)'); g.addColorStop(0.7, 'rgba(0,0,0,.7)'); g.addColorStop(1, 'rgba(0,0,0,.92)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+    dibujarMarca(ctx, M, 140, '#fff', '#161412');
+    dibujarEstrellas(ctx, estrellas, W - M, 138, 54, 'rgba(255,255,255,.35)');
+
+    // Se arma de abajo para arriba.
+    let y = H - M;
+    ctx.font = `500 38px ${TEXTO}`;
+    ctx.fillStyle = 'rgba(255,255,255,.8)';
+    ctx.fillText(e.escalador, M, y);
+    ctx.textAlign = 'right';
+    ctx.fillText(url, W - M, y);
+    ctx.textAlign = 'left';
+    y -= 66;
+    ctx.fillStyle = 'rgba(255,255,255,.3)';
+    ctx.fillRect(M, y, W - 2 * M, 3);
+
+    if (e.comentario) {
+      ctx.font = `italic 400 50px ${TEXTO}`;
+      const lineas = partirEnLineas(ctx, `“${e.comentario}”`, W - 2 * M, 3);
+      y -= 50;
+      ctx.fillStyle = '#fff';
+      lineas.slice().reverse().forEach((l, i) => ctx.fillText(l, M, y - i * 66));
+      y -= (lineas.length - 1) * 66 + 90;
+    } else y -= 60;
+
+    // Fila: color · sector a la izquierda, el grado en una pastilla blanca a la derecha.
+    ctx.font = `800 110px ${DISPLAY}`;
+    const anchoGrado = ctx.measureText(v.grado).width + 64;
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.roundRect(W - M - anchoGrado, y - 120, anchoGrado, 136, 32); ctx.fill();
+    ctx.fillStyle = '#1d1b18';
+    ctx.textAlign = 'center';
+    ctx.fillText(v.grado, W - M - anchoGrado / 2, y - 12);
+    ctx.textAlign = 'left';
+    if (detalle) {
+      let x = M;
+      if (hex) x += puntoPresa(ctx, hex, x, y - 30, 19, 'rgba(255,255,255,.85)');
+      ctx.fillStyle = '#fff';
+      ctx.font = `400 46px ${TEXTO}`;
+      ctx.fillText(detalle, x, y - 14);
+    }
+    y -= 150;
+
+    ctx.font = `800 120px ${DISPLAY}`;
+    const lineasTitulo = partirEnLineas(ctx, titulo, W - 2 * M, 2);
+    ctx.fillStyle = '#fff';
+    lineasTitulo.slice().reverse().forEach((l, i) => ctx.fillText(l, M, y - i * 116));
+    y -= (lineasTitulo.length - 1) * 116 + 130;
+
+    ctx.font = `700 40px ${TEXTO}`;
+    const textoSello = etiqueta;
+    const anchoSello = ctx.measureText(textoSello).width + 56;
+    ctx.fillStyle = '#e8590c';
+    ctx.beginPath(); ctx.roundRect(M, y - 48, anchoSello, 70, 35); ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.fillText(textoSello, M + 28, y);
+  } else if (formato === 'tarjeta') {
+    // Fondo claro, foto arriba con el grado en una esquina y un "ticket" blanco abajo.
+    const P = 66;
+    ctx.fillStyle = '#f3f0eb';
+    ctx.fillRect(0, 0, W, H);
+    dibujarMarca(ctx, P, 140, '#1d1b18', '#f3f0eb');
+
+    const AN = W - 2 * P, X = P;
+    // Se mide el ticket primero para saber dónde termina la foto.
+    ctx.font = `800 104px ${DISPLAY}`;
+    const lineasTitulo = partirEnLineas(ctx, titulo, AN - 2 * 60, 2);
+    ctx.font = `400 44px ${TEXTO}`;
+    const lineasComentario = e.comentario ? partirEnLineas(ctx, `“${e.comentario}”`, AN - 2 * 60, 3) : [];
+    const meta = detalle || estrellas;
+    const altoTicket = 60 + 44 + 20 + lineasTitulo.length * 104 + (meta ? 70 : 0) + 30 +
+      lineasComentario.length * 60 + 60 + 50;
+    const pie = H - 70;
+    const abajoTicket = pie - 70;
+    const arribaTicket = abajoTicket - altoTicket;
+    const arribaFoto = 200;
+
+    ctx.save();
+    ctx.beginPath(); ctx.roundRect(X, arribaFoto, AN, arribaTicket - arribaFoto, [56, 56, 0, 0]); ctx.clip();
+    ctx.fillStyle = hex || '#3a3630';
+    ctx.fillRect(X, arribaFoto, AN, arribaTicket - arribaFoto);
+    if (foto) cubrirConFoto(ctx, foto, X, arribaFoto, AN, arribaTicket - arribaFoto);
+    ctx.restore();
+
+    ctx.font = `800 110px ${DISPLAY}`;
+    const anchoGrado = ctx.measureText(v.grado).width + 64;
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.roundRect(X + AN - 40 - anchoGrado, arribaFoto + 40, anchoGrado, 136, 32); ctx.fill();
+    ctx.fillStyle = '#1d1b18';
+    ctx.textAlign = 'center';
+    ctx.fillText(v.grado, X + AN - 40 - anchoGrado / 2, arribaFoto + 40 + 108);
+    ctx.textAlign = 'left';
+
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.roundRect(X, arribaTicket, AN, altoTicket, [0, 0, 56, 56]); ctx.fill();
+    ctx.strokeStyle = '#e4dfd6'; ctx.lineWidth = 5; ctx.setLineDash([16, 12]);
+    ctx.beginPath(); ctx.moveTo(X + 40, arribaTicket); ctx.lineTo(X + AN - 40, arribaTicket); ctx.stroke();
+    ctx.setLineDash([]);
+
+    const xt = X + 60;
+    let y = arribaTicket + 60 + 36;
+    ctx.fillStyle = '#e8590c';
+    ctx.font = `700 40px ${TEXTO}`;
+    ctx.fillText(`✔ ${etiqueta}`, xt, y);
+    y += 20;
+    ctx.fillStyle = '#1d1b18';
+    ctx.font = `800 104px ${DISPLAY}`;
+    for (const l of lineasTitulo) { y += 104; ctx.fillText(l, xt, y - 8); }
+    if (meta) {
+      y += 70;
+      let x = xt;
+      if (detalle) {
+        if (hex) x += puntoPresa(ctx, hex, x, y - 15, 17, null);
+        ctx.fillStyle = '#6f6a62';
+        ctx.font = `400 42px ${TEXTO}`;
+        ctx.fillText(detalle, x, y);
+        x += ctx.measureText(detalle).width + 30;
+      }
+      if (estrellas) dibujarEstrellas(ctx, estrellas, x + 5 * 46 - 46 + 40, y, 43, '#e4dfd6');
+    }
+    y += 30;
+    ctx.font = `400 44px ${TEXTO}`;
+    ctx.fillStyle = '#3a3630';
+    for (const l of lineasComentario) { y += 60; ctx.fillText(l, xt, y); }
+    y += 60;
+    ctx.fillStyle = '#6f6a62';
+    ctx.font = `500 40px ${TEXTO}`;
+    ctx.fillText(`— ${e.escalador}`, xt, y);
+
+    ctx.font = `500 36px ${TEXTO}`;
+    ctx.fillStyle = '#6f6a62';
+    ctx.textAlign = 'center';
+    ctx.fillText(url, W / 2, pie);
+    ctx.textAlign = 'left';
+  } else {
+    ctx.fillStyle = '#161412';
+    ctx.fillRect(0, 0, W, H);
+    dibujarMarca(ctx, M, 134, '#fff', '#161412');
+    dibujarEstrellas(ctx, estrellas, W - M, 132, 54, '#4a463f');
+
+    // Se mide primero el alto del bloque para centrarlo entre el encabezado y el pie.
+    // El grado va del mismo tamaño que el nombre.
+    const tam = 108;
+    ctx.font = `800 ${tam}px ${DISPLAY}`;
+    const lineasTitulo = partirEnLineas(ctx, titulo, W - 2 * M, 2);
+    ctx.font = `400 48px ${TEXTO}`;
+    const lineasComentario = e.comentario ? partirEnLineas(ctx, e.comentario, W - 2 * M - 40, 4) : [];
+    const alto = 360 + 110 + 30 + tam + lineasTitulo.length * 112 + (detalle ? 76 : 0) +
+      (lineasComentario.length ? 66 + lineasComentario.length * 66 : 0);
+    const arriba = Math.max(230, (H - alto) / 2 - 20);
+
+    // Foto en un círculo con borde naranja (o el color de la presa si no hay foto).
+    const R = 180, cx = M + R, cy = arriba + R;
+    ctx.save();
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.clip();
+    ctx.fillStyle = hex || '#3a3630';
+    ctx.fillRect(cx - R, cy - R, 2 * R, 2 * R);
+    if (foto) cubrirConFoto(ctx, foto, cx - R, cy - R, 2 * R, 2 * R);
+    ctx.restore();
+    ctx.lineWidth = 12;
+    ctx.strokeStyle = '#e8590c';
+    ctx.beginPath(); ctx.arc(cx, cy, R - 6, 0, Math.PI * 2); ctx.stroke();
+
+    let y = cy + R + 110;
+    ctx.fillStyle = '#e8590c';
+    let tamEtiqueta = 72;
+    ctx.font = `800 ${tamEtiqueta}px ${DISPLAY}`;
+    while (ctx.measureText(`✔ ${etiqueta}`).width > W - 2 * M && tamEtiqueta > 40) ctx.font = `800 ${(tamEtiqueta -= 4)}px ${DISPLAY}`;
+    ctx.fillText(`✔ ${etiqueta}`, M, y);
 
     ctx.font = `800 ${tam}px ${DISPLAY}`;
-  y += 30 + tam;
-  ctx.fillStyle = '#fff';
-  ctx.fillText(v.grado, M - 4, y);
-
-  for (const linea of lineasTitulo) {
-    y += 112;
-    ctx.fillText(linea, M, y);
-  }
-
-  if (detalle) {
-    y += 76;
-    const hex = colorPresa(v.color);
-    let x = M;
-    if (hex) {
-      ctx.fillStyle = hex;
-      ctx.beginPath(); ctx.arc(M + 19, y - 16, 19, 0, Math.PI * 2); ctx.fill();
-      ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.stroke();
-      x += 56;
+    y += 30 + tam;
+    ctx.fillStyle = '#fff';
+    ctx.fillText(v.grado, M - 4, y);
+    for (const linea of lineasTitulo) {
+      y += 112;
+      ctx.fillText(linea, M, y);
     }
+
+    if (detalle) {
+      y += 76;
+      let x = M;
+      if (hex) x += puntoPresa(ctx, hex, M, y - 16, 19, 'rgba(255,255,255,.8)');
+      ctx.fillStyle = '#a29c92';
+      ctx.font = `400 46px ${TEXTO}`;
+      ctx.fillText(detalle, x, y);
+    }
+
+    if (lineasComentario.length) {
+      ctx.font = `400 48px ${TEXTO}`;
+      const y0 = y + 66;
+      ctx.fillStyle = '#e8590c';
+      ctx.fillRect(M, y0 - 4, 9, lineasComentario.length * 66 + 10);
+      ctx.fillStyle = '#d8d2c8';
+      lineasComentario.forEach((l, i) => ctx.fillText(l, M + 40, y0 + 48 + i * 66));
+    }
+
+    // Abajo: quién y el link.
+    ctx.font = `500 38px ${TEXTO}`;
     ctx.fillStyle = '#a29c92';
-    ctx.font = `400 46px ${TEXTO}`;
-    ctx.fillText(detalle, x, y);
+    ctx.fillText(e.escalador, M, H - M);
+    ctx.textAlign = 'right';
+    ctx.fillText(url, W - M, H - M);
+    ctx.textAlign = 'left';
   }
-
-  if (lineasComentario.length) {
-    ctx.font = `400 48px ${TEXTO}`;
-    const lineas = lineasComentario;
-    const y0 = y + 66;
-    ctx.fillStyle = '#e8590c';
-    ctx.fillRect(M, y0 - 4, 9, lineas.length * 66 + 10);
-    ctx.fillStyle = '#d8d2c8';
-    lineas.forEach((l, i) => ctx.fillText(l, M + 40, y0 + 48 + i * 66));
-  }
-
-  // Abajo: quién y el link.
-  ctx.font = `500 38px ${TEXTO}`;
-  ctx.fillStyle = '#a29c92';
-  ctx.fillText(e.escalador, M, H - M);
-  ctx.textAlign = 'right';
-  ctx.fillText(location.host + location.pathname.replace(/\/$/, ''), W - M, H - M);
 
   return new Promise((listo, fallo) => c.toBlob((b) => (b ? listo(b) : fallo(new Error('No se pudo armar la imagen'))), 'image/png'));
 }
 
 let paraCompartir = null; // { archivo, texto, url }
+let compartiendo = null; // { v, e } del encadene que está abierto
+let formatoHistoria = FORMATOS_HISTORIA.includes(localStorage.getItem('formato-historia')) ? localStorage.getItem('formato-historia') : 'oscura';
+
 async function abrirCompartir(v, e, titulo = 'Compartí tu encadene') {
+  compartir.querySelector('h2').textContent = titulo;
+  compartiendo = { v, e };
+  compartir.showModal();
+  await armarHistoria();
+}
+
+// Arma la imagen con el formato elegido. Si se cambia de formato mientras se arma, gana el último.
+async function armarHistoria() {
+  const { v, e } = compartiendo;
+  const pedido = compartiendo.pedido = {};
   const img = compartir.querySelector('img');
   const boton = document.getElementById('btn-compartir');
   const error = document.getElementById('error-compartir');
-  compartir.querySelector('h2').textContent = titulo;
+  compartir.querySelectorAll('.formatos button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.formato === formatoHistoria));
   img.hidden = true;
   compartir.querySelector('.compartir-cargando').hidden = false;
   error.textContent = '';
   boton.disabled = true;
   paraCompartir = null;
-  compartir.showModal();
   try {
-    const blob = await imagenHistoria(v, e);
+    const blob = await imagenHistoria(v, e, formatoHistoria);
+    if (compartiendo?.pedido !== pedido) return;
     const url = `${location.origin}${location.pathname}#/via/${v.id}`;
+    const estilo = e.estilo === 'top' ? 'de top' : 'de primero';
     paraCompartir = {
       archivo: new File([blob], `encadene-${v.id}.png`, { type: 'image/png' }),
       texto: esPrimeroDelGrado(v, e)
-        ? `¡Mi primer ${v.grado}! Encadené ${nombreCitado(v)} ${e.estilo === 'top' ? 'de top' : 'de primero'} en V11 Escalada 💪`
-        : `Encadené ${nombreCitado(v)} (${v.grado}) ${e.estilo === 'top' ? 'de top' : 'de primero'} en V11 Escalada 💪`,
+        ? `¡Mi primer ${v.grado}! Encadené ${nombreCitado(v)} ${estilo} en V11 Escalada 💪`
+        : `Encadené ${nombreCitado(v)} (${v.grado}) ${estilo} en V11 Escalada 💪`,
       url,
     };
     URL.revokeObjectURL(img.src);
@@ -1256,10 +1436,19 @@ async function abrirCompartir(v, e, titulo = 'Compartí tu encadene') {
     compartir.querySelector('.compartir-cargando').hidden = true;
     boton.disabled = false;
   } catch (err) {
+    if (compartiendo?.pedido !== pedido) return;
     compartir.querySelector('.compartir-cargando').hidden = true;
     error.textContent = err.message;
   }
 }
+
+compartir.querySelectorAll('.formatos button').forEach((b) => b.addEventListener('click', () => {
+  if (b.dataset.formato === formatoHistoria || !compartiendo) return;
+  formatoHistoria = b.dataset.formato;
+  localStorage.setItem('formato-historia', formatoHistoria);
+  armarHistoria();
+}));
+compartir.addEventListener('close', () => { compartiendo = null; });
 
 document.getElementById('btn-compartir').addEventListener('click', async () => {
   if (!paraCompartir) return;
