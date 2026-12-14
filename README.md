@@ -18,7 +18,7 @@ App web para que la gente del gimnasio opine si las vías están bien graduadas.
   escribir las tablas directamente y todas las escrituras pasan por funciones que validan los datos
   (`crear_via`, `encadenar`, `cambiar_activa`, `sugerir`). Las sugerencias no se pueden leer desde la página.
 - **Las fotos** nuevas van al bucket `fotos` en dos tamaños (`xxx.jpg` y `xxx-chica.jpg` para la lista).
-  Las de antes de la mudanza siguen en Google Drive y se muestran igual.
+  Las de antes de la mudanza se copiaron desde Drive (`fotos/drive-<id>.jpg`, ver `supabase/fotos-drive-a-supabase.sql`).
 
 La carpeta `apps-script/` es la versión anterior (Google Sheets + Apps Script). Ya no se usa; queda como referencia.
 

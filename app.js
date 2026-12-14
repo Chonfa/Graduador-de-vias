@@ -168,13 +168,10 @@ function actualizarDetras(vista, redibujar) {
     .catch(() => {});
 }
 
-// Las fotos nuevas están en Supabase ("fotos/xxx.jpg"); las de antes de la mudanza, en Drive (solo el id).
+// Las fotos están en Supabase ("fotos/xxx.jpg"), con una copia chica ("fotos/xxx-chica.jpg") para la lista.
 function urlFoto(foto, ancho = 1280) {
-  if (foto.includes('/')) {
-    const archivo = ancho <= 640 ? foto.replace(/\.jpg$/, '-chica.jpg') : foto;
-    return `${window.SUPABASE_URL}/storage/v1/object/public/${archivo}`;
-  }
-  return `https://drive.google.com/thumbnail?id=${encodeURIComponent(foto)}&sz=w${ancho}`;
+  const archivo = ancho <= 640 ? foto.replace(/\.jpg$/, '-chica.jpg') : foto;
+  return `${window.SUPABASE_URL}/storage/v1/object/public/${archivo}`;
 }
 
 // Resumen de opiniones: promedio sobre el índice de la escala y veredicto.
@@ -1083,12 +1080,6 @@ window.addEventListener('popstate', () => {
 const compartir = document.getElementById('compartir');
 const SVG_LOGO = new Path2D('M6 22c-2-6 2-14 9-15 6-1 12 3 11 9-1 5-5 6-8 9-3 3-10 3-12-3z');
 
-// Para dibujar en el canvas la foto tiene que permitir CORS: las de Drive se piden directo a
-// googleusercontent (la dirección de drive.google.com redirige sin permitirlo).
-function urlFotoCanvas(foto, ancho = 640) {
-  return foto.includes('/') ? urlFoto(foto, ancho) : `https://lh3.googleusercontent.com/d/${encodeURIComponent(foto)}=w${ancho}`;
-}
-
 function cargarImagen(src) {
   return new Promise((listo, fallo) => {
     const img = new Image();
@@ -1179,7 +1170,7 @@ async function imagenHistoria(v, e, formato = 'oscura') {
   const W = 1080, H = 1920, M = 78;
   await Promise.all([`800 100px ${DISPLAY}`, `400 48px ${TEXTO}`, `italic 400 48px ${TEXTO}`].map((f) => document.fonts.load(f).catch(() => {})));
   const ancho = formato === 'oscura' ? 640 : 1280;
-  const foto = v.foto ? await cargarImagen(urlFotoCanvas(v.foto, ancho)).catch(() => null) : null;
+  const foto = v.foto ? await cargarImagen(urlFoto(v.foto, ancho)).catch(() => null) : null;
 
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
