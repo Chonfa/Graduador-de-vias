@@ -48,6 +48,15 @@
     <img alt="Inicio de la vía">
     <button type="button" class="visor-cerrar" aria-label="Cerrar">×</button>
   </dialog>
+  <dialog id="compartir" class="compartir" aria-label="Compartir encadene">
+    <h2>¡Bien ahí! ¿Lo compartís?</h2>
+    <div class="compartir-vista"><img alt="Imagen para compartir" hidden><span class="compartir-cargando">Armando la imagen…</span></div>
+    <p class="error" id="error-compartir"></p>
+    <div class="acciones">
+      <button type="button" class="boton boton-secundario" id="btn-compartir-cerrar">Ahora no</button>
+      <button type="button" class="boton" id="btn-compartir" disabled>Compartir</button>
+    </div>
+  </dialog>
   <div id="toast" class="toast" role="status" hidden></div>
 
   <template id="t-lista">

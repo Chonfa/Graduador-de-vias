@@ -231,6 +231,13 @@ function tituloVia(v) {
   return [color, v.sector].filter(Boolean).join(' · ') || 'Vía sin nombre';
 }
 
+// Una opinión es "mía" si la hice con mi cuenta, o (sin cuenta) con el nombre que usé en este celular.
+function esMio(e) {
+  if (sesion) return e.usuario_id === sesion.user.id;
+  const nombre = localStorage.getItem('escalador');
+  return !e.usuario_id && !!nombre && normalizar(e.escalador) === normalizar(nombre);
+}
+
 function colorPresa(nombre) {
   const n = normalizar(nombre);
   const c = n && COLORES.find(([, raiz]) => n.startsWith(raiz));
@@ -613,13 +620,17 @@ function vistaCuenta() {
     pintarEstadisticas(mios, vias);
     $('.mis-encadenes').innerHTML = mios.map((e) => {
       const v = vias.find((x) => x.id === e.via_id);
-      return v ? `<li><a href="#/via/${esc(v.id)}">
+      return v ? `<li><button type="button" class="boton-compartir" data-id="${esc(e.id)}" aria-label="Compartir">${ICONO_COMPARTIR}</button><a href="#/via/${esc(v.id)}">
         <span class="punto"${estiloPresa(v.color)}></span>
         <span class="mio-titulo">${esc(tituloVia(v))}</span>
         <span class="mio-meta">${e.estilo === 'top' ? 'De top' : 'De primero'} · ${hace(e.fecha)}</span>
         <span class="grado">${esc(e.grado_sugerido)}</span>
       </a></li>` : '';
     }).join('') || '<li class="vacio">Todavía no opinaste con tu cuenta.</li>';
+    $('.mis-encadenes').querySelectorAll('.boton-compartir').forEach((b) => b.addEventListener('click', () => {
+      const e = mios.find((x) => x.id === b.dataset.id);
+      abrirCompartir(vias.find((x) => x.id === e.via_id), e);
+    }));
   };
   // Cuántas vías encadenó y un histograma por grado (grado marcado de cada vía),
   // apilado de primero + de top; tocando cada serie se muestra u oculta.
@@ -850,7 +861,10 @@ function dibujarVia(id) {
         ${e.comentario ? `<p>${esc(e.comentario)}</p>` : ''}
       </div>
       <span class="grado">${esc(e.grado_sugerido)}</span>
+      ${esMio(e) ? `<button type="button" class="boton-compartir" data-id="${esc(e.id)}" aria-label="Compartir">${ICONO_COMPARTIR}</button>` : ''}
     </li>`).join('') || '<li class="vacio">Sin encadenes todavía.</li>';
+  app.querySelectorAll('.encadenes .boton-compartir').forEach((b) => b.addEventListener('click', () =>
+    abrirCompartir(v, v.encadenes.find((x) => x.id === b.dataset.id))));
 
   formularioEncadene(v);
 
@@ -958,8 +972,11 @@ function formularioEncadene(v) {
     try {
       if (!sesion) localStorage.setItem('escalador', valores.escalador.trim());
       await enviar('encadenar', { ...valores, grado_sugerido: elegido, estrellas: estrellas || null, via_id: v.id });
-      toast('¡Gracias! Tu opinión quedó guardada');
       dibujarVia(v.id);
+      // Recién opinó: se ofrece compartirlo con la opinión ya guardada.
+      const mia = cache.encadenes.find((x) => x.via_id === v.id && normalizar(x.escalador) === normalizar(perfil?.nombre || valores.escalador));
+      if (mia) abrirCompartir(v, mia, '¡Bien ahí! ¿Lo compartís?');
+      else toast('¡Gracias! Tu opinión quedó guardada');
     } catch (err) {
       error.textContent = err.message;
       boton.disabled = false;
@@ -1030,6 +1047,222 @@ visor.addEventListener('close', () => {
 window.addEventListener('popstate', () => {
   if (visor.open) visor.close();
 });
+
+// ---------- Compartir un encadene ----------
+// Arma una imagen vertical (formato historia, 1080×1920) con el grado bien grande y la abre en el
+// menú de compartir del celular. En la compu, descarga la imagen y copia el texto con el link.
+const compartir = document.getElementById('compartir');
+const SVG_LOGO = new Path2D('M6 22c-2-6 2-14 9-15 6-1 12 3 11 9-1 5-5 6-8 9-3 3-10 3-12-3z');
+
+// Para dibujar en el canvas la foto tiene que permitir CORS: las de Drive se piden directo a
+// googleusercontent (la dirección de drive.google.com redirige sin permitirlo).
+function urlFotoCanvas(foto) {
+  return foto.includes('/') ? urlFoto(foto, 640) : `https://lh3.googleusercontent.com/d/${encodeURIComponent(foto)}=w640`;
+}
+
+function cargarImagen(src) {
+  return new Promise((listo, fallo) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => listo(img);
+    img.onerror = fallo;
+    img.src = src;
+  });
+}
+
+function partirEnLineas(ctx, texto, ancho, maxLineas) {
+  const palabras = texto.split(/\s+/).filter(Boolean);
+  const lineas = [];
+  let actual = '';
+  for (const p of palabras) {
+    const prueba = actual ? `${actual} ${p}` : p;
+    if (ctx.measureText(prueba).width <= ancho || !actual) actual = prueba;
+    else { lineas.push(actual); actual = p; }
+  }
+  if (actual) lineas.push(actual);
+  if (lineas.length > maxLineas) {
+    lineas.length = maxLineas;
+    let ultima = lineas[maxLineas - 1];
+    while (ultima && ctx.measureText(ultima + '…').width > ancho) ultima = ultima.slice(0, -1);
+    lineas[maxLineas - 1] = ultima.trimEnd() + '…';
+  }
+  return lineas;
+}
+
+async function imagenHistoria(v, e) {
+  const W = 1080, H = 1920, M = 78;
+  const DISPLAY = '"Barlow Condensed", system-ui, sans-serif', TEXTO = 'Barlow, system-ui, sans-serif';
+  await Promise.all([`800 100px ${DISPLAY}`, `400 48px ${TEXTO}`].map((f) => document.fonts.load(f).catch(() => {})));
+  const foto = v.foto ? await cargarImagen(urlFotoCanvas(v.foto)).catch(() => null) : null;
+
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#161412';
+  ctx.fillRect(0, 0, W, H);
+  ctx.textBaseline = 'alphabetic';
+
+  // Arriba: logo, nombre de la app y estrellas.
+  ctx.save();
+  ctx.translate(M - 6, 66);
+  ctx.scale(2.6, 2.6);
+  ctx.fillStyle = '#e8590c';
+  ctx.fill(SVG_LOGO);
+  ctx.fillStyle = '#161412';
+  ctx.beginPath(); ctx.arc(15, 15, 3, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = '#fff';
+  ctx.font = `800 64px ${DISPLAY}`;
+  ctx.fillText('GRADUADOR', M + 92, 134);
+  const estrellas = Number(e.estrellas) || 0;
+  if (estrellas) {
+    ctx.font = `54px ${TEXTO}`;
+    ctx.textAlign = 'right';
+    for (let i = 0; i < 5; i++) {
+      ctx.fillStyle = i < estrellas ? '#fab005' : '#4a463f';
+      ctx.fillText('★', W - M - (4 - i) * 58, 132);
+    }
+    ctx.textAlign = 'left';
+  }
+
+  // Se mide primero el alto del bloque para centrarlo entre el encabezado y el pie.
+  let tam = 480;
+  ctx.font = `800 ${tam}px ${DISPLAY}`;
+  while (ctx.measureText(v.grado).width > W - 2 * M && tam > 200) ctx.font = `800 ${(tam -= 20)}px ${DISPLAY}`;
+  ctx.font = `800 108px ${DISPLAY}`;
+  const lineasTitulo = partirEnLineas(ctx, tituloVia(v).toUpperCase(), W - 2 * M, 2);
+  ctx.font = `400 48px ${TEXTO}`;
+  const lineasComentario = e.comentario ? partirEnLineas(ctx, e.comentario, W - 2 * M - 40, 4) : [];
+  const detalle = [v.nombre && v.color, v.nombre && v.sector].filter(Boolean).join(' · ');
+  const alto = 360 + 110 + tam * 0.86 + lineasTitulo.length * 112 + (detalle ? 76 : 0) +
+    (lineasComentario.length ? 66 + lineasComentario.length * 66 : 0);
+  const arriba = Math.max(230, (H - alto) / 2 - 20);
+
+  // Foto en un círculo con borde naranja (o el color de la presa si no hay foto).
+  const R = 180, cx = M + R, cy = arriba + R;
+  ctx.save();
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.clip();
+  if (foto) {
+    const escala = Math.max((2 * R) / foto.width, (2 * R) / foto.height);
+    const w = foto.width * escala, h = foto.height * escala;
+    ctx.drawImage(foto, cx - w / 2, cy - h / 2, w, h);
+  } else {
+    ctx.fillStyle = colorPresa(v.color) || '#3a3630';
+    ctx.fillRect(cx - R, cy - R, 2 * R, 2 * R);
+  }
+  ctx.restore();
+  ctx.lineWidth = 12;
+  ctx.strokeStyle = '#e8590c';
+  ctx.beginPath(); ctx.arc(cx, cy, R - 6, 0, Math.PI * 2); ctx.stroke();
+
+  let y = cy + R + 110;
+  ctx.fillStyle = '#e8590c';
+  ctx.font = `800 72px ${DISPLAY}`;
+  ctx.fillText(`✔ ENCADENADA ${e.estilo === 'top' ? 'DE TOP' : 'DE PRIMERO'}`, M, y);
+
+  // El grado, lo más grande que entre.
+  ctx.font = `800 ${tam}px ${DISPLAY}`;
+  y += tam * 0.86;
+  ctx.fillStyle = '#fff';
+  ctx.fillText(v.grado, M - 8, y);
+
+  ctx.font = `800 108px ${DISPLAY}`;
+  for (const linea of lineasTitulo) {
+    y += 112;
+    ctx.fillText(linea, M, y);
+  }
+
+  if (detalle) {
+    y += 76;
+    const hex = colorPresa(v.color);
+    let x = M;
+    if (hex) {
+      ctx.fillStyle = hex;
+      ctx.beginPath(); ctx.arc(M + 19, y - 16, 19, 0, Math.PI * 2); ctx.fill();
+      ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.stroke();
+      x += 56;
+    }
+    ctx.fillStyle = '#a29c92';
+    ctx.font = `400 46px ${TEXTO}`;
+    ctx.fillText(detalle, x, y);
+  }
+
+  if (lineasComentario.length) {
+    ctx.font = `400 48px ${TEXTO}`;
+    const lineas = lineasComentario;
+    const y0 = y + 66;
+    ctx.fillStyle = '#e8590c';
+    ctx.fillRect(M, y0 - 4, 9, lineas.length * 66 + 10);
+    ctx.fillStyle = '#d8d2c8';
+    lineas.forEach((l, i) => ctx.fillText(l, M + 40, y0 + 48 + i * 66));
+  }
+
+  // Abajo: quién y el link.
+  ctx.font = `500 38px ${TEXTO}`;
+  ctx.fillStyle = '#a29c92';
+  ctx.fillText(e.escalador, M, H - M);
+  ctx.textAlign = 'right';
+  ctx.fillText(location.host + location.pathname.replace(/\/$/, ''), W - M, H - M);
+
+  return new Promise((listo, fallo) => c.toBlob((b) => (b ? listo(b) : fallo(new Error('No se pudo armar la imagen'))), 'image/png'));
+}
+
+let paraCompartir = null; // { archivo, texto, url }
+async function abrirCompartir(v, e, titulo = 'Compartí tu encadene') {
+  const img = compartir.querySelector('img');
+  const boton = document.getElementById('btn-compartir');
+  const error = document.getElementById('error-compartir');
+  compartir.querySelector('h2').textContent = titulo;
+  img.hidden = true;
+  compartir.querySelector('.compartir-cargando').hidden = false;
+  error.textContent = '';
+  boton.disabled = true;
+  paraCompartir = null;
+  compartir.showModal();
+  try {
+    const blob = await imagenHistoria(v, e);
+    const url = `${location.origin}${location.pathname}#/via/${v.id}`;
+    paraCompartir = {
+      archivo: new File([blob], `encadene-${v.id}.png`, { type: 'image/png' }),
+      texto: `Encadené ${tituloVia(v)} (${v.grado}) ${e.estilo === 'top' ? 'de top' : 'de primero'} 💪 ¿Encadenaste? Contanos:`,
+      url,
+    };
+    URL.revokeObjectURL(img.src);
+    img.src = URL.createObjectURL(blob);
+    img.hidden = false;
+    compartir.querySelector('.compartir-cargando').hidden = true;
+    boton.disabled = false;
+  } catch (err) {
+    compartir.querySelector('.compartir-cargando').hidden = true;
+    error.textContent = err.message;
+  }
+}
+
+document.getElementById('btn-compartir').addEventListener('click', async () => {
+  if (!paraCompartir) return;
+  const { archivo, texto, url } = paraCompartir;
+  const datos = { files: [archivo], text: `${texto} ${url}` };
+  try {
+    if (navigator.canShare?.(datos)) {
+      await navigator.share(datos);
+    } else {
+      // Sin menú de compartir con archivos (la compu): baja la imagen y copia el texto.
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(archivo);
+      a.download = archivo.name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      await navigator.clipboard?.writeText(`${texto} ${url}`).catch(() => {});
+      toast('Imagen descargada y texto copiado');
+    }
+    compartir.close();
+  } catch (err) {
+    if (err.name !== 'AbortError') document.getElementById('error-compartir').textContent = err.message;
+  }
+});
+document.getElementById('btn-compartir-cerrar').addEventListener('click', () => compartir.close());
+
+const ICONO_COMPARTIR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
 
 async function router() {
   if (visor.open) visor.close();
