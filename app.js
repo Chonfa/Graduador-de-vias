@@ -1099,6 +1099,16 @@ function partirEnLineas(ctx, texto, ancho, maxLineas) {
   return lineas;
 }
 
+// Es "mi primer 6a" si no hay un encadene anterior de la misma persona en una vía de ese grado.
+function esPrimeroDelGrado(v, e) {
+  const mismo = (x) => (e.usuario_id ? x.usuario_id === e.usuario_id : !x.usuario_id && normalizar(x.escalador) === normalizar(e.escalador));
+  const grado = new Map(cache.vias.map((x) => [x.id, x.grado]));
+  return !cache.encadenes.some((x) => x.id !== e.id && mismo(x) && grado.get(x.via_id) === v.grado && x.fecha < e.fecha);
+}
+
+// Con nombre va entre comillas; sin nombre, el título es color · sector.
+const nombreCitado = (v) => (v.nombre ? `“${v.nombre}”` : tituloVia(v));
+
 async function imagenHistoria(v, e) {
   const W = 1080, H = 1920, M = 78;
   const DISPLAY = '"Barlow Condensed", system-ui, sans-serif', TEXTO = 'Barlow, system-ui, sans-serif';
@@ -1140,7 +1150,7 @@ async function imagenHistoria(v, e) {
   ctx.font = `800 ${tam}px ${DISPLAY}`;
   while (ctx.measureText(v.grado).width > W - 2 * M && tam > 200) ctx.font = `800 ${(tam -= 20)}px ${DISPLAY}`;
   ctx.font = `800 108px ${DISPLAY}`;
-  const lineasTitulo = partirEnLineas(ctx, tituloVia(v).toUpperCase(), W - 2 * M, 2);
+  const lineasTitulo = partirEnLineas(ctx, nombreCitado(v).toUpperCase(), W - 2 * M, 2);
   ctx.font = `400 48px ${TEXTO}`;
   const lineasComentario = e.comentario ? partirEnLineas(ctx, e.comentario, W - 2 * M - 40, 4) : [];
   const detalle = [v.nombre && v.color, v.nombre && v.sector].filter(Boolean).join(' · ');
@@ -1167,8 +1177,12 @@ async function imagenHistoria(v, e) {
 
   let y = cy + R + 110;
   ctx.fillStyle = '#e8590c';
-  ctx.font = `800 72px ${DISPLAY}`;
-  ctx.fillText(`✔ ENCADENADA ${e.estilo === 'top' ? 'DE TOP' : 'DE PRIMERO'}`, M, y);
+  const estilo = e.estilo === 'top' ? 'DE TOP' : 'DE PRIMERO';
+  const etiqueta = esPrimeroDelGrado(v, e) ? `✔ MI PRIMER ${v.grado} ${estilo}` : `✔ ENCADENADA ${estilo}`;
+  let tamEtiqueta = 72;
+  ctx.font = `800 ${tamEtiqueta}px ${DISPLAY}`;
+  while (ctx.measureText(etiqueta).width > W - 2 * M && tamEtiqueta > 40) ctx.font = `800 ${(tamEtiqueta -= 4)}px ${DISPLAY}`;
+  ctx.fillText(etiqueta, M, y);
 
   // El grado, lo más grande que entre.
   ctx.font = `800 ${tam}px ${DISPLAY}`;
@@ -1234,7 +1248,9 @@ async function abrirCompartir(v, e, titulo = 'Compartí tu encadene') {
     const url = `${location.origin}${location.pathname}#/via/${v.id}`;
     paraCompartir = {
       archivo: new File([blob], `encadene-${v.id}.png`, { type: 'image/png' }),
-      texto: `Encadené ${tituloVia(v)} (${v.grado}) ${e.estilo === 'top' ? 'de top' : 'de primero'} 💪 ¿Encadenaste? Contanos:`,
+      texto: esPrimeroDelGrado(v, e)
+        ? `¡Mi primer ${v.grado}! Encadené ${nombreCitado(v)} ${e.estilo === 'top' ? 'de top' : 'de primero'} en V11 Escalada 💪`
+        : `Encadené ${nombreCitado(v)} (${v.grado}) ${e.estilo === 'top' ? 'de top' : 'de primero'} en V11 Escalada 💪`,
       url,
     };
     URL.revokeObjectURL(img.src);
