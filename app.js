@@ -48,7 +48,7 @@ const TEXTOS = {
   desmontada: ['Desmontada', 'Desmontado'],
   desmontadas: ['Desmontadas', 'Desmontados'],
   sobre: ['Sobre la vía', 'Sobre el bloque'],
-  laEncadene: ['✔ La encadené', '✔ Lo encadené'],
+  laEncadene: ['✔ La encadené', '✔ Hice top'],
   comoEncadenaste: ['¿Cómo la encadenaste?', '¿Cómo lo encadenaste?'],
   queTePareció: ['¿Qué te pareció la vía?', '¿Qué te pareció el bloque?'],
   activa: ['vía activa', 'bloque activo'],
