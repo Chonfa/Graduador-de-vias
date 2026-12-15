@@ -330,7 +330,9 @@ function consenso(grado, opiniones, grados) {
 
 // Algunos gimnasios (config.opinion = 'sensacion') no piden un grado sino si el bloque se sintió
 // suave, normal o duro para su color. Se guarda en grado_sugerido.
-const SENSACIONES = { suave: 'Suave', normal: 'Normal', dura: 'Dura' };
+// Se muestra en masculino porque se habla del bloque ("se siente duro"); en la base queda 'dura'.
+const SENSACIONES = { suave: 'Suave', normal: 'Normal', dura: 'Duro' };
+const VEREDICTOS_SENSACION = { blanda: 'Se siente más suave', justa: 'Se siente normal', dura: 'Se siente más duro' };
 const VALOR_SENSACION = { suave: -1, normal: 0, dura: 1 };
 const porSensacion = (v) => gimnasio(v?.gimnasio_id)?.config?.opinion === 'sensacion';
 
@@ -346,7 +348,7 @@ function consensoSensacion(opiniones) {
   const veredicto = prom >= 0.5 ? 'dura' : prom <= -0.5 ? 'blanda' : 'justa';
   return {
     votos: valores.length,
-    grado_consenso: { dura: 'Dura', blanda: 'Suave', justa: 'Normal' }[veredicto],
+    grado_consenso: { dura: 'Duro', blanda: 'Suave', justa: 'Normal' }[veredicto],
     diferencia: 0,
     veredicto,
   };
@@ -449,7 +451,7 @@ function hace(iso) {
 function veredictoHTML(v, conGrado = true) {
   if (!v.votos) return '<span class="veredicto sin">Sin opiniones</span>';
   const extra = !conGrado ? '' : v.sensacion ? ` (${v.votos})` : ` · ${esc(v.grado_consenso)} (${v.votos})`;
-  return `<span class="veredicto ${v.veredicto}"><i data-icono="${ICONOS_VEREDICTO[v.veredicto]}"></i>${VEREDICTOS[v.veredicto]}${extra}</span>`;
+  return `<span class="veredicto ${v.veredicto}"><i data-icono="${ICONOS_VEREDICTO[v.veredicto]}"></i>${(v.sensacion ? VEREDICTOS_SENSACION : VEREDICTOS)[v.veredicto]}${extra}</span>`;
 }
 
 function plantilla(id) {
