@@ -22,7 +22,9 @@ const COLORES = [
   ['Gris', 'gris', '#868e96'],
   ['Marrón', 'marron', '#8d5a2b'],
 ];
-const SECTORES = ['Placa izquierda', 'Placa derecha', 'Desplome izquierdo', 'Desplome derecho'];
+// Cómo se muestra cada estilo de encadene. Qué estilos se preguntan lo decide cada gimnasio.
+const ESTILOS = { top: 'De top', primero: 'De primero' };
+const textoEstilo = (estilo) => ESTILOS[estilo] || estilo || '';
 const ICONO_PRESA ='<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 22c-2-6 2-14 9-15 6-1 12 3 11 9-1 5-5 6-8 9-3 3-10 3-12-3z"/></svg>';
 
 // Filtros de la lista: se mantienen al ir y volver de una vía.
@@ -52,7 +54,10 @@ function leerOrden() {
 // Los datos están en Supabase (ver supabase/esquema.sql). La última copia queda guardada
 // en el navegador: las pantallas se dibujan al instante con ella y se actualizan cuando
 // llega la respuesta nueva.
-const CLAVE_DATOS = 'datos-v1';
+const CLAVE_DATOS = 'datos-v2';
+try {
+  localStorage.removeItem('datos-v1'); // copia de antes de que hubiera gimnasios
+} catch {}
 let cache = leerGuardado();
 let cacheJSON = cache && JSON.stringify(cache);
 let pedidoEnCurso = null;
@@ -100,8 +105,9 @@ async function supabase(ruta, opciones = {}) {
 
 // La base guarda tipos de verdad (booleanos, números); la app trabaja con el formato
 // de texto que usaba la planilla, así no hay que tocar el resto del código.
-function aTexto(vias, encadenes) {
+function aTexto(gimnasios, vias, encadenes) {
   return {
+    gimnasios,
     vias: vias.map((v) => ({ ...v, activa: v.activa ? '1' : '0' })),
     encadenes: encadenes.map((e) => ({ ...e, estrellas: e.estrellas == null ? '' : String(e.estrellas), usuario_id: e.usuario_id || '' })),
   };
@@ -111,12 +117,17 @@ function aTexto(vias, encadenes) {
 function refrescar() {
   if (!pedidoEnCurso) {
     pedidoEnCurso = Promise.all([
+      supabase('/rest/v1/gimnasios?select=*&order=orden'),
       supabase('/rest/v1/vias?select=*&order=creada'),
       supabase('/rest/v1/encadenes?select=*&order=fecha'),
     ])
-      .then(([vias, encadenes]) => {
-        const d = aTexto(vias, encadenes);
-        return { datos: d, cambio: guardarDatos(d) };
+      .then(([gimnasios, vias, encadenes]) => {
+        const d = aTexto(gimnasios, vias, encadenes);
+        const cambio = guardarDatos(d);
+        // Si el gimnasio guardado ya no existe, se pasa al primero.
+        if (!gimnasio()) elegirGimnasio(gimnasios.find((g) => g.activo)?.id || gimnasioId);
+        pintarMarca();
+        return { datos: d, cambio };
       })
       .finally(() => (pedidoEnCurso = null));
   }
@@ -125,6 +136,63 @@ function refrescar() {
 
 async function datos() {
   return cache || (await refrescar()).datos;
+}
+
+// ---------- Gimnasios ----------
+// Cada vía es de un gimnasio, con su escala, sus sectores y sus estilos (ver la tabla gimnasios).
+// El gimnasio elegido se recuerda en este celular; lo de antes de que hubiera varios es de V11.
+let gimnasioId = (() => {
+  try {
+    return localStorage.getItem('gimnasio') || 'v11';
+  } catch {
+    return 'v11';
+  }
+})();
+
+function gimnasio(id = gimnasioId) {
+  return cache?.gimnasios.find((g) => g.id === id) || null;
+}
+
+const gimnasiosActivos = () => (cache?.gimnasios || []).filter((g) => g.activo);
+
+// La escala de grados del gimnasio de la vía (o del elegido).
+function escala(v) {
+  return gimnasio(v ? v.gimnasio_id : gimnasioId)?.grados || [];
+}
+
+function elegirGimnasio(id) {
+  if (id === gimnasioId) return;
+  gimnasioId = id;
+  try {
+    localStorage.setItem('gimnasio', id);
+  } catch {}
+  // Al cambiar de gimnasio los filtros de la lista no tienen sentido.
+  filtro.sector = '';
+  pintarMarca();
+}
+
+// El nombre del gimnasio arriba (la última palabra en otro color) y en la pestaña.
+// Si hay más de un gimnasio, al lado aparece el botón para cambiar.
+function pintarMarca() {
+  const g = gimnasio();
+  if (!g) return;
+  const palabras = g.nombre.split(' ');
+  const ultima = palabras.length > 1 ? palabras.pop() : '';
+  document.querySelector('.logo span').innerHTML = esc(palabras.join(' ')) + (ultima ? ` <em>${esc(ultima)}</em>` : '');
+  document.title = g.nombre;
+  document.getElementById('btn-gimnasios').hidden = gimnasiosActivos().length < 2;
+}
+
+async function vistaGimnasios() {
+  app.innerHTML = `<div class="form"><h1>Elegí el gimnasio</h1><ul class="lista-gimnasios"></ul></div>`;
+  const pintar = () => {
+    app.querySelector('.lista-gimnasios').innerHTML = gimnasiosActivos().map((g) =>
+      `<li><a href="#/gimnasio/${esc(g.id)}" class="tarjeta-gimnasio" aria-current="${g.id === gimnasioId}">
+        <b>${esc(g.nombre)}</b><span>${g.tipo === 'boulder' ? 'Boulder' : 'Vías con cuerda'}</span>
+      </a></li>`).join('');
+  };
+  await datos();
+  pintar();
 }
 
 // Las escrituras van por las funciones de la base, que validan los datos.
@@ -175,18 +243,18 @@ function urlFoto(foto, ancho = 1280) {
 }
 
 // Resumen de opiniones: promedio sobre el índice de la escala y veredicto.
-function consenso(grado, opiniones) {
-  const idx = opiniones.map((g) => GRADOS.indexOf(g)).filter((i) => i >= 0);
+function consenso(grado, opiniones, grados) {
+  const idx = opiniones.map((g) => grados.indexOf(g)).filter((i) => i >= 0);
   // Un grado marcado que ya no está en la escala (p. ej. un 5b viejo) no se puede comparar.
-  if (!idx.length || !GRADOS.includes(grado)) return { votos: 0 };
+  if (!idx.length || !grados.includes(grado)) return { votos: 0 };
   const prom = idx.reduce((a, b) => a + b, 0) / idx.length;
-  const diff = prom - GRADOS.indexOf(grado);
+  const diff = prom - grados.indexOf(grado);
   let veredicto = 'justa';
   if (diff >= 0.5) veredicto = 'dura';
   else if (diff <= -0.5) veredicto = 'blanda';
   return {
     votos: idx.length,
-    grado_consenso: GRADOS[Math.round(prom)],
+    grado_consenso: grados[Math.round(prom)],
     diferencia: Math.round(diff * 10) / 10,
     veredicto,
   };
@@ -200,7 +268,7 @@ function conConsenso(via, encadenes) {
   return {
     ...via,
     encadenes: propios,
-    ...consenso(via.grado, propios.map((e) => e.grado_sugerido)),
+    ...consenso(via.grado, propios.map((e) => e.grado_sugerido), escala(via)),
     estrellas: puntajes.length ? puntajes.reduce((a, b) => a + b, 0) / puntajes.length : 0,
     estrellas_votos: puntajes.length,
   };
@@ -337,7 +405,7 @@ async function vistaLista() {
   const conocido = () => !!sesion || !!localStorage.getItem('escalador');
 
   function cargar({ vias: todas, encadenes }) {
-    vias = todas.map((v) => conConsenso(v, encadenes));
+    vias = todas.filter((v) => v.gimnasio_id === gimnasioId).map((v) => conConsenso(v, encadenes));
     mias = new Set(encadenes.filter(esMio).map((e) => e.via_id));
     const activas = vias.filter((v) => v.activa === '1');
     app.querySelector('.contador').textContent = plural(activas.length, 'vía activa', 'vías activas');
@@ -346,9 +414,10 @@ async function vistaLista() {
   }
 
   function pintarFiltros() {
-    // Los 4 sectores fijos, más cualquier otro que haya quedado cargado a mano antes.
-    const otros = [...new Set(vias.map((v) => v.sector).filter((s) => s && !SECTORES.includes(s)))].sort();
-    const sectores = [...SECTORES, ...otros];
+    // Los sectores del gimnasio, más cualquier otro que haya quedado cargado a mano antes.
+    const fijos = gimnasio()?.sectores || [];
+    const otros = [...new Set(vias.map((v) => v.sector).filter((s) => s && !fijos.includes(s)))].sort();
+    const sectores = [...fijos, ...otros];
     if (filtro.sector && !sectores.includes(filtro.sector)) filtro.sector = '';
     const boton = (valor, texto) =>
       `<button type="button" class="filtro" data-sector="${esc(valor)}" aria-pressed="${filtro.sector === valor}">${esc(texto)}</button>`;
@@ -543,10 +612,10 @@ async function botonGoogle(contenedor, alFallar) {
 }
 
 // Histograma de barras apiladas (de primero abajo, de top arriba) con ejes, en SVG.
-function histogramaApilado(cuenta, visibles) {
-  const grados = Object.keys(cuenta).map((g) => GRADOS.indexOf(g));
+function histogramaApilado(cuenta, visibles, todos) {
+  const grados = Object.keys(cuenta).map((g) => todos.indexOf(g));
   if (!grados.length) return '';
-  const escala = GRADOS.slice(Math.min(...grados), Math.max(...grados) + 1);
+  const escala = todos.slice(Math.min(...grados), Math.max(...grados) + 1);
   const total = (g) => (visibles.primero ? cuenta[g]?.primero || 0 : 0) + (visibles.top ? cuenta[g]?.top || 0 : 0);
   // La escala vertical no cambia al ocultar una serie, para poder comparar.
   const maxReal = Math.max(1, ...escala.map((g) => (cuenta[g]?.primero || 0) + (cuenta[g]?.top || 0)));
@@ -639,9 +708,11 @@ function vistaCuenta() {
     }
   });
 
-  const pintarMios = ({ vias, encadenes }) => {
+  // Solo lo del gimnasio elegido: cada uno tiene su escala.
+  const pintarMios = ({ vias: todas, encadenes }) => {
+    const vias = todas.filter((v) => v.gimnasio_id === gimnasioId);
     const mios = encadenes
-      .filter((e) => e.usuario_id === sesion.user.id)
+      .filter((e) => e.usuario_id === sesion.user.id && vias.some((v) => v.id === e.via_id))
       .sort((a, b) => b.fecha.localeCompare(a.fecha));
     $('.titulo-seccion .cuenta').textContent = mios.length ? `(${mios.length})` : '';
     pintarEstadisticas(mios, vias);
@@ -650,7 +721,7 @@ function vistaCuenta() {
       return v ? `<li><button type="button" class="boton-compartir" data-id="${esc(e.id)}" aria-label="Compartir">${ICONO_COMPARTIR}</button><a href="#/via/${esc(v.id)}">
         <span class="punto"${estiloPresa(v.color)}></span>
         <span class="mio-titulo">${esc(tituloVia(v))}</span>
-        <span class="mio-meta">${e.estilo === 'top' ? 'De top' : 'De primero'} · ${hace(e.fecha)}</span>
+        <span class="mio-meta">${[textoEstilo(e.estilo), hace(e.fecha)].filter(Boolean).join(' · ')}</span>
         <span class="grado">${esc(e.grado_sugerido)}</span>
       </a></li>` : '';
     }).join('') || '<li class="vacio">Todavía no opinaste con tu cuenta.</li>';
@@ -667,19 +738,23 @@ function vistaCuenta() {
     ultimos = [mios, vias];
     $('.estadisticas').hidden = !mios.length;
     if (!mios.length) return;
+    // Si el gimnasio no pregunta el estilo, todo va en una sola serie y no se muestran los botones.
+    const conEstilos = (gimnasio()?.estilos || []).length > 0;
+    $('.series').hidden = !conEstilos;
     const estilo = (e) => (e.estilo === 'top' ? 'top' : 'primero');
     $('.n-total').textContent = mios.length;
     $('.l-total').textContent = mios.length === 1 ? 'vía encadenada' : 'vías encadenadas';
     $('.n-primero').textContent = mios.filter((e) => estilo(e) === 'primero').length;
     $('.n-top').textContent = mios.filter((e) => estilo(e) === 'top').length;
     const cuenta = {};
+    const grados = escala();
     for (const e of mios) {
       const g = vias.find((x) => x.id === e.via_id)?.grado;
-      if (!GRADOS.includes(g)) continue;
+      if (!grados.includes(g)) continue;
       cuenta[g] ||= { primero: 0, top: 0 };
       cuenta[g][estilo(e)]++;
     }
-    $('.grafico-grados').innerHTML = histogramaApilado(cuenta, visibles);
+    $('.grafico-grados').innerHTML = histogramaApilado(cuenta, conEstilos ? visibles : { primero: true, top: true }, grados);
   };
   app.querySelectorAll('.serie').forEach((b) => b.addEventListener('click', () => {
     const otra = b.dataset.serie === 'top' ? 'primero' : 'top';
@@ -717,7 +792,7 @@ function vistaSugerencias() {
     boton.textContent = 'Mandando…';
     try {
       // Las sugerencias no cambian nada de lo que se muestra: no hace falta refrescar.
-      await rpc('sugerir', Object.fromEntries(new FormData(form)));
+      await rpc('sugerir', { ...Object.fromEntries(new FormData(form)), gimnasio: gimnasioId });
       toast('¡Gracias! Ya nos llegó tu sugerencia');
       location.hash = '#/';
     } catch (err) {
@@ -728,7 +803,11 @@ function vistaSugerencias() {
   });
 }
 
-function vistaNueva() {
+async function vistaNueva() {
+  if (!cache) {
+    cargando();
+    await refrescar();
+  }
   app.replaceChildren(plantilla('t-nueva'));
   const form = document.getElementById('form-via');
   const preview = document.getElementById('preview');
@@ -737,11 +816,15 @@ function vistaNueva() {
   const muestras = document.getElementById('muestras');
   let foto = null;
 
-  form.grado.innerHTML = '<option value="">Elegí…</option>' + GRADOS.map((g) => `<option>${g}</option>`).join('');
-  form.sector.innerHTML = '<option value="">Elegí…</option>' + SECTORES.map((s) => `<option>${s}</option>`).join('');
+  const g = gimnasio();
+  form.grado.innerHTML = '<option value="">Elegí…</option>' + g.grados.map((x) => `<option>${esc(x)}</option>`).join('');
+  form.sector.innerHTML = '<option value="">Elegí…</option>' + g.sectores.map((x) => `<option>${esc(x)}</option>`).join('');
+  // Un gimnasio sin sectores cargados no los pregunta.
+  form.sector.required = g.sectores.length > 0;
+  form.sector.closest('label').hidden = !g.sectores.length;
   form.armador.value = localStorage.getItem('armador') || '';
   if (cache) {
-    const armadores = [...new Set(cache.vias.map((v) => v.armador).filter(Boolean))].sort();
+    const armadores = [...new Set(cache.vias.filter((v) => v.gimnasio_id === gimnasioId).map((v) => v.armador).filter(Boolean))].sort();
     document.getElementById('armadores').innerHTML = armadores.map((a) => `<option value="${esc(a)}">`).join('');
   }
 
@@ -793,7 +876,7 @@ function vistaNueva() {
         localStorage.setItem('armador', valores.armador.trim());
       } catch {}
       const ruta = foto ? await subirFoto(foto) : '';
-      const id = await enviar('crear_via', { ...valores, foto: ruta });
+      const id = await enviar('crear_via', { ...valores, foto: ruta, gimnasio: gimnasioId });
       toast('Vía cargada');
       location.hash = `#/via/${id}`;
     } catch (err) {
@@ -825,7 +908,10 @@ function dibujarVia(id) {
   const { vias, encadenes } = cache;
   const via = vias.find((x) => x.id === id);
   if (!via) throw new Error('Vía no encontrada');
+  // Abrir una vía (por ejemplo, desde un link) pasa a su gimnasio.
+  elegirGimnasio(via.gimnasio_id);
   const v = conConsenso(via, encadenes);
+  const grados = escala(v);
   app.replaceChildren(plantilla('t-via'));
   const $ = (s) => app.querySelector(s);
 
@@ -861,7 +947,7 @@ function dibujarVia(id) {
 
   // El grado marcado ya está en la foto: acá va solo lo que dice la gente.
   // El gráfico aparece solo si no todos opinan lo mismo.
-  const distintos = new Set(v.encadenes.map((e) => e.grado_sugerido).filter((g) => GRADOS.includes(g))).size;
+  const distintos = new Set(v.encadenes.map((e) => e.grado_sugerido).filter((g) => grados.includes(g))).size;
   $('.consenso').innerHTML = v.votos ? `
     <div class="resumen ${v.veredicto}">
       <div class="resumen-linea">
@@ -884,7 +970,7 @@ function dibujarVia(id) {
       <span class="avatar" style="--hue:${tono(e.escalador)}">${esc(iniciales(e.escalador))}</span>
       <div>
         <div class="encadene-nombre">${esc(e.escalador)}${e.usuario_id ? '<span class="verificado" title="Opinó con su cuenta de Google">✓ Verificado</span>' : ''}</div>
-        <div class="encadene-meta"><span class="estilo-pill">${e.estilo === 'top' ? 'De top' : 'De primero'}</span>${Number(e.estrellas) ? estrellasHTML(Number(e.estrellas)) : ''}${hace(e.fecha)}</div>
+        <div class="encadene-meta">${e.estilo ? `<span class="estilo-pill">${esc(textoEstilo(e.estilo))}</span>` : ''}${Number(e.estrellas) ? estrellasHTML(Number(e.estrellas)) : ''}${hace(e.fecha)}</div>
         ${e.comentario ? `<p>${esc(e.comentario)}</p>` : ''}
       </div>
       <span class="grado">${esc(e.grado_sugerido)}</span>
@@ -937,15 +1023,24 @@ function formularioEncadene(v) {
     });
   });
 
-  // Botones con los 7 grados alrededor del marcado; el resto queda en el desplegable.
-  const i = GRADOS.indexOf(v.grado);
-  const desde = Math.max(0, Math.min(i - 3, GRADOS.length - 7));
-  const cercanos = GRADOS.slice(desde, desde + 7);
-  chips.innerHTML = cercanos.map((g) =>
-    `<button type="button" class="chip-grado${g === v.grado ? ' marcado' : ''}" data-grado="${g}" aria-pressed="false">${g}</button>`
+  // Los estilos que pregunta el gimnasio; si no pregunta ninguno (boulder), no se muestra.
+  const estilos = gimnasio(v.gimnasio_id)?.estilos || [];
+  $('.campo-estilo').hidden = !estilos.length;
+  $('#estilos').innerHTML = estilos.map((x, n) =>
+    `<label><input type="radio" name="estilo" value="${esc(x)}"${n ? '' : ' required'}><span>${esc(textoEstilo(x))}</span></label>`
   ).join('');
+
+  // Botones con los 7 grados alrededor del marcado; el resto queda en el desplegable.
+  const grados = escala(v);
+  const i = grados.indexOf(v.grado);
+  const desde = Math.max(0, Math.min(i - 3, grados.length - 7));
+  const cercanos = grados.slice(desde, desde + 7);
+  chips.innerHTML = cercanos.map((g) =>
+    `<button type="button" class="chip-grado${g === v.grado ? ' marcado' : ''}" data-grado="${esc(g)}" aria-pressed="false">${esc(g)}</button>`
+  ).join('');
+  otro.hidden = grados.length <= cercanos.length;
   otro.innerHTML = '<option value="">Otro grado…</option>' +
-    GRADOS.filter((g) => !cercanos.includes(g)).map((g) => `<option>${g}</option>`).join('');
+    grados.filter((g) => !cercanos.includes(g)).map((g) => `<option>${esc(g)}</option>`).join('');
 
   function elegir(g) {
     elegido = g;
@@ -998,7 +1093,7 @@ function formularioEncadene(v) {
     boton.textContent = 'Enviando…';
     try {
       if (!sesion) localStorage.setItem('escalador', valores.escalador.trim());
-      await enviar('encadenar', { ...valores, grado_sugerido: elegido, estrellas: estrellas || null, via_id: v.id });
+      await enviar('encadenar', { ...valores, estilo: valores.estilo || null, grado_sugerido: elegido, estrellas: estrellas || null, via_id: v.id });
       dibujarVia(v.id);
       // Recién opinó: el aviso ofrece compartirlo, sin interrumpir.
       const mia = cache.encadenes.find((x) => x.via_id === v.id && normalizar(x.escalador) === normalizar(perfil?.nombre || valores.escalador));
@@ -1032,16 +1127,17 @@ function tono(nombre) {
 function histograma(v) {
   const cuenta = {};
   v.encadenes.forEach((e) => (cuenta[e.grado_sugerido] = (cuenta[e.grado_sugerido] || 0) + 1));
-  const indices = [v.grado, ...Object.keys(cuenta)].map((g) => GRADOS.indexOf(g));
+  const grados = escala(v);
+  const indices = [v.grado, ...Object.keys(cuenta)].map((g) => grados.indexOf(g)).filter((i) => i >= 0);
   const desde = Math.max(0, Math.min(...indices) - 1);
-  const hasta = Math.min(GRADOS.length - 1, Math.max(...indices) + 1);
+  const hasta = Math.min(grados.length - 1, Math.max(...indices) + 1);
   const max = Math.max(...Object.values(cuenta));
-  const barras = GRADOS.slice(desde, hasta + 1).map((g) => {
+  const barras = grados.slice(desde, hasta + 1).map((g) => {
     const n = cuenta[g] || 0;
     return `<div class="barra${g === v.grado ? ' marcado' : ''}">
       <span class="n">${n || ''}</span>
       <div style="height:${(n / max) * 100}%"></div>
-      <span class="g">${g}</span>
+      <span class="g">${esc(g)}</span>
     </div>`;
   }).join('');
   return `<div class="histograma" aria-label="Votos por grado">${barras}</div>
@@ -1109,11 +1205,13 @@ function partirEnLineas(ctx, texto, ancho, maxLineas) {
   return lineas;
 }
 
-// Es "mi primer 6a" si no hay un encadene anterior de la misma persona en una vía de ese grado.
+// Es "mi primer 6a" si no hay un encadene anterior de la misma persona en una vía de ese grado
+// del mismo gimnasio (cada gimnasio gradúa distinto).
 function esPrimeroDelGrado(v, e) {
   const mismo = (x) => (e.usuario_id ? x.usuario_id === e.usuario_id : !x.usuario_id && normalizar(x.escalador) === normalizar(e.escalador));
-  const grado = new Map(cache.vias.map((x) => [x.id, x.grado]));
-  return !cache.encadenes.some((x) => x.id !== e.id && mismo(x) && grado.get(x.via_id) === v.grado && x.fecha < e.fecha);
+  const clave = (x) => `${x.gimnasio_id} ${x.grado}`;
+  const grado = new Map(cache.vias.map((x) => [x.id, clave(x)]));
+  return !cache.encadenes.some((x) => x.id !== e.id && mismo(x) && grado.get(x.via_id) === clave(v) && x.fecha < e.fecha);
 }
 
 // Con nombre va entre comillas; sin nombre, el título es color · sector.
@@ -1124,7 +1222,7 @@ const nombreCitado = (v) => (v.nombre ? `“${v.nombre}”` : tituloVia(v));
 const FORMATOS_HISTORIA = ['oscura', 'foto', 'tarjeta'];
 const DISPLAY = '"Barlow Condensed", system-ui, sans-serif', TEXTO = 'Barlow, system-ui, sans-serif';
 
-function dibujarMarca(ctx, x, y, colorTexto, fondo) {
+function dibujarMarca(ctx, x, y, colorTexto, fondo, nombre) {
   ctx.save();
   ctx.translate(x - 6, y - 68);
   ctx.scale(2.6, 2.6);
@@ -1136,7 +1234,7 @@ function dibujarMarca(ctx, x, y, colorTexto, fondo) {
   ctx.fillStyle = colorTexto;
   ctx.font = `800 64px ${DISPLAY}`;
   ctx.textAlign = 'left';
-  ctx.fillText('V11 ESCALADA', x + 92, y);
+  ctx.fillText(nombre.toUpperCase(), x + 92, y);
 }
 
 // Dibuja las estrellas terminando en xFin (alineadas a la derecha); devuelve el ancho usado.
@@ -1177,9 +1275,10 @@ async function imagenHistoria(v, e, formato = 'oscura') {
   const ctx = c.getContext('2d');
   ctx.textBaseline = 'alphabetic';
 
-  const estilo = e.estilo === 'top' ? 'DE TOP' : 'DE PRIMERO';
+  const estilo = textoEstilo(e.estilo).toUpperCase();
   const primero = esPrimeroDelGrado(v, e);
-  const etiqueta = primero ? `MI PRIMER ${v.grado} ${estilo}` : `ENCADENADA ${estilo}`;
+  const etiqueta = [primero ? `MI PRIMER ${v.grado}` : 'ENCADENADA', estilo].filter(Boolean).join(' ');
+  const marca = gimnasio(v.gimnasio_id)?.nombre || '';
   const titulo = nombreCitado(v).toUpperCase();
   const detalle = [v.nombre && v.color, v.nombre && v.sector].filter(Boolean).join(' · ');
   const hex = colorPresa(v.color);
@@ -1196,7 +1295,7 @@ async function imagenHistoria(v, e, formato = 'oscura') {
     g.addColorStop(0.42, 'rgba(0,0,0,0)'); g.addColorStop(0.7, 'rgba(0,0,0,.7)'); g.addColorStop(1, 'rgba(0,0,0,.92)');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);
-    dibujarMarca(ctx, M, 140, '#fff', '#161412');
+    dibujarMarca(ctx, M, 140, '#fff', '#161412', marca);
     dibujarEstrellas(ctx, estrellas, W - M, 138, 54, 'rgba(255,255,255,.35)');
 
     // Se arma de abajo para arriba.
@@ -1256,7 +1355,7 @@ async function imagenHistoria(v, e, formato = 'oscura') {
     const P = 66;
     ctx.fillStyle = '#f3f0eb';
     ctx.fillRect(0, 0, W, H);
-    dibujarMarca(ctx, P, 140, '#1d1b18', '#f3f0eb');
+    dibujarMarca(ctx, P, 140, '#1d1b18', '#f3f0eb', marca);
 
     const AN = W - 2 * P, X = P;
     // Se mide el ticket primero para saber dónde termina la foto.
@@ -1332,7 +1431,7 @@ async function imagenHistoria(v, e, formato = 'oscura') {
   } else {
     ctx.fillStyle = '#161412';
     ctx.fillRect(0, 0, W, H);
-    dibujarMarca(ctx, M, 134, '#fff', '#161412');
+    dibujarMarca(ctx, M, 134, '#fff', '#161412', marca);
     dibujarEstrellas(ctx, estrellas, W - M, 132, 54, '#4a463f');
 
     // Se mide primero el alto del bloque para centrarlo entre el encabezado y el pie.
@@ -1432,12 +1531,13 @@ async function armarHistoria() {
     const blob = await imagenHistoria(v, e, formatoHistoria);
     if (compartiendo?.pedido !== pedido) return;
     const url = `${location.origin}${location.pathname}#/via/${v.id}`;
-    const estilo = e.estilo === 'top' ? 'de top' : 'de primero';
+    const estilo = e.estilo ? ` ${textoEstilo(e.estilo).toLowerCase()}` : '';
+    const lugar = gimnasio(v.gimnasio_id)?.nombre || '';
     paraCompartir = {
       archivo: new File([blob], `encadene-${v.id}.png`, { type: 'image/png' }),
       texto: esPrimeroDelGrado(v, e)
-        ? `¡Mi primer ${v.grado}! Encadené ${nombreCitado(v)} ${estilo} en V11 Escalada 💪`
-        : `Encadené ${nombreCitado(v)} (${v.grado}) ${estilo} en V11 Escalada 💪`,
+        ? `¡Mi primer ${v.grado}! Encadené ${nombreCitado(v)}${estilo} en ${lugar} 💪`
+        : `Encadené ${nombreCitado(v)} (${v.grado})${estilo} en ${lugar} 💪`,
       url,
     };
     URL.revokeObjectURL(img.src);
@@ -1490,10 +1590,18 @@ async function router() {
   if (visor.open) visor.close();
   vistaActual++;
   const [, ruta, id] = location.hash.split('/');
+  // Link de un gimnasio (el QR de cada uno): lo elige y muestra sus vías.
+  if (ruta === 'gimnasio' && id) {
+    await datos().catch(() => {});
+    if (gimnasio(decodeURIComponent(id))) elegirGimnasio(decodeURIComponent(id));
+    location.replace('#/');
+    return;
+  }
   // El CSS lo usa para mostrar el botón flotante de sugerencias solo en la lista.
-  document.body.dataset.ruta = ['nueva', 'sugerencias', 'via', 'cuenta'].includes(ruta) ? ruta : 'lista';
+  document.body.dataset.ruta = ['nueva', 'sugerencias', 'via', 'cuenta', 'gimnasios'].includes(ruta) ? ruta : 'lista';
   try {
-    if (ruta === 'nueva') vistaNueva();
+    if (ruta === 'nueva') await vistaNueva();
+    else if (ruta === 'gimnasios') await vistaGimnasios();
     else if (ruta === 'sugerencias') vistaSugerencias();
     else if (ruta === 'cuenta') vistaCuenta();
     else if (ruta === 'via' && id) await vistaVia(decodeURIComponent(id));
@@ -1557,6 +1665,7 @@ if ('serviceWorker' in navigator) {
 }
 
 avisoInstalar();
+pintarMarca();
 window.addEventListener('hashchange', router);
 // Si hay cuentas, primero se recupera la sesión (es local y rápido) para dibujar ya con ella.
 iniciarCuentas().finally(router);

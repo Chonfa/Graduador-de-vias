@@ -24,6 +24,9 @@
       <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 22c-2-6 2-14 9-15 6-1 12 3 11 9-1 5-5 6-8 9-3 3-10 3-12-3z"/><circle cx="15" cy="15" r="3"/></svg>
       <span>V11 <em>Escalada</em></span>
     </a>
+    <a href="#/gimnasios" class="cambiar-gimnasio" id="btn-gimnasios" aria-label="Cambiar de gimnasio" title="Cambiar de gimnasio" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>
+    </a>
     <div class="barra-acciones">
       <a href="#/sugerencias" class="boton-icono boton-sugerencias" aria-label="Mandar una sugerencia" title="Sugerencias">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg>
@@ -150,12 +153,9 @@
         <label class="campo-nombre">Tu nombre<input name="escalador" required maxlength="60" autocomplete="nickname"></label>
         <p class="ayuda-cuenta" hidden>¿Querés que nadie más pueda usar tu nombre? <a href="#/cuenta">Entrá con Google</a> (es opcional).</p>
         <p class="opinas-como" hidden></p>
-        <div class="campo">
+        <div class="campo campo-estilo">
           <span class="etiqueta">¿Cómo la encadenaste?</span>
-          <div class="segmentado">
-            <label><input type="radio" name="estilo" value="top" required><span>De top</span></label>
-            <label><input type="radio" name="estilo" value="primero"><span>De primero</span></label>
-          </div>
+          <div class="segmentado" id="estilos"></div>
         </div>
         <div class="campo">
           <span class="etiqueta">¿Qué grado pensás que es?</span>
@@ -238,7 +238,6 @@
   </template>
 
   <script src="config.js"></script>
-  <script src="grados.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 # Grados del gimnasio
 
-App web para que la gente del gimnasio opine si las vías están bien graduadas.
+App web para que la gente del gimnasio opine si las vías están bien graduadas. Sirve para varios gimnasios: cada uno tiene su escala, sus sectores y sus estilos.
 
 - Cargar una vía: nombre, sector, color de presas, grado marcado, descripción y foto del inicio.
 - Marcarla como encadenada (de top o de primero) y decir qué grado te pareció.
@@ -11,7 +11,7 @@ App web para que la gente del gimnasio opine si las vías están bien graduadas.
 
 ## Cómo funciona
 
-- **GitHub Pages** sirve la página (`index.html`, `app.js`, `style.css`, `grados.js`, `config.js`).
+- **GitHub Pages** sirve la página (`index.html`, `app.js`, `style.css`, `config.js`).
 - **Supabase** (plan gratis) es la base de datos y guarda las fotos nuevas. La página le habla directo,
   con la clave *publishable* de `config.js`, que es pública a propósito.
 - **Las reglas** están en `supabase/esquema.sql`: cualquiera puede leer vías y encadenes, nadie puede
@@ -55,7 +55,8 @@ Sin cuenta se puede usar todo igual. Quien entra con Google elige un nombre que 
 - **Cuentas:** los nombres elegidos están en **Table Editor → perfiles** y los usuarios en **Authentication → Users**.
 - **Pausa por inactividad:** en el plan gratis, si el proyecto pasa una semana sin uso, Supabase lo pausa.
   Se reactiva desde el panel con **Restore**.
-- **Cambiar la escala de grados:** está en `grados.js` y en la función `grados()` de `supabase/esquema.sql`.
+- **Cambiar la escala, los sectores o los estilos de un gimnasio:** se editan en la tabla `gimnasios` (panel de Supabase → Table Editor). La página los lee de ahí.
+- **Agregar un gimnasio:** una fila nueva en `gimnasios` (ver los comentarios en `supabase/esquema.sql`). Su link es `…/#/gimnasio/<id>` (para el QR). Con más de un gimnasio activo aparece el botón para cambiar al lado del nombre.
   Las dos listas tienen que ser iguales; después de cambiar el SQL, volvé a correrlo en el SQL Editor.
 - **Migrar datos desde la planilla vieja:** `node supabase/migrar.js datos.json > migracion.sql`, donde
   `datos.json` es lo que devuelve la URL del Apps Script. Se puede correr más de una vez sin duplicar nada.

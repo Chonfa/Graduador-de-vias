@@ -2,13 +2,12 @@
 // Los datos (Supabase) y las fotos (Supabase) no pasan por acá: siempre van a la red.
 // Después de subir cambios, cada celular los ve a partir de la segunda vez que abre la app.
 // Si se agrega o se saca un archivo de ARCHIVOS, subí VERSION para borrar lo guardado antes.
-const VERSION = 'v2';
+const VERSION = 'v3';
 const ARCHIVOS = [
   './',
   'index.html',
   'style.css',
   'app.js',
-  'grados.js',
   'config.js',
   'manifest.webmanifest',
   'icons/icon-192.png',

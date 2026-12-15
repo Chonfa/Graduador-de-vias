@@ -209,7 +209,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 }
 .muestra[aria-pressed=true] { box-shadow: inset 0 0 0 1.5px rgb(0 0 0 / .15), 0 0 0 3px var(--bg), 0 0 0 5px var(--text); transform: scale(1.05); }
 
-.segmentado { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px; border-radius: 12px; background: var(--soft); }
+.segmentado { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; padding: 4px; border-radius: 12px; background: var(--soft); }
 .segmentado label { display: block; font-weight: 600; }
 .segmentado input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .segmentado span { display: block; padding: 10px; border-radius: 9px; text-align: center; cursor: pointer; transition: background .15s; }
@@ -494,3 +494,13 @@ body[data-ruta=lista] .boton-sugerencias { display: none; }
 .compartir .acciones { display: flex; gap: 10px; }
 .compartir .acciones .boton { flex: 1; }
 .toast button { flex: none; border: 0; background: none; color: #ff8a4c; font: inherit; font-weight: 700; padding: 4px 2px; cursor: pointer; text-transform: uppercase; letter-spacing: .04em; font-size: .85rem; }
+
+/* Varios gimnasios: botón para cambiar al lado del nombre y la lista para elegir. */
+.cambiar-gimnasio { display: grid; place-items: center; width: 28px; height: 28px; margin-left: -4px; margin-right: auto; border-radius: 50%; color: inherit; }
+.cambiar-gimnasio svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.cambiar-gimnasio:hover { background: rgb(255 255 255 / .1); }
+.lista-gimnasios { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.tarjeta-gimnasio { display: grid; gap: 2px; padding: 16px 18px; border-radius: var(--radio); background: var(--card); box-shadow: var(--sombra); color: inherit; text-decoration: none; border: 2px solid transparent; }
+.tarjeta-gimnasio b { font-family: var(--display); font-size: 1.4rem; text-transform: uppercase; }
+.tarjeta-gimnasio span { color: var(--muted); font-size: .9rem; }
+.tarjeta-gimnasio[aria-current=true] { border-color: var(--accent); }
