@@ -22,6 +22,13 @@ const COLORES = [
   ['Gris', 'gris', '#868e96'],
   ['Marrón', 'marron', '#8d5a2b'],
 ];
+// Colores que solo ofrecen algunos gimnasios (config.presas_extra). El cuarto valor es el dibujo de
+// la muestra; el color plano se usa donde no entra un dibujo (fondos, la imagen para compartir).
+const COLORES_EXTRA = [
+  ['Marmolado', 'marmol', '#9ea3a9',
+    'radial-gradient(circle at 70% 30%, #e3e5e8 0 14%, transparent 15%), linear-gradient(135deg, #6b7076 0 30%, #c8ccd0 30% 48%, #80858b 48% 68%, #d4d7da 68%)'],
+];
+const TODOS_LOS_COLORES = [...COLORES, ...COLORES_EXTRA];
 // Cómo se muestra cada estilo de encadene. Qué estilos se preguntan lo decide cada gimnasio.
 const ESTILOS = { top: 'De top', primero: 'De primero' };
 const textoEstilo = (estilo) => ESTILOS[estilo] || estilo || '';
@@ -179,6 +186,8 @@ function pintarMarca() {
   const palabras = g.nombre.split(' ');
   const ultima = palabras.length > 1 ? palabras.pop() : '';
   document.querySelector('.logo span').innerHTML = esc(palabras.join(' ')) + (ultima ? ` <em>${esc(ultima)}</em>` : '');
+  // Con nombres largos queda solo la primera parte ("Realization"), para que entren los botones.
+  document.querySelector('.logo').classList.toggle('largo', g.nombre.length > 14);
   document.title = g.nombre;
   document.getElementById('btn-gimnasios').hidden = gimnasiosActivos().length < 2;
 }
@@ -260,6 +269,44 @@ function consenso(grado, opiniones, grados) {
   };
 }
 
+// Algunos gimnasios (config.opinion = 'sensacion') no piden un grado sino si el bloque se sintió
+// suave, normal o duro para su color. Se guarda en grado_sugerido.
+const SENSACIONES = { suave: 'Suave', normal: 'Normal', dura: 'Dura' };
+const VALOR_SENSACION = { suave: -1, normal: 0, dura: 1 };
+const porSensacion = (v) => gimnasio(v?.gimnasio_id)?.config?.opinion === 'sensacion';
+
+// Cómo se muestra lo que opinó alguien: el grado, o Suave / Normal / Dura.
+function textoOpinion(v, g) {
+  return porSensacion(v) ? SENSACIONES[g] || g : g;
+}
+
+function consensoSensacion(opiniones) {
+  const valores = opiniones.filter((g) => g in VALOR_SENSACION).map((g) => VALOR_SENSACION[g]);
+  if (!valores.length) return { votos: 0 };
+  const prom = valores.reduce((a, b) => a + b, 0) / valores.length;
+  const veredicto = prom >= 0.5 ? 'dura' : prom <= -0.5 ? 'blanda' : 'justa';
+  return {
+    votos: valores.length,
+    grado_consenso: { dura: 'Dura', blanda: 'Suave', justa: 'Normal' }[veredicto],
+    diferencia: 0,
+    veredicto,
+  };
+}
+
+// En gimnasios con grados de colores, el color de cada grado (config.colores).
+function estiloGrado(v) {
+  const hex = gimnasio(v.gimnasio_id)?.config?.colores?.[v.grado];
+  if (!hex) return '';
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const claro = 0.299 * r + 0.587 * g + 0.114 * b > 150;
+  return ` style="background:${hex};color:${claro ? '#1d1b18' : '#fff'}"`;
+}
+
+// "6b", o en boulder "bloque negro" (para "Mi primer …").
+function nombreGrado(v) {
+  return gimnasio(v.gimnasio_id)?.tipo === 'boulder' ? `bloque ${v.grado.toLowerCase()}` : v.grado;
+}
+
 function conConsenso(via, encadenes) {
   const propios = encadenes
     .filter((e) => e.via_id === via.id)
@@ -268,7 +315,10 @@ function conConsenso(via, encadenes) {
   return {
     ...via,
     encadenes: propios,
-    ...consenso(via.grado, propios.map((e) => e.grado_sugerido), escala(via)),
+    ...(porSensacion(via)
+      ? consensoSensacion(propios.map((e) => e.grado_sugerido))
+      : consenso(via.grado, propios.map((e) => e.grado_sugerido), escala(via))),
+    sensacion: porSensacion(via),
     estrellas: puntajes.length ? puntajes.reduce((a, b) => a + b, 0) / puntajes.length : 0,
     estrellas_votos: puntajes.length,
   };
@@ -292,7 +342,7 @@ function normalizar(s) {
 // Los colores de la lista se pasan a femenino porque se lee como "la vía amarilla".
 function tituloVia(v) {
   if (v.nombre) return v.nombre;
-  const conocido = COLORES.find(([n]) => normalizar(n) === normalizar(v.color));
+  const conocido = TODOS_LOS_COLORES.find(([n]) => normalizar(n) === normalizar(v.color));
   const color = conocido ? conocido[0].replace(/o$/, 'a') : v.color;
   return [color, v.sector].filter(Boolean).join(' · ') || 'Vía sin nombre';
 }
@@ -304,15 +354,18 @@ function esMio(e) {
   return !e.usuario_id && !!nombre && normalizar(e.escalador) === normalizar(nombre);
 }
 
-function colorPresa(nombre) {
+function datosPresa(nombre) {
   const n = normalizar(nombre);
-  const c = n && COLORES.find(([, raiz]) => n.startsWith(raiz));
-  return c ? c[2] : null;
+  return (n && TODOS_LOS_COLORES.find(([, raiz]) => n.startsWith(raiz))) || null;
+}
+
+function colorPresa(nombre) {
+  return datosPresa(nombre)?.[2] || null;
 }
 
 function estiloPresa(nombre) {
-  const hex = colorPresa(nombre);
-  return hex ? ` style="--presa:${hex}"` : '';
+  const c = datosPresa(nombre);
+  return c ? ` style="--presa:${c[2]}${c[3] ? `;--presa-fondo:${c[3]}` : ''}"` : '';
 }
 
 function esc(s) {
@@ -334,7 +387,7 @@ function hace(iso) {
 
 function veredictoHTML(v, conGrado = true) {
   if (!v.votos) return '<span class="veredicto sin">Sin opiniones</span>';
-  const extra = conGrado ? ` · ${esc(v.grado_consenso)} (${v.votos})` : '';
+  const extra = !conGrado ? '' : v.sensacion ? ` (${v.votos})` : ` · ${esc(v.grado_consenso)} (${v.votos})`;
   return `<span class="veredicto ${v.veredicto}"><i data-icono="${ICONOS_VEREDICTO[v.veredicto]}"></i>${VEREDICTOS[v.veredicto]}${extra}</span>`;
 }
 
@@ -449,7 +502,7 @@ async function vistaLista() {
       <li><a href="#/via/${esc(v.id)}" class="tarjeta">
         <div class="tarjeta-foto"${estiloPresa(v.color)}>
           ${v.foto ? `<img src="${urlFoto(v.foto, 640)}" alt="" loading="lazy">` : `<div class="placeholder">${ICONO_PRESA}</div>`}
-          <span class="grado">${esc(v.grado)}</span>
+          <span class="grado"${estiloGrado(v)}>${esc(v.grado)}</span>
           ${conocido() && mias.has(v.id)
             ? '<span class="marca-via marca-hecha">✔ Encadenada</span>'
             : esNueva(v) ? '<span class="marca-via marca-nueva">Nueva</span>' : ''}
@@ -722,7 +775,7 @@ function vistaCuenta() {
         <span class="punto"${estiloPresa(v.color)}></span>
         <span class="mio-titulo">${esc(tituloVia(v))}</span>
         <span class="mio-meta">${[textoEstilo(e.estilo), hace(e.fecha)].filter(Boolean).join(' · ')}</span>
-        <span class="grado">${esc(e.grado_sugerido)}</span>
+        <span class="grado">${esc(textoOpinion(v, e.grado_sugerido))}</span>
       </a></li>` : '';
     }).join('') || '<li class="vacio">Todavía no opinaste con tu cuenta.</li>';
     $('.mis-encadenes').querySelectorAll('.boton-compartir').forEach((b) => b.addEventListener('click', () => {
@@ -828,8 +881,9 @@ async function vistaNueva() {
     document.getElementById('armadores').innerHTML = armadores.map((a) => `<option value="${esc(a)}">`).join('');
   }
 
-  muestras.innerHTML = COLORES.map(([nombre, , hex]) =>
-    `<button type="button" class="muestra" style="--presa:${hex}" data-color="${nombre}" title="${nombre}" aria-label="${nombre}" aria-pressed="false"></button>`
+  const extra = COLORES_EXTRA.filter(([nombre]) => (g.config?.presas_extra || []).includes(nombre));
+  muestras.innerHTML = [...COLORES, ...extra].map(([nombre]) =>
+    `<button type="button" class="muestra"${estiloPresa(nombre)} data-color="${nombre}" title="${nombre}" aria-label="${nombre}" aria-pressed="false"></button>`
   ).join('');
   const marcarMuestra = () => muestras.querySelectorAll('.muestra').forEach((m) =>
     m.setAttribute('aria-pressed', normalizar(m.dataset.color) === normalizar(form.color.value)));
@@ -930,7 +984,7 @@ function dibujarVia(id) {
   }
   $('.pill-desmontada').hidden = v.activa === '1';
   $('.nombre').textContent = tituloVia(v);
-  $('.meta').innerHTML = (hex ? `<span class="punto" style="--presa:${hex}"></span>` : '') +
+  $('.meta').innerHTML = (hex ? `<span class="punto"${estiloPresa(v.color)}></span>` : '') +
     esc([v.color, v.sector].filter(Boolean).join(' · '));
   // Sin nombre, el color y el sector ya están en el título.
   $('.meta').hidden = !v.nombre;
@@ -938,6 +992,10 @@ function dibujarVia(id) {
   $('.armado').textContent = (v.armador ? `Armada por ${v.armador} · ` : 'Armada ') +
     (/^\d/.test(cuando) ? `el ${cuando}` : cuando);
   $('.grado-hero').textContent = v.grado;
+  if (estiloGrado(v)) {
+    $('.grado-hero').setAttribute('style', estiloGrado(v).slice(' style="'.length, -1));
+    $('.grado-hero').classList.add('grado-color');
+  }
   $('.descripcion').textContent = v.descripcion;
   $('.tarjeta-descripcion').hidden = !(v.descripcion || '').trim();
   $('.puntaje').hidden = !v.estrellas_votos;
@@ -947,21 +1005,22 @@ function dibujarVia(id) {
 
   // El grado marcado ya está en la foto: acá va solo lo que dice la gente.
   // El gráfico aparece solo si no todos opinan lo mismo.
-  const distintos = new Set(v.encadenes.map((e) => e.grado_sugerido).filter((g) => grados.includes(g))).size;
+  const validas = v.sensacion ? Object.keys(SENSACIONES) : grados;
+  const distintos = new Set(v.encadenes.map((e) => e.grado_sugerido).filter((g) => validas.includes(g))).size;
   $('.consenso').innerHTML = v.votos ? `
     <div class="resumen ${v.veredicto}">
       <div class="resumen-linea">
         <div class="consensuado"><small>La gente dice</small><b>${esc(v.grado_consenso)}</b></div>
         <div class="resumen-der">
           ${veredictoHTML(v, false)}
-          <span class="resumen-detalle">${v.diferencia ? textoDiferencia(v.diferencia) + ' · ' : ''}${plural(v.votos, 'opinión', 'opiniones')}</span>
+          <span class="resumen-detalle">${v.diferencia && !v.sensacion ? textoDiferencia(v.diferencia) + ' · ' : ''}${plural(v.votos, 'opinión', 'opiniones')}</span>
         </div>
       </div>
-      ${distintos > 1 ? histograma(v) : ''}
+      ${distintos > 1 ? (v.sensacion ? histogramaSensacion(v) : histograma(v)) : ''}
     </div>` : `
     <div class="resumen sin-opiniones">
       <b>Todavía nadie opinó</b>
-      <p>Si la encadenaste, contá qué grado te pareció.</p>
+      <p>${v.sensacion ? 'Si lo encadenaste, contá si te pareció suave, normal o duro para su color.' : 'Si la encadenaste, contá qué grado te pareció.'}</p>
     </div>`;
 
   $('.cuenta').textContent = v.encadenes.length ? `(${v.encadenes.length})` : '';
@@ -973,7 +1032,7 @@ function dibujarVia(id) {
         <div class="encadene-meta">${e.estilo ? `<span class="estilo-pill">${esc(textoEstilo(e.estilo))}</span>` : ''}${Number(e.estrellas) ? estrellasHTML(Number(e.estrellas)) : ''}${hace(e.fecha)}</div>
         ${e.comentario ? `<p>${esc(e.comentario)}</p>` : ''}
       </div>
-      <span class="grado">${esc(e.grado_sugerido)}</span>
+      <span class="grado">${esc(textoOpinion(v, e.grado_sugerido))}</span>
       ${esMio(e) ? `<button type="button" class="boton-compartir" data-id="${esc(e.id)}" aria-label="Compartir">${ICONO_COMPARTIR}</button>` : ''}
     </li>`).join('') || '<li class="vacio">Sin encadenes todavía.</li>';
   app.querySelectorAll('.encadenes .boton-compartir').forEach((b) => b.addEventListener('click', () =>
@@ -1031,14 +1090,17 @@ function formularioEncadene(v) {
   ).join('');
 
   // Botones con los 7 grados alrededor del marcado; el resto queda en el desplegable.
+  // Si el gimnasio pide la sensación, son tres botones: Suave, Normal, Dura.
   const grados = escala(v);
   const i = grados.indexOf(v.grado);
   const desde = Math.max(0, Math.min(i - 3, grados.length - 7));
-  const cercanos = grados.slice(desde, desde + 7);
+  const cercanos = v.sensacion ? Object.keys(SENSACIONES) : grados.slice(desde, desde + 7);
+  if (v.sensacion) chips.previousElementSibling.textContent = `¿Cómo te pareció para ser un ${nombreGrado(v)}?`;
+  chips.classList.toggle('chips-sensacion', v.sensacion);
   chips.innerHTML = cercanos.map((g) =>
-    `<button type="button" class="chip-grado${g === v.grado ? ' marcado' : ''}" data-grado="${esc(g)}" aria-pressed="false">${esc(g)}</button>`
+    `<button type="button" class="chip-grado${g === v.grado ? ' marcado' : ''}" data-grado="${esc(g)}" aria-pressed="false">${esc(textoOpinion(v, g))}</button>`
   ).join('');
-  otro.hidden = grados.length <= cercanos.length;
+  otro.hidden = v.sensacion || grados.length <= cercanos.length;
   otro.innerHTML = '<option value="">Otro grado…</option>' +
     grados.filter((g) => !cercanos.includes(g)).map((g) => `<option>${esc(g)}</option>`).join('');
 
@@ -1084,7 +1146,7 @@ function formularioEncadene(v) {
     e.preventDefault();
     error.textContent = '';
     if (!elegido) {
-      error.textContent = 'Elegí qué grado te pareció';
+      error.textContent = v.sensacion ? 'Elegí si te pareció suave, normal o duro' : 'Elegí qué grado te pareció';
       return;
     }
     const boton = form.querySelector('button[type=submit]');
@@ -1142,6 +1204,22 @@ function histograma(v) {
   }).join('');
   return `<div class="histograma" aria-label="Votos por grado">${barras}</div>
     <div class="leyenda"><span class="l-marcado">Grado marcado</span></div>`;
+}
+
+// Barras con cuántos votos tiene Suave, Normal y Dura.
+function histogramaSensacion(v) {
+  const cuenta = {};
+  v.encadenes.forEach((e) => (cuenta[e.grado_sugerido] = (cuenta[e.grado_sugerido] || 0) + 1));
+  const max = Math.max(...Object.keys(SENSACIONES).map((s) => cuenta[s] || 0));
+  const barras = Object.entries(SENSACIONES).map(([s, texto]) => {
+    const n = cuenta[s] || 0;
+    return `<div class="barra">
+      <span class="n">${n || ''}</span>
+      <div style="height:${(n / max) * 100}%"></div>
+      <span class="g">${texto}</span>
+    </div>`;
+  }).join('');
+  return `<div class="histograma histograma-sensacion" aria-label="Votos por sensación">${barras}</div>`;
 }
 
 // Cambia en cada navegación: así una actualización que llega tarde no redibuja otra pantalla.
@@ -1277,7 +1355,7 @@ async function imagenHistoria(v, e, formato = 'oscura') {
 
   const estilo = textoEstilo(e.estilo).toUpperCase();
   const primero = esPrimeroDelGrado(v, e);
-  const etiqueta = [primero ? `MI PRIMER ${v.grado}` : 'ENCADENADA', estilo].filter(Boolean).join(' ');
+  const etiqueta = [primero ? `MI PRIMER ${nombreGrado(v)}`.toUpperCase() : 'ENCADENADA', estilo].filter(Boolean).join(' ');
   const marca = gimnasio(v.gimnasio_id)?.nombre || '';
   const titulo = nombreCitado(v).toUpperCase();
   const detalle = [v.nombre && v.color, v.nombre && v.sector].filter(Boolean).join(' · ');
@@ -1536,8 +1614,8 @@ async function armarHistoria() {
     paraCompartir = {
       archivo: new File([blob], `encadene-${v.id}.png`, { type: 'image/png' }),
       texto: esPrimeroDelGrado(v, e)
-        ? `¡Mi primer ${v.grado}! Encadené ${nombreCitado(v)}${estilo} en ${lugar} 💪`
-        : `Encadené ${nombreCitado(v)} (${v.grado})${estilo} en ${lugar} 💪`,
+        ? `¡Mi primer ${nombreGrado(v)}! Encadené ${nombreCitado(v)}${estilo} en ${lugar} 💪`
+        : `Encadené ${nombreCitado(v)} (${nombreGrado(v)})${estilo} en ${lugar} 💪`,
       url,
     };
     URL.revokeObjectURL(img.src);

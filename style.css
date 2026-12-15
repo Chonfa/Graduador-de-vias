@@ -128,7 +128,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 
 .punto {
   flex: none; width: 14px; height: 14px; border-radius: 50%;
-  background: var(--presa);
+  background: var(--presa-fondo, var(--presa));
   box-shadow: inset 0 0 0 1.5px rgb(0 0 0 / .15);
 }
 
@@ -203,7 +203,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .muestra {
   width: 38px; height: 38px; border-radius: 50%;
   border: 0; cursor: pointer;
-  background: var(--presa);
+  background: var(--presa-fondo, var(--presa));
   box-shadow: inset 0 0 0 1.5px rgb(0 0 0 / .15);
   transition: transform .1s;
 }
@@ -504,3 +504,16 @@ body[data-ruta=lista] .boton-sugerencias { display: none; }
 .tarjeta-gimnasio b { font-family: var(--display); font-size: 1.4rem; text-transform: uppercase; }
 .tarjeta-gimnasio span { color: var(--muted); font-size: .9rem; }
 .tarjeta-gimnasio[aria-current=true] { border-color: var(--accent); }
+
+/* Opinión por sensación (Suave / Normal / Dura): tres botones del mismo ancho. */
+.chips-sensacion { display: grid; grid-template-columns: repeat(3, 1fr); }
+.histograma-sensacion .g { font-size: .8rem; }
+/* Nombres de gimnasio largos: el nombre se achica y, si igual no entra, se corta con "…". */
+.logo { min-width: 0; }
+.logo span { overflow: hidden; text-overflow: ellipsis; }
+.barra-acciones, .cambiar-gimnasio, .logo svg { flex: none; }
+.logo.largo em { display: none; }
+/* El grado del detalle no se achica, y si tiene color (boulder) lleva un borde blanco para
+   que se vea sobre el fondo oscuro aunque sea negro. */
+.grado-hero { flex: none; }
+.grado-hero.grado-color { box-shadow: 0 0 0 3px rgb(255 255 255 / .9); }

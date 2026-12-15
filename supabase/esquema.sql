@@ -22,7 +22,10 @@ $$;
 --   grados:   la escala, de más fácil a más difícil. En boulder pueden ser colores.
 --   estilos:  cómo se puede encadenar ('top', 'primero'). Vacío = no se pregunta.
 --   sectores: los que se ofrecen al cargar una vía.
---   config:   ajustes extra que lee la página (por ejemplo, el color de cada grado).
+--   config:   ajustes extra que lee la página:
+--               colores:      el color de cada grado ({"Verde": "#2f9e44", …}), para pintarlo.
+--               opinion:      'sensacion' = en vez de un grado se opina suave / normal / dura.
+--               presas_extra: colores de presas que solo tiene ese gimnasio (["Marmolado"]).
 create table if not exists gimnasios (
   id       text primary key check (id ~ '^[a-z0-9-]{2,30}$'),
   nombre   text not null check (char_length(nombre) between 1 and 60),
@@ -46,6 +49,18 @@ insert into gimnasios (id, nombre, tipo, grados, estilos, sectores, orden) value
   array['top', 'primero'],
   array['Placa izquierda', 'Placa derecha', 'Desplome izquierdo', 'Desplome derecho'],
   1
+) on conflict (id) do nothing;
+
+insert into gimnasios (id, nombre, tipo, grados, estilos, sectores, config, orden) values (
+  'realization', 'Realization Escalada', 'boulder',
+  array['Gris', 'Verde', 'Amarillo', 'Azul', 'Rojo', 'Negro'],
+  '{}',
+  array['Placa', 'Desplome', 'Sala verde', 'Sala jabalina'],
+  '{"opinion": "sensacion",
+    "presas_extra": ["Marmolado"],
+    "colores": {"Gris": "#868e96", "Verde": "#2f9e44", "Amarillo": "#fcc419",
+                "Azul": "#1c7ed6", "Rojo": "#e03131", "Negro": "#212529"}}',
+  2
 ) on conflict (id) do nothing;
 
 -- Tablas. El grado no se valida acá (sí en las funciones) para poder importar vías
@@ -189,8 +204,11 @@ declare
   v_estilos text[];
   v_estilo text;
 begin
-  -- La escala y los estilos válidos son los del gimnasio de la vía.
-  select g.grados, g.estilos into v_grados, v_estilos
+  -- La escala y los estilos válidos son los del gimnasio de la vía. Si el gimnasio opina por
+  -- sensación, en vez de un grado se guarda 'suave', 'normal' o 'dura'.
+  select case when g.config ->> 'opinion' = 'sensacion' then array['suave', 'normal', 'dura'] else g.grados end,
+         g.estilos
+    into v_grados, v_estilos
   from vias v join gimnasios g on g.id = v.gimnasio_id where v.id = encadenar.via_id;
   if v_grados is null then
     raise exception 'Vía no encontrada';
