@@ -29,6 +29,59 @@ const COLORES_EXTRA = [
     'radial-gradient(circle at 70% 30%, #e3e5e8 0 14%, transparent 15%), linear-gradient(135deg, #6b7076 0 30%, #c8ccd0 30% 48%, #80858b 48% 68%, #d4d7da 68%)'],
 ];
 const TODOS_LOS_COLORES = [...COLORES, ...COLORES_EXTRA];
+// Textos que cambian según el gimnasio: en boulder se habla de «bloques» (masculino) en vez de «vías».
+// [vías, boulder]. En el HTML se marcan con data-t="clave" (o data-t-alt, data-t-placeholder,
+// data-t-aria-label para atributos).
+const TEXTOS = {
+  cargar: ['Cargar vía', 'Cargar bloque'],
+  actuales: ['Vías actuales', 'Bloques actuales'],
+  masEncadenadas: ['Más encadenadas', 'Más encadenados'],
+  armadaPor: ['Armada por', 'Armado por'],
+  armada: ['Armada', 'Armado'],
+  quienArmo: ['Quién la armó', 'Quién lo armó'],
+  guardar: ['Guardar vía', 'Guardar bloque'],
+  foto: ['Foto de la vía', 'Foto del bloque'],
+  inicio: ['Inicio de la vía', 'Inicio del bloque'],
+  desmontada: ['Desmontada', 'Desmontado'],
+  desmontadas: ['Desmontadas', 'Desmontados'],
+  sobre: ['Sobre la vía', 'Sobre el bloque'],
+  laEncadene: ['✔ La encadené', '✔ Lo encadené'],
+  comoEncadenaste: ['¿Cómo la encadenaste?', '¿Cómo lo encadenaste?'],
+  queTePareció: ['¿Qué te pareció la vía?', '¿Qué te pareció el bloque?'],
+  activa: ['vía activa', 'bloque activo'],
+  activas: ['vías activas', 'bloques activos'],
+  sinNombre: ['Vía sin nombre', 'Bloque sin nombre'],
+  noHay: ['Todavía no hay vías cargadas.', 'Todavía no hay bloques cargados.'],
+  cargarPrimera: ['Cargar la primera', 'Cargar el primero'],
+  todas: ['¡Las encadenaste todas', '¡Los encadenaste todos'],
+  noCoinciden: ['No hay vías que coincidan.', 'No hay bloques que coincidan.'],
+  encadenada: ['✔ Encadenada', '✔ Encadenado'],
+  nueva: ['Nueva', 'Nuevo'],
+  unaEncadenada: ['vía encadenada', 'bloque encadenado'],
+  variasEncadenadas: ['vías encadenadas', 'bloques encadenados'],
+  graficoGrados: ['Vías encadenadas por grado', 'Bloques encadenados por grado'],
+  cargada: ['Vía cargada', 'Bloque cargado'],
+  noEncontrada: ['Vía no encontrada', 'Bloque no encontrado'],
+  marcarDesmontada: ['Marcar como desmontada', 'Marcar como desmontado'],
+  marcadaDesmontada: ['Vía marcada como desmontada', 'Bloque marcado como desmontado'],
+  activadaDeNuevo: ['Vía activada de nuevo', 'Bloque activado de nuevo'],
+  ENCADENADA: ['ENCADENADA', 'ENCADENADO'],
+};
+
+// Texto para el gimnasio de la vía v (o el elegido, sin v).
+function t(clave, v) {
+  return TEXTOS[clave][gimnasio(v ? v.gimnasio_id : gimnasioId)?.tipo === 'boulder' ? 1 : 0];
+}
+
+function traducir(raiz) {
+  // Incluye a la raíz misma (querySelectorAll solo mira adentro).
+  const todos = (sel) => [...(raiz.matches?.(sel) ? [raiz] : []), ...raiz.querySelectorAll(sel)];
+  todos('[data-t]').forEach((el) => (el.textContent = t(el.dataset.t)));
+  for (const attr of ['alt', 'placeholder', 'aria-label']) {
+    todos(`[data-t-${attr}]`).forEach((el) => el.setAttribute(attr, t(el.getAttribute(`data-t-${attr}`))));
+  }
+}
+
 // Cómo se muestra cada estilo de encadene. Qué estilos se preguntan lo decide cada gimnasio.
 const ESTILOS = { top: 'De top', primero: 'De primero' };
 const textoEstilo = (estilo) => ESTILOS[estilo] || estilo || '';
@@ -190,6 +243,9 @@ function pintarMarca() {
   document.querySelector('.logo').classList.toggle('largo', g.nombre.length > 14);
   document.title = g.nombre;
   document.getElementById('btn-gimnasios').hidden = gimnasiosActivos().length < 2;
+  // Lo que está fuera de las pantallas (botón de cargar, visor de fotos).
+  traducir(document.querySelector('.barra-top'));
+  traducir(document.getElementById('visor'));
 }
 
 async function vistaGimnasios() {
@@ -339,12 +395,14 @@ function normalizar(s) {
 }
 
 // El nombre es opcional: si no tiene, se arma con el color y el sector ("Amarilla · Placa izquierda").
-// Los colores de la lista se pasan a femenino porque se lee como "la vía amarilla".
+// En vías los colores de la lista se pasan a femenino porque se lee como "la vía amarilla";
+// en boulder quedan en masculino ("el bloque amarillo").
 function tituloVia(v) {
   if (v.nombre) return v.nombre;
   const conocido = TODOS_LOS_COLORES.find(([n]) => normalizar(n) === normalizar(v.color));
-  const color = conocido ? conocido[0].replace(/o$/, 'a') : v.color;
-  return [color, v.sector].filter(Boolean).join(' · ') || 'Vía sin nombre';
+  const boulder = gimnasio(v.gimnasio_id)?.tipo === 'boulder';
+  const color = conocido ? (boulder ? conocido[0] : conocido[0].replace(/o$/, 'a')) : v.color;
+  return [color, v.sector].filter(Boolean).join(' · ') || t('sinNombre', v);
 }
 
 // Una opinión es "mía" si la hice con mi cuenta, o (sin cuenta) con el nombre que usé en este celular.
@@ -392,7 +450,9 @@ function veredictoHTML(v, conGrado = true) {
 }
 
 function plantilla(id) {
-  return document.getElementById(id).content.cloneNode(true);
+  const copia = document.getElementById(id).content.cloneNode(true);
+  traducir(copia);
+  return copia;
 }
 
 function cargando() {
@@ -461,7 +521,7 @@ async function vistaLista() {
     vias = todas.filter((v) => v.gimnasio_id === gimnasioId).map((v) => conConsenso(v, encadenes));
     mias = new Set(encadenes.filter(esMio).map((e) => e.via_id));
     const activas = vias.filter((v) => v.activa === '1');
-    app.querySelector('.contador').textContent = plural(activas.length, 'vía activa', 'vías activas');
+    app.querySelector('.contador').textContent = plural(activas.length, t('activa'), t('activas'));
     pintarFiltros();
     pintar();
   }
@@ -478,7 +538,7 @@ async function vistaLista() {
       ? `<button type="button" class="filtro filtro-pendientes" data-sin-encadenar aria-pressed="${filtro.sinEncadenar}">Sin encadenar</button>`
       : '') +
       sectores.map((s) => boton(s, s)).join('') +
-      `<button type="button" class="filtro secundario" data-desmontadas aria-pressed="${filtro.desmontadas}">Desmontadas</button>`;
+      `<button type="button" class="filtro secundario" data-desmontadas aria-pressed="${filtro.desmontadas}">${t('desmontadas')}</button>`;
   }
 
   function pintar() {
@@ -492,10 +552,10 @@ async function vistaLista() {
 
     if (!filtradas.length) {
       ul.innerHTML = !vias.length
-        ? `<li class="vacio-grande">${ICONO_PRESA}<p>Todavía no hay vías cargadas.</p><a href="#/nueva" class="boton">Cargar la primera</a></li>`
+        ? `<li class="vacio-grande">${ICONO_PRESA}<p>${t('noHay')}</p><a href="#/nueva" class="boton">${t('cargarPrimera')}</a></li>`
         : filtro.sinEncadenar && !filtro.texto && !filtro.desmontadas
-          ? `<li class="vacio-grande">${ICONO_PRESA}<p>¡Las encadenaste todas${filtro.sector ? ` en ${esc(filtro.sector)}` : ''}!</p></li>`
-          : `<li class="vacio-grande">${ICONO_PRESA}<p>No hay vías que coincidan.</p></li>`;
+          ? `<li class="vacio-grande">${ICONO_PRESA}<p>${t('todas')}${filtro.sector ? ` en ${esc(filtro.sector)}` : ''}!</p></li>`
+          : `<li class="vacio-grande">${ICONO_PRESA}<p>${t('noCoinciden')}</p></li>`;
       return;
     }
     ul.innerHTML = filtradas.map((v) => `
@@ -504,8 +564,8 @@ async function vistaLista() {
           ${v.foto ? `<img src="${urlFoto(v.foto, 640)}" alt="" loading="lazy">` : `<div class="placeholder">${ICONO_PRESA}</div>`}
           <span class="grado"${estiloGrado(v)}>${esc(v.grado)}</span>
           ${conocido() && mias.has(v.id)
-            ? '<span class="marca-via marca-hecha">✔ Encadenada</span>'
-            : esNueva(v) ? '<span class="marca-via marca-nueva">Nueva</span>' : ''}
+            ? `<span class="marca-via marca-hecha">${t('encadenada')}</span>`
+            : esNueva(v) ? `<span class="marca-via marca-nueva">${t('nueva')}</span>` : ''}
         </div>
         <div class="tarjeta-info">
           <div class="tarjeta-titulo">${colorPresa(v.color) ? `<span class="punto"${estiloPresa(v.color)}></span>` : ''}${esc(tituloVia(v))}</div>
@@ -695,7 +755,7 @@ function histogramaApilado(cuenta, visibles, todos) {
     if (!chico || k % 2 === 0) s += `<text x="${cx}" y="${H - 6}" text-anchor="middle">${g}</text>`;
   });
   s += `<line class="eje" x1="${L}" x2="${W - R}" y1="${Y(0)}" y2="${Y(0)}"/>`;
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Vías encadenadas por grado">${s}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${t('graficoGrados')}">${s}</svg>`;
 }
 
 function vistaCuenta() {
@@ -796,7 +856,7 @@ function vistaCuenta() {
     $('.series').hidden = !conEstilos;
     const estilo = (e) => (e.estilo === 'top' ? 'top' : 'primero');
     $('.n-total').textContent = mios.length;
-    $('.l-total').textContent = mios.length === 1 ? 'vía encadenada' : 'vías encadenadas';
+    $('.l-total').textContent = mios.length === 1 ? t('unaEncadenada') : t('variasEncadenadas');
     $('.n-primero').textContent = mios.filter((e) => estilo(e) === 'primero').length;
     $('.n-top').textContent = mios.filter((e) => estilo(e) === 'top').length;
     const cuenta = {};
@@ -931,12 +991,12 @@ async function vistaNueva() {
       } catch {}
       const ruta = foto ? await subirFoto(foto) : '';
       const id = await enviar('crear_via', { ...valores, foto: ruta, gimnasio: gimnasioId });
-      toast('Vía cargada');
+      toast(t('cargada'));
       location.hash = `#/via/${id}`;
     } catch (err) {
       error.textContent = err.message;
       boton.disabled = false;
-      boton.textContent = 'Guardar vía';
+      boton.textContent = t('guardar');
     }
   });
 }
@@ -961,7 +1021,7 @@ async function vistaVia(id) {
 function dibujarVia(id) {
   const { vias, encadenes } = cache;
   const via = vias.find((x) => x.id === id);
-  if (!via) throw new Error('Vía no encontrada');
+  if (!via) throw new Error(t('noEncontrada'));
   // Abrir una vía (por ejemplo, desde un link) pasa a su gimnasio.
   elegirGimnasio(via.gimnasio_id);
   const v = conConsenso(via, encadenes);
@@ -989,7 +1049,7 @@ function dibujarVia(id) {
   // Sin nombre, el color y el sector ya están en el título.
   $('.meta').hidden = !v.nombre;
   const cuando = hace(v.creada);
-  $('.armado').textContent = (v.armador ? `Armada por ${v.armador} · ` : 'Armada ') +
+  $('.armado').textContent = (v.armador ? `${t('armadaPor', v)} ${v.armador} · ` : `${t('armada', v)} `) +
     (/^\d/.test(cuando) ? `el ${cuando}` : cuando);
   $('.grado-hero').textContent = v.grado;
   if (estiloGrado(v)) {
@@ -1042,12 +1102,12 @@ function dibujarVia(id) {
 
   const btnActiva = $('#btn-activa');
   const activa = v.activa === '1';
-  btnActiva.textContent = activa ? 'Marcar como desmontada' : 'Volver a activar';
+  btnActiva.textContent = activa ? t('marcarDesmontada', v) : 'Volver a activar';
   btnActiva.addEventListener('click', async () => {
     btnActiva.disabled = true;
     try {
       await enviar('cambiar_activa', { via_id: id, activa: !activa });
-      toast(activa ? 'Vía marcada como desmontada' : 'Vía activada de nuevo');
+      toast(activa ? t('marcadaDesmontada', v) : t('activadaDeNuevo', v));
       dibujarVia(id);
     } catch (err) {
       btnActiva.disabled = false;
@@ -1355,7 +1415,7 @@ async function imagenHistoria(v, e, formato = 'oscura') {
 
   const estilo = textoEstilo(e.estilo).toUpperCase();
   const primero = esPrimeroDelGrado(v, e);
-  const etiqueta = [primero ? `MI PRIMER ${nombreGrado(v)}`.toUpperCase() : 'ENCADENADA', estilo].filter(Boolean).join(' ');
+  const etiqueta = [primero ? `MI PRIMER ${nombreGrado(v)}`.toUpperCase() : t('ENCADENADA', v), estilo].filter(Boolean).join(' ');
   const marca = gimnasio(v.gimnasio_id)?.nombre || '';
   const titulo = nombreCitado(v).toUpperCase();
   const detalle = [v.nombre && v.color, v.nombre && v.sector].filter(Boolean).join(' · ');

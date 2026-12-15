@@ -32,7 +32,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg>
       </a>
       <a href="#/cuenta" class="boton-icono boton-cuenta" id="btn-cuenta" aria-label="Tu perfil" title="Tu perfil" hidden></a>
-      <a href="#/nueva" class="boton boton-chico boton-cargar" aria-label="Cargar vía"><span aria-hidden="true">＋</span><span class="texto-cargar"> Cargar vía</span></a>
+      <a href="#/nueva" class="boton boton-chico boton-cargar" aria-label="Cargar vía" data-t-aria-label="cargar"><span aria-hidden="true">＋</span><span class="texto-cargar"> <span data-t="cargar">Cargar vía</span></span></a>
     </div>
   </header>
   <div id="instalar" class="instalar" hidden>
@@ -46,8 +46,8 @@
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg>
     Sugerencias
   </a>
-  <dialog id="visor" class="visor" aria-label="Foto de la vía">
-    <img alt="Inicio de la vía">
+  <dialog id="visor" class="visor" aria-label="Foto de la vía" data-t-aria-label="foto">
+    <img alt="Inicio de la vía" data-t-alt="inicio">
     <button type="button" class="visor-cerrar" aria-label="Cerrar">×</button>
   </dialog>
   <dialog id="compartir" class="compartir" aria-label="Compartir encadene">
@@ -68,7 +68,7 @@
 
   <template id="t-lista">
     <section class="intro">
-      <h1>Vías actuales</h1>
+      <h1 data-t="actuales">Vías actuales</h1>
       <p class="contador"></p>
     </section>
     <div class="buscador">
@@ -79,7 +79,7 @@
     <label class="orden">Ordenar por
       <select id="orden">
         <option value="nuevas">Más nuevas</option>
-        <option value="encadenadas">Más encadenadas</option>
+        <option value="encadenadas" data-t="masEncadenadas">Más encadenadas</option>
         <option value="puntaje">Mejor puntuadas</option>
         <option value="viejas">Más viejas</option>
       </select>
@@ -89,7 +89,7 @@
 
   <template id="t-nueva">
     <a href="#/" class="volver">← Volver</a>
-    <h1>Cargar vía</h1>
+    <h1 data-t="cargar">Cargar vía</h1>
     <form id="form-via" class="form">
       <div class="foto-drop">
         <img id="preview" hidden alt="">
@@ -112,24 +112,24 @@
       </div>
       <label>Sector<select name="sector" required></select></label>
       <label>Grado marcado<select name="grado" required></select></label>
-      <label><span>Armada por <small>(opcional)</small></span><input name="armador" maxlength="60" list="armadores" placeholder="Quién la armó" autocomplete="off"></label>
+      <label><span><span data-t="armadaPor">Armada por</span> <small>(opcional)</small></span><input name="armador" maxlength="60" list="armadores" placeholder="Quién la armó" data-t-placeholder="quienArmo" autocomplete="off"></label>
       <datalist id="armadores"></datalist>
       <label>Descripción<textarea name="descripcion" rows="3" maxlength="1000" placeholder="Por dónde arranca, qué presas valen, etc."></textarea></label>
       <p class="error" id="error"></p>
-      <button type="submit" class="boton boton-grande">Guardar vía</button>
+      <button type="submit" class="boton boton-grande" data-t="guardar">Guardar vía</button>
     </form>
   </template>
 
   <template id="t-via">
     <article class="detalle">
       <div class="hero">
-        <img class="hero-foto" hidden alt="Inicio de la vía">
+        <img class="hero-foto" hidden alt="Inicio de la vía" data-t-alt="inicio">
         <a href="#/" class="hero-volver" aria-label="Volver">←</a>
         <button type="button" class="hero-ampliar" hidden aria-label="Ver la foto completa">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
         </button>
         <div class="hero-texto">
-          <span class="pill-desmontada" hidden>Desmontada</span>
+          <span class="pill-desmontada" hidden data-t="desmontada">Desmontada</span>
           <h1 class="nombre"></h1>
           <p class="meta"></p>
           <p class="armado"></p>
@@ -138,14 +138,14 @@
       </div>
 
       <section class="tarjeta-descripcion" hidden>
-        <h2>Sobre la vía</h2>
+        <h2 data-t="sobre">Sobre la vía</h2>
         <p class="descripcion"></p>
       </section>
       <section class="consenso"></section>
       <p class="puntaje" hidden></p>
 
       <div class="cta">
-        <button class="boton boton-grande" id="btn-encadene">✔ La encadené</button>
+        <button class="boton boton-grande" id="btn-encadene" data-t="laEncadene">✔ La encadené</button>
       </div>
 
       <form id="form-encadene" class="form tarjeta-form" hidden>
@@ -154,7 +154,7 @@
         <p class="ayuda-cuenta" hidden>¿Querés que nadie más pueda usar tu nombre? <a href="#/cuenta">Entrá con Google</a> (es opcional).</p>
         <p class="opinas-como" hidden></p>
         <div class="campo campo-estilo">
-          <span class="etiqueta">¿Cómo la encadenaste?</span>
+          <span class="etiqueta" data-t="comoEncadenaste">¿Cómo la encadenaste?</span>
           <div class="segmentado" id="estilos"></div>
         </div>
         <div class="campo">
@@ -163,7 +163,7 @@
           <select id="grado-otro" aria-label="Otro grado"></select>
         </div>
         <div class="campo">
-          <span class="etiqueta"><span>¿Qué te pareció la vía? <small>(opcional)</small></span></span>
+          <span class="etiqueta"><span><span data-t="queTePareció">¿Qué te pareció la vía?</span> <small>(opcional)</small></span></span>
           <div class="estrellas-input" id="estrellas-input" role="group" aria-label="Puntaje de 1 a 5 estrellas"></div>
         </div>
         <label><span>Comentario <small>(opcional)</small></span><input name="comentario" maxlength="500" placeholder="Ej: el crux es mucho más duro que el resto"></label>
