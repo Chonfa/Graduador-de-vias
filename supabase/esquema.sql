@@ -57,11 +57,16 @@ insert into gimnasios (id, nombre, tipo, grados, estilos, sectores, config, orde
   '{}',
   array['Placa', 'Desplome', 'Sala verde', 'Sala jabalina'],
   '{"opinion": "sensacion",
-    "presas_extra": ["Marmolado"],
+    "presas_extra": ["Marmolado", "Blocar"],
     "colores": {"Gris": "#868e96", "Verde": "#2f9e44", "Amarillo": "#fcc419",
                 "Azul": "#1c7ed6", "Rojo": "#e03131", "Negro": "#212529"}}',
   2
 ) on conflict (id) do nothing;
+
+-- Presas que se agregaron después de crear el gimnasio (no pisa el resto de la config).
+update gimnasios
+   set config = jsonb_set(config, '{presas_extra}', coalesce(config->'presas_extra', '[]') || '["Blocar"]')
+ where id = 'realization' and not coalesce(config->'presas_extra', '[]') ? 'Blocar';
 
 -- Tablas. El grado no se valida acá (sí en las funciones) para poder importar vías
 -- viejas con grados que ya no están en la escala, como 5b.

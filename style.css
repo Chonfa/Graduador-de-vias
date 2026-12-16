@@ -406,6 +406,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .flotante:active { transform: scale(.96); }
 body[data-ruta=lista] .flotante { display: flex; }
 body[data-ruta=lista] .boton-sugerencias { display: none; }
+body[data-ruta=nueva] .boton-cargar { display: none; }
 @media (prefers-color-scheme: dark) { .flotante { background: #f4f1ec; color: #1d1b18; } }
 .bajada { color: var(--muted); margin: 4px 0 0; }
 

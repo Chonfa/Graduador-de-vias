@@ -27,6 +27,9 @@ const COLORES = [
 const COLORES_EXTRA = [
   ['Marmolado', 'marmol', '#9ea3a9',
     'radial-gradient(circle at 70% 30%, #e3e5e8 0 14%, transparent 15%), linear-gradient(135deg, #6b7076 0 30%, #c8ccd0 30% 48%, #80858b 48% 68%, #d4d7da 68%)'],
+  // Blocar: casco negro arriba y madera laminada (vetas) abajo.
+  ['Blocar', 'blocar', '#2b2b2b',
+    'linear-gradient(160deg, #1f1f1f 0 46%, transparent 46%), repeating-linear-gradient(160deg, #d9b98a 0 3px, #b98d5a 3px 4px, #e6cca3 4px 7px)'],
 ];
 const TODOS_LOS_COLORES = [...COLORES, ...COLORES_EXTRA];
 // Textos que cambian según el gimnasio: en boulder se habla de «bloques» (masculino) en vez de «vías».
