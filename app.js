@@ -35,7 +35,7 @@ const TODOS_LOS_COLORES = [...COLORES, ...COLORES_EXTRA];
 const TEXTOS = {
   cargar: ['Cargar vía', 'Cargar bloque'],
   actuales: ['Vías actuales', 'Bloques actuales'],
-  masEncadenadas: ['Más encadenadas', 'Más encadenados'],
+  masEncadenadas: ['Más encadenadas', 'Con más tops'],
   masNuevas: ['Más nuevas', 'Más nuevos'],
   masViejas: ['Más viejas', 'Más viejos'],
   mejorPuntuadas: ['Mejor puntuadas', 'Mejor puntuados'],
@@ -56,19 +56,30 @@ const TEXTOS = {
   sinNombre: ['Vía sin nombre', 'Bloque sin nombre'],
   noHay: ['Todavía no hay vías cargadas.', 'Todavía no hay bloques cargados.'],
   cargarPrimera: ['Cargar la primera', 'Cargar el primero'],
-  todas: ['¡Las encadenaste todas', '¡Los encadenaste todos'],
+  todas: ['¡Las encadenaste todas', '¡Ya los hiciste todos'],
   noCoinciden: ['No hay vías que coincidan.', 'No hay bloques que coincidan.'],
-  encadenada: ['✔ Encadenada', '✔ Encadenado'],
+  encadenada: ['✔ Encadenada', '✔ Hecho'],
+  sinEncadenar: ['Sin encadenar', 'Sin hacer'],
   nueva: ['Nueva', 'Nuevo'],
-  unaEncadenada: ['vía encadenada', 'bloque encadenado'],
-  variasEncadenadas: ['vías encadenadas', 'bloques encadenados'],
-  graficoGrados: ['Vías encadenadas por grado', 'Bloques encadenados por grado'],
+  unaEncadenada: ['vía encadenada', 'bloque hecho'],
+  variasEncadenadas: ['vías encadenadas', 'bloques hechos'],
+  graficoGrados: ['Vías encadenadas por grado', 'Bloques hechos por grado'],
   cargada: ['Vía cargada', 'Bloque cargado'],
   noEncontrada: ['Vía no encontrada', 'Bloque no encontrado'],
   marcarDesmontada: ['Marcar como desmontada', 'Marcar como desmontado'],
   marcadaDesmontada: ['Vía marcada como desmontada', 'Bloque marcado como desmontado'],
   activadaDeNuevo: ['Vía activada de nuevo', 'Bloque activado de nuevo'],
-  ENCADENADA: ['ENCADENADA', 'ENCADENADO'],
+  ENCADENADA: ['ENCADENADA', 'HICE TOP'],
+  encadenes: ['Encadenes', 'Tops'],
+  tusEncadenes: ['Tus encadenes', 'Tus tops'],
+  sinEncadenes: ['Sin encadenes todavía.', 'Nadie hizo top todavía.'],
+  compartirEncadene: ['Compartir encadene', 'Compartir top'],
+  compartiTuEncadene: ['Compartí tu encadene', 'Compartí tu top'],
+  bajadaCuenta: ['Entrá con tu cuenta para llevar registro de tus encadenes y ver algunas estadísticas.',
+    'Entrá con tu cuenta para llevar registro de tus tops y ver algunas estadísticas.'],
+  // Texto al compartir: [el primero del grado, cualquier otro]. {via}, {grado}, {estilo}, {lugar}.
+  textoCompartir: [['¡Mi primer {grado}! Encadené {via}{estilo} en {lugar} 💪', 'Encadené {via} ({grado}){estilo} en {lugar} 💪'],
+    ['¡Mi primer {grado}! Le hice top a {via} en {lugar} 💪', 'Le hice top a {via} ({grado}) en {lugar} 💪']],
 };
 
 // Texto para el gimnasio de la vía v (o el elegido, sin v).
@@ -249,6 +260,7 @@ function pintarMarca() {
   // Lo que está fuera de las pantallas (botón de cargar, visor de fotos).
   traducir(document.querySelector('.barra-top'));
   traducir(document.getElementById('visor'));
+  traducir(document.getElementById('compartir'));
 }
 
 async function vistaGimnasios() {
@@ -540,7 +552,7 @@ async function vistaLista() {
     const boton = (valor, texto) =>
       `<button type="button" class="filtro" data-sector="${esc(valor)}" aria-pressed="${filtro.sector === valor}">${esc(texto)}</button>`;
     filtros.innerHTML = (conocido()
-      ? `<button type="button" class="filtro filtro-pendientes" data-sin-encadenar aria-pressed="${filtro.sinEncadenar}">Sin encadenar</button>`
+      ? `<button type="button" class="filtro filtro-pendientes" data-sin-encadenar aria-pressed="${filtro.sinEncadenar}">${t('sinEncadenar')}</button>`
       : '') +
       sectores.map((s) => boton(s, s)).join('') +
       `<button type="button" class="filtro secundario" data-desmontadas aria-pressed="${filtro.desmontadas}">${t('desmontadas')}</button>`;
@@ -1085,7 +1097,7 @@ function dibujarVia(id) {
     </div>` : `
     <div class="resumen sin-opiniones">
       <b>Todavía nadie opinó</b>
-      <p>${v.sensacion ? 'Si lo encadenaste, contá si te pareció suave, normal o duro para su color.' : 'Si la encadenaste, contá qué grado te pareció.'}</p>
+      <p>${v.sensacion ? 'Si hiciste top, contá si te pareció suave, normal o duro para su color.' : 'Si la encadenaste, contá qué grado te pareció.'}</p>
     </div>`;
 
   $('.cuenta').textContent = v.encadenes.length ? `(${v.encadenes.length})` : '';
@@ -1099,7 +1111,7 @@ function dibujarVia(id) {
       </div>
       <span class="grado">${esc(textoOpinion(v, e.grado_sugerido))}</span>
       ${esMio(e) ? `<button type="button" class="boton-compartir" data-id="${esc(e.id)}" aria-label="Compartir">${ICONO_COMPARTIR}</button>` : ''}
-    </li>`).join('') || '<li class="vacio">Sin encadenes todavía.</li>';
+    </li>`).join('') || `<li class="vacio">${t('sinEncadenes', v)}</li>`;
   app.querySelectorAll('.encadenes .boton-compartir').forEach((b) => b.addEventListener('click', () =>
     abrirCompartir(v, v.encadenes.find((x) => x.id === b.dataset.id))));
 
@@ -1650,7 +1662,7 @@ let paraCompartir = null; // { archivo, texto, url }
 let compartiendo = null; // { v, e } del encadene que está abierto
 let formatoHistoria = FORMATOS_HISTORIA.includes(localStorage.getItem('formato-historia')) ? localStorage.getItem('formato-historia') : 'oscura';
 
-async function abrirCompartir(v, e, titulo = 'Compartí tu encadene') {
+async function abrirCompartir(v, e, titulo = t('compartiTuEncadene', v)) {
   compartir.querySelector('h2').textContent = titulo;
   compartiendo = { v, e };
   compartir.showModal();
@@ -1678,9 +1690,9 @@ async function armarHistoria() {
     const lugar = gimnasio(v.gimnasio_id)?.nombre || '';
     paraCompartir = {
       archivo: new File([blob], `encadene-${v.id}.png`, { type: 'image/png' }),
-      texto: esPrimeroDelGrado(v, e)
-        ? `¡Mi primer ${nombreGrado(v)}! Encadené ${nombreCitado(v)}${estilo} en ${lugar} 💪`
-        : `Encadené ${nombreCitado(v)} (${nombreGrado(v)})${estilo} en ${lugar} 💪`,
+      texto: t('textoCompartir', v)[esPrimeroDelGrado(v, e) ? 0 : 1]
+        .replace('{via}', nombreCitado(v)).replace('{grado}', nombreGrado(v))
+        .replace('{estilo}', estilo).replace('{lugar}', lugar),
       url,
     };
     URL.revokeObjectURL(img.src);
