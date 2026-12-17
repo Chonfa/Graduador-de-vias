@@ -42,7 +42,8 @@ body {
 h1, h2 { font-family: var(--display); line-height: 1.05; letter-spacing: .01em; }
 h1 { font-size: 2.1rem; font-weight: 800; margin: 0; text-transform: uppercase; }
 h2 { font-size: 1.4rem; font-weight: 700; margin: 0 0 12px; }
-main { max-width: 860px; margin: 0 auto; padding: 20px 16px 96px; }
+main { max-width: 860px; margin: 0 auto; padding: 20px 16px calc(var(--alto-nav) + 32px + env(safe-area-inset-bottom)); }
+:root { --alto-nav: 64px; }
 svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Barra superior */
@@ -295,7 +296,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .leyenda span::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
 .leyenda .l-marcado::before { background: var(--text); }
 
-.cta { position: sticky; bottom: 12px; z-index: 5; margin: 8px 0 20px; }
+.cta { position: sticky; bottom: calc(var(--alto-nav) + 12px + env(safe-area-inset-bottom)); z-index: 5; margin: 8px 0 20px; }
 .cta .boton { box-shadow: 0 6px 20px color-mix(in srgb, var(--accent) 40%, transparent); }
 .tarjeta-form { background: var(--card); border-radius: var(--radio); box-shadow: var(--sombra); padding: 18px; margin: 0 0 24px; animation: aparecer .2s ease-out; }
 .acciones { display: grid; grid-template-columns: auto 1fr; gap: 10px; }
@@ -315,7 +316,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 
 /* Aviso flotante */
 .toast {
-  position: fixed; left: 16px; right: 16px; bottom: 24px; z-index: 20; margin: 0 auto;
+  position: fixed; left: 16px; right: 16px; bottom: calc(var(--alto-nav) + 16px + env(safe-area-inset-bottom)); z-index: 30; margin: 0 auto;
   padding: 12px 20px; border-radius: 12px;
   background: #1d1b18; color: #fff; font-weight: 600;
   display: flex; align-items: center; gap: 14px; width: fit-content; max-width: 480px;
@@ -400,38 +401,17 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
   background: rgb(255 255 255 / .1); color: #f4f1ec;
 }
 .barra-top { gap: 8px; }
-.logo, .barra-acciones .boton { white-space: nowrap; }
+.logo { white-space: nowrap; }
 /* En celulares angostos el logo queda en "Graduador" para que entre todo en una línea. */
 @media (max-width: 340px) { .logo em { display: none; } }
 .boton-icono:hover { background: rgb(255 255 255 / .18); }
 .boton-icono svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-/* Botón flotante: solo en la lista, que es donde entra todo el mundo. En el detalle de una vía
-   chocaría con "La encadené", así que ahí queda el ícono de la barra de arriba. */
-.flotante {
-  position: fixed; z-index: 15;
-  right: max(16px, env(safe-area-inset-right)); bottom: calc(18px + env(safe-area-inset-bottom));
-  display: none; align-items: center; gap: 8px;
-  padding: 12px 18px 12px 14px; border-radius: 99px;
-  background: #1d1b18; color: #fff; text-decoration: none; font-weight: 700;
-  box-shadow: 0 8px 24px rgb(0 0 0 / .28); animation: aparecer .25s ease-out;
-}
-.flotante svg { width: 22px; height: 22px; fill: none; stroke: var(--accent); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.flotante:active { transform: scale(.96); }
-body[data-ruta=lista] .flotante { display: flex; }
-body[data-ruta=lista] .boton-sugerencias { display: none; }
-body[data-ruta=nueva] .boton-cargar { display: none; }
-@media (prefers-color-scheme: dark) { .flotante { background: #f4f1ec; color: #1d1b18; } }
 .bajada { color: var(--muted); margin: 4px 0 0; }
 
 /* Cuentas */
 .boton-cuenta { overflow: hidden; text-decoration: none; }
 .boton-cuenta svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .avatar-chico { width: 32px; height: 32px; font-size: .85rem; }
-/* Con el botón de cuenta, en celulares angostos "Cargar vía" queda solo con el "+". */
-@media (max-width: 400px) {
-  .con-cuentas .texto-cargar { display: none; }
-  .con-cuentas .boton-cargar { width: 40px; height: 40px; padding: 0; display: grid; place-items: center; font-size: 1.3rem; }
-}
 .ayuda-cuenta, .opinas-como { margin: -6px 0 0; color: var(--muted); font-size: .9rem; }
 .opinas-como { margin: 0; color: var(--text); }
 .ayuda-cuenta a, .opinas-como a { color: var(--accent); font-weight: 700; }
@@ -531,3 +511,45 @@ body[data-ruta=nueva] .boton-cargar { display: none; }
    que se vea sobre el fondo oscuro aunque sea negro. */
 .grado-hero { flex: none; }
 .grado-hero.grado-color { box-shadow: 0 0 0 3px rgb(255 255 255 / .9); }
+
+/* Barra de abajo: las tres secciones al alcance del pulgar. */
+.nav-abajo {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+  display: grid; grid-template-columns: repeat(3, 1fr); justify-content: center;
+  min-height: var(--alto-nav); padding: 6px max(8px, calc((100% - 560px) / 2)) calc(6px + env(safe-area-inset-bottom));
+  background: #1d1b18; box-shadow: 0 -4px 20px rgb(0 0 0 / .18);
+}
+.nav-abajo a { display: grid; justify-items: center; align-content: center; gap: 3px; color: #a39d94; text-decoration: none; font-size: .78rem; font-weight: 600; }
+.nav-abajo svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.nav-abajo a[aria-current=page] { color: #fff; }
+.nav-abajo a[aria-current=page] > svg { stroke: var(--accent); }
+.nav-circulo {
+  display: grid; place-items: center; width: 50px; height: 50px; margin-top: -26px;
+  border-radius: 50%; border: 4px solid #1d1b18; background: var(--accent);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.nav-circulo svg { stroke: #fff; stroke-width: 2.6; }
+.nav-cargar:active .nav-circulo { transform: scale(.94); }
+
+/* Mi escalada */
+.bajada-mi { margin: 2px 0 14px; }
+.tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 16px; }
+.tile { display: grid; gap: 6px; align-content: start; padding: 14px; border-radius: 14px; background: var(--card); box-shadow: var(--sombra); }
+.tile b { font-family: var(--display); font-size: 2.2rem; font-weight: 800; line-height: 1; }
+.tile > span:last-child { font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.tile.principal { background: var(--accent); color: var(--accent-text); }
+.tile.principal > span:last-child { color: inherit; opacity: .85; }
+.tile .grado { justify-self: start; min-width: 0; font-size: 1.7rem; padding: 2px 12px; box-shadow: none; }
+.stats-cabeza h2 { margin: 0; font-size: 1.25rem; }
+.caja-perfil { margin-top: 24px; padding: 16px; border-radius: var(--radio); background: var(--card); box-shadow: var(--sombra); }
+.caja-perfil .perfil-actual { margin: 0; padding: 0; border: 0; }
+.caja-perfil .form { margin-top: 4px; }
+.cuenta-mail { margin: 12px 0 0; color: var(--muted); font-size: .85rem; }
+.links-perfil { display: grid; margin-top: 12px; border-top: 1px solid var(--border); }
+.links-perfil a, .links-perfil .salir {
+  display: flex; justify-content: space-between; align-items: center; padding: 13px 2px;
+  border: 0; border-bottom: 1px solid var(--border); background: none;
+  color: inherit; font: inherit; font-weight: 600; text-decoration: none; text-align: left; cursor: pointer;
+}
+.links-perfil .salir { color: #c92a2a; border-bottom: 0; }
+.cuenta-afuera .links-perfil { margin-top: 24px; }

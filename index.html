@@ -27,13 +27,6 @@
     <a href="#/gimnasios" class="cambiar-gimnasio" id="btn-gimnasios" aria-label="Cambiar de gimnasio" title="Cambiar de gimnasio" hidden>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>
     </a>
-    <div class="barra-acciones">
-      <a href="#/sugerencias" class="boton-icono boton-sugerencias" aria-label="Mandar una sugerencia" title="Sugerencias">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg>
-      </a>
-      <a href="#/cuenta" class="boton-icono boton-cuenta" id="btn-cuenta" aria-label="Tu perfil" title="Tu perfil" hidden></a>
-      <a href="#/nueva" class="boton boton-chico boton-cargar" aria-label="Cargar vía" data-t-aria-label="cargar"><span aria-hidden="true">＋</span><span class="texto-cargar"> <span data-t="cargar">Cargar vía</span></span></a>
-    </div>
   </header>
   <div id="instalar" class="instalar" hidden>
     <img src="icons/icon-192.png" alt="" width="40" height="40">
@@ -42,10 +35,11 @@
     <button type="button" class="instalar-cerrar" id="btn-cerrar-instalar" aria-label="Cerrar">×</button>
   </div>
   <main id="app"></main>
-  <a href="#/sugerencias" class="flotante">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg>
-    Sugerencias
-  </a>
+  <nav class="nav-abajo" aria-label="Secciones">
+    <a href="#/" data-seccion="lista"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20 9.5 8l4 7 2.5-4 5 9z"/></svg><span data-t="navVias">Vías</span></a>
+    <a href="#/nueva" data-seccion="nueva" class="nav-cargar" aria-label="Cargar vía" data-t-aria-label="cargar"><span class="nav-circulo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span>Cargar</span></a>
+    <a href="#/cuenta" data-seccion="cuenta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Mi escalada</span></a>
+  </nav>
   <dialog id="visor" class="visor" aria-label="Foto de la vía" data-t-aria-label="foto">
     <img alt="Inicio de la vía" data-t-alt="inicio">
     <button type="button" class="visor-cerrar" aria-label="Cerrar">×</button>
@@ -185,8 +179,8 @@
   </template>
 
   <template id="t-cuenta">
-    <a href="#/" class="volver">← Volver</a>
-    <h1>Tu perfil</h1>
+    <h1>Mi escalada</h1>
+    <p class="bajada bajada-mi"></p>
     <section class="cuenta-afuera" hidden>
       <p class="bajada" data-t="bajadaCuenta">Entrá con tu cuenta para llevar registro de tus encadenes y ver algunas estadísticas.</p>
       <button type="button" class="boton boton-grande boton-google" id="btn-entrar">
@@ -196,26 +190,16 @@
       <div id="google-boton" class="google-boton" hidden></div>
       <p class="error" id="error-entrar"></p>
       <p class="legales">Al entrar aceptás los <a href="terminos.html">términos</a> y la <a href="privacidad.html">política de privacidad</a>.</p>
+      <div class="links-perfil"><a href="#/sugerencias">Mandar una sugerencia <span aria-hidden="true">›</span></a></div>
     </section>
     <section class="cuenta-adentro" hidden>
-      <p class="bajada cuenta-mail"></p>
-      <p class="aviso-perfil" hidden>Elegí cómo te van a ver los demás. Ese nombre queda reservado para vos.</p>
-      <div class="perfil-actual" hidden>
-        <span class="avatar"></span>
-        <div><strong class="perfil-nombre"></strong><span>Usuario</span></div>
-        <button type="button" class="boton-icono boton-lapiz" id="btn-cambiar-nombre" aria-label="Cambiar usuario" title="Cambiar usuario"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg></button>
+      <div class="tiles">
+        <div class="tile principal"><b class="n-total"></b><span class="l-total"></span></div>
+        <div class="tile"><span class="max-grado"></span><span class="l-max"></span></div>
       </div>
-      <form id="form-perfil" class="form">
-        <label>Usuario<input name="nombre" required maxlength="60" autocomplete="nickname"></label>
-        <p class="error" id="error"></p>
-        <div class="form-botones">
-          <button type="submit" class="boton">Guardar nombre</button>
-          <button type="button" class="link" id="btn-cancelar-nombre" hidden>Cancelar</button>
-        </div>
-      </form>
       <section class="estadisticas" hidden>
         <div class="stats-cabeza">
-          <div><b class="n-total"></b><span class="l-total"></span></div>
+          <h2>Tu progreso</h2>
           <div class="series" role="group" aria-label="Qué mostrar en el gráfico">
             <button type="button" class="serie serie-primero" data-serie="primero" aria-pressed="true"><i></i>De primero <b class="n-primero"></b></button>
             <button type="button" class="serie serie-top" data-serie="top" aria-pressed="true"><i></i>De top <b class="n-top"></b></button>
@@ -225,12 +209,32 @@
       </section>
       <h2 class="titulo-seccion"><span data-t="tusEncadenes">Tus encadenes</span> <span class="cuenta"></span></h2>
       <ul class="mis-encadenes"></ul>
-      <button type="button" class="link" id="btn-salir">Salir de la cuenta</button>
+      <section class="caja-perfil">
+        <p class="aviso-perfil" hidden>Elegí cómo te van a ver los demás. Ese nombre queda reservado para vos.</p>
+        <div class="perfil-actual" hidden>
+          <span class="avatar"></span>
+          <div><strong class="perfil-nombre"></strong><span>Usuario</span></div>
+          <button type="button" class="boton-icono boton-lapiz" id="btn-cambiar-nombre" aria-label="Cambiar usuario" title="Cambiar usuario"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg></button>
+        </div>
+        <form id="form-perfil" class="form">
+          <label>Usuario<input name="nombre" required maxlength="60" autocomplete="nickname"></label>
+          <p class="error" id="error"></p>
+          <div class="form-botones">
+            <button type="submit" class="boton">Guardar nombre</button>
+            <button type="button" class="link" id="btn-cancelar-nombre" hidden>Cancelar</button>
+          </div>
+        </form>
+        <p class="cuenta-mail"></p>
+        <div class="links-perfil">
+          <a href="#/sugerencias">Mandar una sugerencia <span aria-hidden="true">›</span></a>
+          <button type="button" class="salir" id="btn-salir">Salir de la cuenta</button>
+        </div>
+      </section>
     </section>
   </template>
 
   <template id="t-sugerencias">
-    <a href="#/" class="volver">← Volver</a>
+    <a href="#/cuenta" class="volver">← Volver</a>
     <h1>Sugerencias</h1>
     <p class="bajada">¿Qué le agregarías o cambiarías a la app? ¿Algo no anda? Contanos.</p>
     <form id="form-sugerencia" class="form">

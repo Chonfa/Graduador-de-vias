@@ -74,6 +74,7 @@ const TEXTOS = {
   activadaDeNuevo: ['Vía activada de nuevo', 'Bloque activado de nuevo'],
   ENCADENADA: ['ENCADENADA', 'HICE TOP'],
   encadenes: ['Encadenes', 'Tops'],
+  navVias: ['Vías', 'Bloques'],
   tusEncadenes: ['Tus encadenes', 'Tus tops'],
   sinEncadenes: ['Sin encadenes todavía.', 'Nadie hizo top todavía.'],
   compartirEncadene: ['Compartir encadene', 'Compartir top'],
@@ -256,12 +257,11 @@ function pintarMarca() {
   const palabras = g.nombre.split(' ');
   const ultima = palabras.length > 1 ? palabras.pop() : '';
   document.querySelector('.logo span').innerHTML = esc(palabras.join(' ')) + (ultima ? ` <em>${esc(ultima)}</em>` : '');
-  // Con nombres largos queda solo la primera parte ("Realization"), para que entren los botones.
-  document.querySelector('.logo').classList.toggle('largo', g.nombre.length > 14);
   document.title = g.nombre;
   document.getElementById('btn-gimnasios').hidden = gimnasiosActivos().length < 2;
-  // Lo que está fuera de las pantallas (botón de cargar, visor de fotos).
+  // Lo que está fuera de las pantallas (barra de abajo, visor de fotos).
   traducir(document.querySelector('.barra-top'));
+  traducir(document.querySelector('.nav-abajo'));
   traducir(document.getElementById('visor'));
   traducir(document.getElementById('compartir'));
 }
@@ -719,7 +719,9 @@ async function iniciarCuentas() {
 }
 
 function pintarBotonCuenta() {
+  // El botón de cuenta ya no está arriba (ahora es «Mi escalada» en la barra de abajo).
   const boton = document.getElementById('btn-cuenta');
+  if (!boton) return;
   boton.hidden = !auth;
   boton.innerHTML = perfil
     ? `<span class="avatar avatar-chico" style="--hue:${tono(perfil.nombre)}">${esc(iniciales(perfil.nombre))}</span>`
@@ -809,6 +811,7 @@ function histogramaApilado(cuenta, visibles, todos) {
 function vistaCuenta() {
   app.replaceChildren(plantilla('t-cuenta'));
   const $ = (s) => app.querySelector(s);
+  $('.bajada-mi').textContent = `Tu actividad en ${gimnasio()?.nombre || 'el gimnasio'}`;
   if (!auth) {
     $('.cuenta-afuera').hidden = false;
     $('#btn-entrar').hidden = true;
@@ -830,6 +833,8 @@ function vistaCuenta() {
   $('.cuenta-adentro').hidden = false;
   $('.cuenta-mail').textContent = `Entraste como ${sesion.user.email}.`;
   $('.aviso-perfil').hidden = !!perfil;
+  // Sin nombre elegido todavía no puede opinar: solo se muestra el formulario para elegirlo.
+  if (!perfil) app.querySelectorAll('.tiles, .estadisticas, .titulo-seccion, .mis-encadenes').forEach((el) => el.remove());
   const form = $('#form-perfil');
   const meta = sesion.user.user_metadata || {};
   form.nombre.value = perfil?.nombre || meta.given_name || (meta.full_name || meta.name || '').split(' ')[0] || '';
@@ -871,6 +876,9 @@ function vistaCuenta() {
 
   // Solo lo del gimnasio elegido: cada uno tiene su escala.
   const pintarMios = ({ vias: todas, encadenes }) => {
+    // Al entrar directo a esta pantalla los gimnasios recién se conocen ahora.
+    $('.bajada-mi').textContent = `Tu actividad en ${gimnasio()?.nombre || 'el gimnasio'}`;
+    if (!perfil) return;
     const vias = todas.filter((v) => v.gimnasio_id === gimnasioId);
     const mios = encadenes
       .filter((e) => e.usuario_id === sesion.user.id && vias.some((v) => v.id === e.via_id))
@@ -897,18 +905,27 @@ function vistaCuenta() {
   let ultimos = null;
   const pintarEstadisticas = (mios, vias) => {
     ultimos = [mios, vias];
-    $('.estadisticas').hidden = !mios.length;
-    if (!mios.length) return;
     // Si el gimnasio no pregunta el estilo, todo va en una sola serie y no se muestran los botones.
     const conEstilos = (gimnasio()?.estilos || []).length > 0;
-    $('.series').hidden = !conEstilos;
     const estilo = (e) => (e.estilo === 'top' ? 'top' : 'primero');
     $('.n-total').textContent = mios.length;
-    $('.l-total').textContent = mios.length === 1 ? t('unaEncadenada') : t('variasEncadenadas');
+    $('.l-total').textContent = t('encadenes');
+    // El grado más alto encadenado; en vías cuenta solo de primero, si hay alguno.
+    const grados = escala();
+    const deMios = (lista) => lista.map((e) => vias.find((x) => x.id === e.via_id)).filter((v) => v && grados.includes(v.grado));
+    const dePrimero = conEstilos ? deMios(mios.filter((e) => estilo(e) === 'primero')) : [];
+    const candidatas = dePrimero.length ? dePrimero : deMios(mios);
+    const max = candidatas.sort((a, b) => grados.indexOf(b.grado) - grados.indexOf(a.grado))[0];
+    $('.max-grado').outerHTML = max
+      ? `<span class="max-grado grado"${estiloGrado(max)}>${esc(max.grado)}</span>`
+      : '<b class="max-grado">–</b>';
+    $('.l-max').textContent = dePrimero.length ? 'Máximo de primero' : 'Máximo';
+    $('.estadisticas').hidden = !mios.length;
+    if (!mios.length) return;
+    $('.series').hidden = !conEstilos;
     $('.n-primero').textContent = mios.filter((e) => estilo(e) === 'primero').length;
     $('.n-top').textContent = mios.filter((e) => estilo(e) === 'top').length;
     const cuenta = {};
-    const grados = escala();
     for (const e of mios) {
       const g = vias.find((x) => x.id === e.via_id)?.grado;
       if (!grados.includes(g)) continue;
@@ -1783,8 +1800,13 @@ async function router() {
     location.replace('#/');
     return;
   }
-  // El CSS lo usa para mostrar el botón flotante de sugerencias solo en la lista.
   document.body.dataset.ruta = ['nueva', 'sugerencias', 'via', 'cuenta', 'gimnasios'].includes(ruta) ? ruta : 'lista';
+  // En la barra de abajo se marca la sección: una vía es parte de la lista y sugerencias, de «Mi escalada».
+  const seccion = { via: 'lista', sugerencias: 'cuenta' }[document.body.dataset.ruta] || document.body.dataset.ruta;
+  document.querySelectorAll('.nav-abajo a').forEach((a) => {
+    if (a.dataset.seccion === seccion) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  });
   try {
     if (ruta === 'nueva') await vistaNueva();
     else if (ruta === 'gimnasios') await vistaGimnasios();
