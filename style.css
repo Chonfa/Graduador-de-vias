@@ -43,7 +43,7 @@ h1, h2 { font-family: var(--display); line-height: 1.05; letter-spacing: .01em; 
 h1 { font-size: 2.1rem; font-weight: 800; margin: 0; text-transform: uppercase; }
 h2 { font-size: 1.4rem; font-weight: 700; margin: 0 0 12px; }
 main { max-width: 860px; margin: 0 auto; padding: 20px 16px calc(var(--alto-nav) + 32px + env(safe-area-inset-bottom)); }
-:root { --alto-nav: 64px; --foto-lista: clamp(112px, 34vw, 150px); }
+:root { --alto-nav: 64px; --foto-lista: 115px; }
 svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Barra superior */

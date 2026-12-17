@@ -584,7 +584,7 @@ async function vistaLista() {
     ul.innerHTML = filtradas.map((v) => `
       <li><a href="#/via/${esc(v.id)}" class="tarjeta">
         <div class="tarjeta-foto"${estiloPresa(v.color)}>
-          ${v.foto ? `<img src="${urlFoto(v.foto, 320)}" alt="" loading="lazy">` : `<div class="placeholder">${ICONO_PRESA}</div>`}
+          ${v.foto ? `<img src="${esc(urlFoto(v.foto, 320))}" alt="" loading="lazy">` : `<div class="placeholder">${ICONO_PRESA}</div>`}
           <span class="grado"${estiloGrado(v)}>${esc(v.grado)}</span>
           ${conocido() && mias.has(v.id)
             ? `<span class="marca-via marca-hecha">${t('encadenada')}</span>`
