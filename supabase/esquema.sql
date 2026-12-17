@@ -12,6 +12,8 @@
 --   * Varios gimnasios: cada vía es de un gimnasio, y cada gimnasio tiene su escala de grados,
 --     sus sectores y sus estilos (top / primero; en boulder puede no haber ninguno).
 --     La cuenta y el nombre de cada persona sirven en todos los gimnasios.
+--   * Proyectos (con cuenta): las vías que alguien está probando. Son privados: cada uno ve solo
+--     los suyos. Al encadenar la vía, sale sola de sus proyectos.
 
 create or replace function nuevo_id() returns text language sql volatile as $$
   select substr(replace(gen_random_uuid()::text, '-', ''), 1, 8)
@@ -114,6 +116,13 @@ create table if not exists perfiles (
 );
 create unique index if not exists perfiles_nombre on perfiles (lower(nombre));
 
+create table if not exists proyectos (
+  usuario_id uuid not null references auth.users (id) on delete cascade,
+  via_id     text not null references vias (id) on delete cascade,
+  creado     timestamptz not null default now(),
+  primary key (usuario_id, via_id)
+);
+
 -- Varios gimnasios. Lo que no dice de qué gimnasio es, es de V11 (así la versión anterior
 -- de la página sigue andando mientras se actualiza).
 alter table vias add column if not exists gimnasio_id text not null default 'v11' references gimnasios (id);
@@ -135,6 +144,7 @@ alter table vias enable row level security;
 alter table encadenes enable row level security;
 alter table sugerencias enable row level security;
 alter table perfiles enable row level security;
+alter table proyectos enable row level security;
 
 drop policy if exists "leer gimnasios" on gimnasios;
 create policy "leer gimnasios" on gimnasios for select to anon, authenticated using (true);
@@ -146,10 +156,12 @@ create policy "leer encadenes" on encadenes for select to anon, authenticated us
 -- Cada uno ve solo su propio perfil (los nombres ya se ven en los encadenes).
 drop policy if exists "ver mi perfil" on perfiles;
 create policy "ver mi perfil" on perfiles for select to authenticated using (id = auth.uid());
+drop policy if exists "ver mis proyectos" on proyectos;
+create policy "ver mis proyectos" on proyectos for select to authenticated using (usuario_id = auth.uid());
 
-revoke all on gimnasios, vias, encadenes, sugerencias, perfiles from anon, authenticated;
+revoke all on gimnasios, vias, encadenes, sugerencias, perfiles, proyectos from anon, authenticated;
 grant select on gimnasios, vias, encadenes to anon, authenticated;
-grant select on perfiles to authenticated;
+grant select on perfiles, proyectos to authenticated;
 
 -- Escrituras. "security definer" hace que corran con permisos del dueño de la base,
 -- así pueden escribir aunque la página no pueda. Por eso validan todo lo que reciben.
@@ -258,6 +270,10 @@ begin
     fecha          = now()
   -- Una opinión hecha con cuenta solo la puede cambiar esa misma cuenta.
   where encadenes.usuario_id is null or encadenes.usuario_id = excluded.usuario_id;
+  -- Encadenada: deja de ser proyecto.
+  if v_usuario is not null then
+    delete from proyectos p where p.usuario_id = v_usuario and p.via_id = encadenar.via_id;
+  end if;
 end $$;
 
 -- Crea o cambia el nombre de la cuenta, y lo actualiza en todas sus opiniones.
@@ -305,8 +321,32 @@ begin
   values (limpiar(sugerir.nombre, 60), limpiar(sugerir.texto, 2000), auth.uid(), sugerir.gimnasio);
 end $$;
 
-revoke execute on function crear_via, encadenar, cambiar_activa, sugerir, guardar_perfil from public;
-grant execute on function crear_via, encadenar, cambiar_activa, sugerir, guardar_perfil to anon, authenticated;
+-- Marca o desmarca una vía como proyecto de la cuenta que llama.
+create or replace function proyectar(via_id text, si boolean) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  v_usuario uuid := auth.uid();
+begin
+  if v_usuario is null then
+    raise exception 'Entrá con tu cuenta para guardar proyectos';
+  end if;
+  if not exists (select 1 from vias v where v.id = proyectar.via_id) then
+    raise exception 'Vía no encontrada';
+  end if;
+  if proyectar.si then
+    -- Un tope generoso para que nadie llene la tabla con un script.
+    if (select count(*) from proyectos p where p.usuario_id = v_usuario) >= 300 then
+      raise exception 'Llegaste al máximo de proyectos';
+    end if;
+    insert into proyectos (usuario_id, via_id) values (v_usuario, proyectar.via_id)
+    on conflict do nothing;
+  else
+    delete from proyectos p where p.usuario_id = v_usuario and p.via_id = proyectar.via_id;
+  end if;
+end $$;
+
+revoke execute on function crear_via, encadenar, cambiar_activa, sugerir, guardar_perfil, proyectar from public;
+grant execute on function crear_via, encadenar, cambiar_activa, sugerir, guardar_perfil, proyectar to anon, authenticated;
 
 -- Fotos: bucket público de solo JPEG de hasta 2 MB (la página ya las achica antes de subirlas).
 -- Se puede subir pero no reemplazar ni borrar desde la página.

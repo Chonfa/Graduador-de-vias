@@ -75,6 +75,7 @@ const TEXTOS = {
   ENCADENADA: ['ENCADENADA', 'HICE TOP'],
   encadenes: ['Encadenes', 'Tops'],
   navVias: ['Vías', 'Bloques'],
+  sinProyectos: ['Todavía no marcaste ninguna vía como proyecto. Hacelo desde la vía que estés probando.', 'Todavía no marcaste ningún bloque como proyecto. Hacelo desde el bloque que estés probando.'],
   tusEncadenes: ['Tus encadenes', 'Tus tops'],
   sinEncadenes: ['Sin encadenes todavía.', 'Nadie hizo top todavía.'],
   compartirEncadene: ['Compartir encadene', 'Compartir top'],
@@ -106,7 +107,7 @@ const textoEstilo = (estilo) => ESTILOS[estilo] || estilo || '';
 const ICONO_PRESA ='<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 22c-2-6 2-14 9-15 6-1 12 3 11 9-1 5-5 6-8 9-3 3-10 3-12-3z"/></svg>';
 
 // Filtros de la lista: se mantienen al ir y volver de una vía.
-const filtro = { texto: '', sector: '', desmontadas: false, sinEncadenar: false, orden: leerOrden() };
+const filtro = { texto: '', sector: '', desmontadas: false, sinEncadenar: false, proyectos: false, orden: leerOrden() };
 const DIAS_NUEVA = 7; // una vía se marca como «Nueva» durante su primera semana
 
 // Cómo ordenar la lista. Los empates se desempatan por las más nuevas primero.
@@ -557,7 +558,13 @@ async function vistaLista() {
     if (filtro.sector && !sectores.includes(filtro.sector)) filtro.sector = '';
     const boton = (valor, texto) =>
       `<button type="button" class="filtro" data-sector="${esc(valor)}" aria-pressed="${filtro.sector === valor}">${esc(texto)}</button>`;
-    filtros.innerHTML = (conocido()
+    // «Mis proyectos» aparece solo si hay alguno en este gimnasio.
+    const conProyectos = vias.some((v) => proyectos.has(v.id));
+    if (!conProyectos) filtro.proyectos = false;
+    filtros.innerHTML = (conProyectos
+      ? `<button type="button" class="filtro filtro-proyectos" data-proyectos aria-pressed="${filtro.proyectos}">★ Mis proyectos</button>`
+      : '') +
+      (conocido()
       ? `<button type="button" class="filtro filtro-pendientes" data-sin-encadenar aria-pressed="${filtro.sinEncadenar}">${t('sinEncadenar')}</button>`
       : '') +
       sectores.map((s) => boton(s, s)).join('') +
@@ -570,6 +577,7 @@ async function vistaLista() {
     const filtradas = vias.filter((v) => v.activa === activa &&
       (!filtro.sector || v.sector === filtro.sector) &&
       (!filtro.sinEncadenar || !conocido() || !mias.has(v.id)) &&
+      (!filtro.proyectos || proyectos.has(v.id)) &&
       normalizar([tituloVia(v), v.sector, v.color, v.grado, v.armador].join(' ')).includes(q))
       .sort(ORDENES[filtro.orden]);
 
@@ -588,6 +596,7 @@ async function vistaLista() {
           <span class="grado"${estiloGrado(v)}>${esc(v.grado)}</span>
           ${conocido() && mias.has(v.id)
             ? `<span class="marca-via marca-hecha">${t('encadenada')}</span>`
+            : proyectos.has(v.id) ? '<span class="marca-via marca-proyecto">★ Proyecto</span>'
             : esNueva(v) ? `<span class="marca-via marca-nueva">${t('nueva')}</span>` : ''}
         </div>
         <div class="tarjeta-info">
@@ -645,6 +654,7 @@ async function vistaLista() {
     if (!b) return;
     if (b.hasAttribute('data-desmontadas')) filtro.desmontadas = !filtro.desmontadas;
     else if (b.hasAttribute('data-sin-encadenar')) filtro.sinEncadenar = !filtro.sinEncadenar;
+    else if (b.hasAttribute('data-proyectos')) filtro.proyectos = !filtro.proyectos;
     // Tocar el sector elegido lo desmarca y vuelven a verse todas.
     else filtro.sector = filtro.sector === b.dataset.sector ? '' : b.dataset.sector;
     pintarFiltros();
@@ -670,6 +680,8 @@ function subtitulo(v) {
 let auth = null; // cliente de Supabase Auth
 let sesion = null; // sesión actual, o null si no entró
 let perfil = null; // { nombre } elegido en la app, o null si todavía no eligió
+// Mis proyectos (solo con cuenta): id de la vía → desde cuándo. Son privados, no van en la caché.
+let proyectos = new Map();
 
 async function tokenSesion() {
   if (!auth) return null;
@@ -679,6 +691,15 @@ async function tokenSesion() {
 
 async function cargarPerfil() {
   perfil = sesion ? (await supabase('/rest/v1/perfiles?select=nombre'))[0] || null : null;
+}
+
+async function cargarProyectos() {
+  try {
+    const filas = sesion ? await supabase('/rest/v1/proyectos?select=via_id,creado') : [];
+    proyectos = new Map(filas.map((p) => [p.via_id, p.creado]));
+  } catch {
+    proyectos = new Map(); // si falla, la app sigue andando sin proyectos
+  }
 }
 
 async function iniciarCuentas() {
@@ -697,7 +718,7 @@ async function iniciarCuentas() {
       sessionStorage.removeItem('volver-a');
       history.replaceState(null, '', location.pathname + destino);
     }
-    if (sesion) await cargarPerfil();
+    if (sesion) await Promise.all([cargarPerfil(), cargarProyectos()]);
     // Recién entrado y sin nombre elegido: a elegirlo.
     if (volviendo && sesion && !perfil) history.replaceState(null, '', location.pathname + '#/cuenta');
     auth.onAuthStateChange((evento, nueva) => {
@@ -706,7 +727,7 @@ async function iniciarCuentas() {
         return;
       }
       sesion = nueva;
-      cargarPerfil().catch(() => (perfil = null)).finally(() => {
+      Promise.all([cargarPerfil().catch(() => (perfil = null)), cargarProyectos()]).finally(() => {
         pintarBotonCuenta();
         router();
       });
@@ -834,7 +855,7 @@ function vistaCuenta() {
   $('.cuenta-mail').textContent = `Entraste como ${sesion.user.email}.`;
   $('.aviso-perfil').hidden = !!perfil;
   // Sin nombre elegido todavía no puede opinar: solo se muestra el formulario para elegirlo.
-  if (!perfil) app.querySelectorAll('.tiles, .estadisticas, .titulo-seccion, .mis-encadenes').forEach((el) => el.remove());
+  if (!perfil) app.querySelectorAll('.tiles, .estadisticas, .titulo-seccion, .mis-encadenes, .mis-proyectos').forEach((el) => el.remove());
   const form = $('#form-perfil');
   const meta = sesion.user.user_metadata || {};
   form.nombre.value = perfil?.nombre || meta.given_name || (meta.full_name || meta.name || '').split(' ')[0] || '';
@@ -883,7 +904,7 @@ function vistaCuenta() {
     const mios = encadenes
       .filter((e) => e.usuario_id === sesion.user.id && vias.some((v) => v.id === e.via_id))
       .sort((a, b) => b.fecha.localeCompare(a.fecha));
-    $('.titulo-seccion .cuenta').textContent = mios.length ? `(${mios.length})` : '';
+    $('.titulo-encadenes .cuenta').textContent = mios.length ? `(${mios.length})` : '';
     pintarEstadisticas(mios, vias);
     $('.mis-encadenes').innerHTML = mios.map((e) => {
       const v = vias.find((x) => x.id === e.via_id);
@@ -920,6 +941,17 @@ function vistaCuenta() {
       ? `<span class="max-grado grado"${estiloGrado(max)}>${esc(max.grado)}</span>`
       : '<b class="max-grado">–</b>';
     $('.l-max').textContent = dePrimero.length ? 'Máximo de primero' : 'Máximo';
+    // Proyectos de este gimnasio, del más nuevo al más viejo.
+    const misProyectos = vias.filter((v) => proyectos.has(v.id))
+      .sort((a, b) => proyectos.get(b.id).localeCompare(proyectos.get(a.id)));
+    $('.n-proyectos').textContent = misProyectos.length;
+    $('.titulo-proyectos .cuenta').textContent = misProyectos.length ? `(${misProyectos.length})` : '';
+    $('.mis-proyectos').innerHTML = misProyectos.map((v) => `<li><a href="#/via/${esc(v.id)}">
+        <span class="punto"${estiloPresa(v.color)}></span>
+        <span class="mio-titulo">${esc(tituloVia(v))}</span>
+        <span class="mio-meta">${[v.sector, `desde ${hace(proyectos.get(v.id))}`, v.activa === '1' ? '' : t('desmontada')].filter(Boolean).map(esc).join(' · ')}</span>
+        <span class="grado"${estiloGrado(v)}>${esc(v.grado)}</span>
+      </a></li>`).join('') || `<li class="vacio">${t('sinProyectos')}</li>`;
     $('.estadisticas').hidden = !mios.length;
     if (!mios.length) return;
     $('.series').hidden = !conEstilos;
@@ -948,6 +980,7 @@ function vistaCuenta() {
     await auth.signOut();
     sesion = null;
     perfil = null;
+    proyectos = new Map();
     pintarBotonCuenta();
     toast('Saliste de tu cuenta');
     location.hash = '#/';
@@ -1256,6 +1289,37 @@ function formularioEncadene(v) {
     $('.ayuda-cuenta').hidden = false;
   }
 
+  // Proyecto: se marca y desmarca al toque. Si ya la encadenó, no tiene sentido.
+  const btnProyecto = $('#btn-proyecto');
+  const yaEncadenada = cache.encadenes.some((e) => e.via_id === v.id && esMio(e));
+  btnProyecto.hidden = !auth || yaEncadenada;
+  const pintarProyecto = () => {
+    const es = proyectos.has(v.id);
+    btnProyecto.setAttribute('aria-pressed', es);
+    btnProyecto.innerHTML = `<span aria-hidden="true">${es ? '★' : '☆'}</span> Proyecto`;
+    btnProyecto.title = es ? 'Sacar de mis proyectos' : 'Marcar como proyecto';
+  };
+  pintarProyecto();
+  btnProyecto.addEventListener('click', async () => {
+    if (!sesion) {
+      toast('Entrá con tu cuenta para guardar proyectos', { texto: 'Entrar', alTocar: () => (location.hash = '#/cuenta') });
+      return;
+    }
+    const si = !proyectos.has(v.id);
+    btnProyecto.disabled = true;
+    try {
+      await rpc('proyectar', { via_id: v.id, si });
+      if (si) proyectos.set(v.id, new Date().toISOString());
+      else proyectos.delete(v.id);
+      pintarProyecto();
+      toast(si ? 'Agregado a tus proyectos' : 'Sacado de tus proyectos');
+    } catch (err) {
+      toast(err.message);
+    } finally {
+      btnProyecto.disabled = false;
+    }
+  });
+
   $('#btn-encadene').addEventListener('click', () => {
     form.hidden = false;
     cta.hidden = true;
@@ -1281,6 +1345,7 @@ function formularioEncadene(v) {
     try {
       if (!sesion) localStorage.setItem('escalador', valores.escalador.trim());
       await enviar('encadenar', { ...valores, estilo: valores.estilo || null, grado_sugerido: elegido, estrellas: estrellas || null, via_id: v.id });
+      if (sesion) proyectos.delete(v.id); // la base ya la sacó de los proyectos
       dibujarVia(v.id);
       // Recién opinó: el aviso ofrece compartirlo, sin interrumpir.
       const mia = cache.encadenes.find((x) => x.via_id === v.id && normalizar(x.escalador) === normalizar(perfil?.nombre || valores.escalador));

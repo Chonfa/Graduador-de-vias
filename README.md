@@ -8,6 +8,7 @@ App web para que la gente del gimnasio opine si las vías están bien graduadas.
 - Una opinión por persona y vía (si volvés a opinar, se actualiza).
 - Las vías se pueden marcar como desmontadas cuando se cambian.
 - Puntaje de 1 a 5 estrellas, quién la armó, y un formulario de sugerencias sobre la app.
+- Con cuenta: «Mi escalada» con estadísticas, y proyectos (vías que estás probando, privados).
 
 ## Cómo funciona
 
@@ -16,7 +17,8 @@ App web para que la gente del gimnasio opine si las vías están bien graduadas.
   con la clave *publishable* de `config.js`, que es pública a propósito.
 - **Las reglas** están en `supabase/esquema.sql`: cualquiera puede leer vías y encadenes, nadie puede
   escribir las tablas directamente y todas las escrituras pasan por funciones que validan los datos
-  (`crear_via`, `encadenar`, `cambiar_activa`, `sugerir`). Las sugerencias no se pueden leer desde la página.
+  (`crear_via`, `encadenar`, `cambiar_activa`, `sugerir`, `guardar_perfil`, `proyectar`). Las sugerencias
+  no se pueden leer desde la página, y los proyectos los ve solo su dueño.
 - **Las fotos** nuevas van al bucket `fotos` en dos tamaños (`xxx.jpg` y `xxx-chica.jpg` para la lista).
   Las de antes de la mudanza se copiaron desde Drive (`fotos/drive-<id>.jpg`, ver `supabase/fotos-drive-a-supabase.sql`).
 
