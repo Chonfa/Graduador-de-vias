@@ -69,21 +69,25 @@
   <template id="t-lista">
     <section class="intro">
       <h1 data-t="actuales">Vías actuales</h1>
-      <p class="contador"></p>
+      <span class="contador"></span>
+      <button type="button" class="herramienta" id="btn-buscar" aria-label="Buscar" aria-pressed="false" title="Buscar">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      </button>
+      <label class="herramienta orden" title="Ordenar">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg>
+        <select id="orden" aria-label="Ordenar por">
+          <option value="nuevas" data-t="masNuevas">Más nuevas</option>
+          <option value="encadenadas" data-t="masEncadenadas">Más encadenadas</option>
+          <option value="puntaje" data-t="mejorPuntuadas">Mejor puntuadas</option>
+          <option value="viejas" data-t="masViejas">Más viejas</option>
+        </select>
+      </label>
     </section>
-    <div class="buscador">
+    <div class="buscador" hidden>
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
       <input id="buscar" type="search" placeholder="Buscar por nombre, sector, color o grado" aria-label="Buscar">
     </div>
     <div class="filtros" id="filtros" role="group" aria-label="Filtrar por sector"></div>
-    <label class="orden">Ordenar por
-      <select id="orden">
-        <option value="nuevas" data-t="masNuevas">Más nuevas</option>
-        <option value="encadenadas" data-t="masEncadenadas">Más encadenadas</option>
-        <option value="puntaje" data-t="mejorPuntuadas">Mejor puntuadas</option>
-        <option value="viejas" data-t="masViejas">Más viejas</option>
-      </select>
-    </label>
     <ul id="vias" class="grilla"></ul>
   </template>
 

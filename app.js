@@ -541,7 +541,10 @@ async function vistaLista() {
     vias = todas.filter((v) => v.gimnasio_id === gimnasioId).map((v) => conConsenso(v, encadenes));
     mias = new Set(encadenes.filter(esMio).map((e) => e.via_id));
     const activas = vias.filter((v) => v.activa === '1');
-    app.querySelector('.contador').textContent = plural(activas.length, t('activa'), t('activas'));
+    // En la pastilla va solo el número; el texto completo queda para lectores de pantalla.
+    const texto = plural(activas.length, t('activa'), t('activas'));
+    app.querySelector('.contador').innerHTML = `<span aria-hidden="true">${activas.length}</span><span class="solo-lector">${esc(texto)}</span>`;
+    app.querySelector('.contador').title = texto;
     pintarFiltros();
     pintar();
   }
@@ -581,7 +584,7 @@ async function vistaLista() {
     ul.innerHTML = filtradas.map((v) => `
       <li><a href="#/via/${esc(v.id)}" class="tarjeta">
         <div class="tarjeta-foto"${estiloPresa(v.color)}>
-          ${v.foto ? `<img src="${urlFoto(v.foto, 640)}" alt="" loading="lazy">` : `<div class="placeholder">${ICONO_PRESA}</div>`}
+          ${v.foto ? `<img src="${urlFoto(v.foto, 320)}" alt="" loading="lazy">` : `<div class="placeholder">${ICONO_PRESA}</div>`}
           <span class="grado"${estiloGrado(v)}>${esc(v.grado)}</span>
           ${conocido() && mias.has(v.id)
             ? `<span class="marca-via marca-hecha">${t('encadenada')}</span>`
@@ -600,7 +603,11 @@ async function vistaLista() {
 
   const orden = document.getElementById('orden');
   orden.value = filtro.orden;
+  // El botón de ordenar se marca cuando el orden no es el de siempre (más nuevas primero).
+  const marcarOrden = () => orden.closest('.orden').classList.toggle('activa', orden.value !== 'nuevas');
+  marcarOrden();
   orden.addEventListener('change', () => {
+    marcarOrden();
     filtro.orden = orden.value;
     try {
       localStorage.setItem('orden', orden.value);
@@ -611,6 +618,27 @@ async function vistaLista() {
   buscar.addEventListener('input', () => {
     filtro.texto = buscar.value;
     pintar();
+  });
+  // El buscador queda escondido detrás de la lupa (salvo que ya haya algo buscado).
+  // Cerrarlo borra la búsqueda para que no queden vías ocultas sin que se note.
+  const btnBuscar = document.getElementById('btn-buscar');
+  const cajaBuscar = buscar.closest('.buscador');
+  const mostrarBuscador = (si) => {
+    cajaBuscar.hidden = !si;
+    btnBuscar.setAttribute('aria-pressed', si);
+  };
+  mostrarBuscador(!!filtro.texto);
+  btnBuscar.addEventListener('click', () => {
+    if (cajaBuscar.hidden) {
+      mostrarBuscador(true);
+      buscar.focus();
+    } else {
+      mostrarBuscador(false);
+      if (filtro.texto) {
+        filtro.texto = buscar.value = '';
+        pintar();
+      }
+    }
   });
   filtros.addEventListener('click', (e) => {
     const b = e.target.closest('.filtro');
