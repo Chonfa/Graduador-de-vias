@@ -515,7 +515,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 /* Barra de abajo: las tres secciones al alcance del pulgar. */
 .nav-abajo {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
-  display: grid; grid-template-columns: repeat(3, 1fr); justify-content: center;
+  display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; justify-content: center;
   min-height: var(--alto-nav); padding: 6px max(8px, calc((100% - 560px) / 2)) calc(6px + env(safe-area-inset-bottom));
   background: #1d1b18; box-shadow: 0 -4px 20px rgb(0 0 0 / .18);
 }

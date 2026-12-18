@@ -57,6 +57,11 @@ Sin cuenta se puede usar todo igual. Quien entra con Google elige un nombre que 
 - **Cuentas:** los nombres elegidos están en **Table Editor → perfiles** y los usuarios en **Authentication → Users**.
 - **Pausa por inactividad:** en el plan gratis, si el proyecto pasa una semana sin uso, Supabase lo pausa.
   Se reactiva desde el panel con **Restore**.
+- **Administradores:** si un gimnasio tiene `"carga": "admins"` en su `config` (V11 lo tiene), solo sus
+  admins cargan vías y las marcan como desmontadas; en los demás puede cualquiera. Para sumar a alguien,
+  que entre una vez con Google y después, en el SQL Editor:
+  `insert into admins select id, 'v11' from auth.users where email = 'su-mail@gmail.com';`
+  (para sacarlo, `delete from admins where ...`). Los mails no van en este repositorio.
 - **Cambiar la escala, los sectores o los estilos de un gimnasio:** se editan en la tabla `gimnasios` (panel de Supabase → Table Editor). La página los lee de ahí.
 - **Agregar un gimnasio:** una fila nueva en `gimnasios` (ver los comentarios en `supabase/esquema.sql`). Su link es `…/#/gimnasio/<id>` (para el QR). Con más de un gimnasio activo aparece el botón para cambiar al lado del nombre.
   Las dos listas tienen que ser iguales; después de cambiar el SQL, volvé a correrlo en el SQL Editor.

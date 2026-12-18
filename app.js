@@ -265,6 +265,7 @@ function pintarMarca() {
   traducir(document.querySelector('.nav-abajo'));
   traducir(document.getElementById('visor'));
   traducir(document.getElementById('compartir'));
+  pintarPermisos();
 }
 
 async function vistaGimnasios() {
@@ -583,7 +584,7 @@ async function vistaLista() {
 
     if (!filtradas.length) {
       ul.innerHTML = !vias.length
-        ? `<li class="vacio-grande">${ICONO_PRESA}<p>${t('noHay')}</p><a href="#/nueva" class="boton">${t('cargarPrimera')}</a></li>`
+        ? `<li class="vacio-grande">${ICONO_PRESA}<p>${t('noHay')}</p>${puedeCargar() ? `<a href="#/nueva" class="boton">${t('cargarPrimera')}</a>` : ''}</li>`
         : filtro.sinEncadenar && !filtro.texto && !filtro.desmontadas
           ? `<li class="vacio-grande">${ICONO_PRESA}<p>${t('todas')}${filtro.sector ? ` en ${esc(filtro.sector)}` : ''}!</p></li>`
           : `<li class="vacio-grande">${ICONO_PRESA}<p>${t('noCoinciden')}</p></li>`;
@@ -682,6 +683,20 @@ let sesion = null; // sesión actual, o null si no entró
 let perfil = null; // { nombre } elegido en la app, o null si todavía no eligió
 // Mis proyectos (solo con cuenta): id de la vía → desde cuándo. Son privados, no van en la caché.
 let proyectos = new Map();
+// Gimnasios de los que la cuenta es administradora.
+let adminDe = new Set();
+
+// Algunos gimnasios (config.carga = 'admins') solo dejan cargar y desmontar a sus administradores.
+// La base lo vuelve a chequear: esto es solo para no mostrar botones que no van a andar.
+function puedeCargar(id = gimnasioId) {
+  return gimnasio(id)?.config?.carga !== 'admins' || adminDe.has(id);
+}
+
+// El botón «Cargar» de abajo, según el gimnasio elegido y la cuenta.
+function pintarPermisos() {
+  const boton = document.querySelector('.nav-cargar');
+  if (boton) boton.hidden = !puedeCargar();
+}
 
 async function tokenSesion() {
   if (!auth) return null;
@@ -702,6 +717,15 @@ async function cargarProyectos() {
   }
 }
 
+async function cargarAdmins() {
+  try {
+    const filas = sesion ? await supabase('/rest/v1/admins?select=gimnasio_id') : [];
+    adminDe = new Set(filas.map((a) => a.gimnasio_id));
+  } catch {
+    adminDe = new Set();
+  }
+}
+
 async function iniciarCuentas() {
   if (!window.LOGIN_GOOGLE) return;
   document.body.classList.add('con-cuentas');
@@ -718,7 +742,7 @@ async function iniciarCuentas() {
       sessionStorage.removeItem('volver-a');
       history.replaceState(null, '', location.pathname + destino);
     }
-    if (sesion) await Promise.all([cargarPerfil(), cargarProyectos()]);
+    if (sesion) await Promise.all([cargarPerfil(), cargarProyectos(), cargarAdmins()]);
     // Recién entrado y sin nombre elegido: a elegirlo.
     if (volviendo && sesion && !perfil) history.replaceState(null, '', location.pathname + '#/cuenta');
     auth.onAuthStateChange((evento, nueva) => {
@@ -727,8 +751,9 @@ async function iniciarCuentas() {
         return;
       }
       sesion = nueva;
-      Promise.all([cargarPerfil().catch(() => (perfil = null)), cargarProyectos()]).finally(() => {
+      Promise.all([cargarPerfil().catch(() => (perfil = null)), cargarProyectos(), cargarAdmins()]).finally(() => {
         pintarBotonCuenta();
+        pintarPermisos();
         router();
       });
     });
@@ -737,6 +762,7 @@ async function iniciarCuentas() {
     auth = null;
   }
   pintarBotonCuenta();
+  pintarPermisos();
 }
 
 function pintarBotonCuenta() {
@@ -981,7 +1007,9 @@ function vistaCuenta() {
     sesion = null;
     perfil = null;
     proyectos = new Map();
+    adminDe = new Set();
     pintarBotonCuenta();
+    pintarPermisos();
     toast('Saliste de tu cuenta');
     location.hash = '#/';
   });
@@ -1018,6 +1046,10 @@ async function vistaNueva() {
   if (!cache) {
     cargando();
     await refrescar();
+  }
+  if (!puedeCargar()) {
+    app.innerHTML = `<div class="vacio-grande">${ICONO_PRESA}<p>En ${esc(gimnasio()?.nombre || 'este gimnasio')} las vías las carga el gimnasio.</p><a href="#/" class="boton">Volver</a></div>`;
+    return;
   }
   app.replaceChildren(plantilla('t-nueva'));
   const form = document.getElementById('form-via');
@@ -1199,6 +1231,7 @@ function dibujarVia(id) {
   formularioEncadene(v);
 
   const btnActiva = $('#btn-activa');
+  btnActiva.hidden = !puedeCargar(v.gimnasio_id);
   const activa = v.activa === '1';
   btnActiva.textContent = activa ? t('marcarDesmontada', v) : 'Volver a activar';
   btnActiva.addEventListener('click', async () => {

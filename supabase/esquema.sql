@@ -28,6 +28,7 @@ $$;
 --               colores:      el color de cada grado ({"Verde": "#2f9e44", …}), para pintarlo.
 --               opinion:      'sensacion' = en vez de un grado se opina suave / normal / dura.
 --               presas_extra: colores de presas que solo tiene ese gimnasio (["Marmolado"]).
+--               carga:        'admins' = solo sus administradores (tabla admins) cargan y desmontan vías.
 create table if not exists gimnasios (
   id       text primary key check (id ~ '^[a-z0-9-]{2,30}$'),
   nombre   text not null check (char_length(nombre) between 1 and 60),
@@ -69,6 +70,10 @@ insert into gimnasios (id, nombre, tipo, grados, estilos, sectores, config, orde
 update gimnasios
    set config = jsonb_set(config, '{presas_extra}', coalesce(config->'presas_extra', '[]') || '["Blocar"]')
  where id = 'realization' and not coalesce(config->'presas_extra', '[]') ? 'Blocar';
+
+-- En V11 solo los administradores cargan y desmontan vías.
+update gimnasios set config = config || '{"carga": "admins"}'
+ where id = 'v11' and config->>'carga' is distinct from 'admins';
 
 -- Tablas. El grado no se valida acá (sí en las funciones) para poder importar vías
 -- viejas con grados que ya no están en la escala, como 5b.
@@ -123,6 +128,13 @@ create table if not exists proyectos (
   primary key (usuario_id, via_id)
 );
 
+-- Administradores de cada gimnasio. Se agregan a mano en el SQL Editor (ver README).
+create table if not exists admins (
+  usuario_id  uuid not null references auth.users on delete cascade,
+  gimnasio_id text not null references gimnasios on delete cascade,
+  primary key (usuario_id, gimnasio_id)
+);
+
 -- Varios gimnasios. Lo que no dice de qué gimnasio es, es de V11 (así la versión anterior
 -- de la página sigue andando mientras se actualiza).
 alter table vias add column if not exists gimnasio_id text not null default 'v11' references gimnasios (id);
@@ -145,6 +157,7 @@ alter table encadenes enable row level security;
 alter table sugerencias enable row level security;
 alter table perfiles enable row level security;
 alter table proyectos enable row level security;
+alter table admins enable row level security;
 
 drop policy if exists "leer gimnasios" on gimnasios;
 create policy "leer gimnasios" on gimnasios for select to anon, authenticated using (true);
@@ -158,15 +171,25 @@ drop policy if exists "ver mi perfil" on perfiles;
 create policy "ver mi perfil" on perfiles for select to authenticated using (id = auth.uid());
 drop policy if exists "ver mis proyectos" on proyectos;
 create policy "ver mis proyectos" on proyectos for select to authenticated using (usuario_id = auth.uid());
+-- Cada uno ve solo de qué gimnasios es admin (para mostrarle los botones).
+drop policy if exists "ver si soy admin" on admins;
+create policy "ver si soy admin" on admins for select to authenticated using (usuario_id = auth.uid());
 
-revoke all on gimnasios, vias, encadenes, sugerencias, perfiles, proyectos from anon, authenticated;
+revoke all on gimnasios, vias, encadenes, sugerencias, perfiles, proyectos, admins from anon, authenticated;
 grant select on gimnasios, vias, encadenes to anon, authenticated;
-grant select on perfiles, proyectos to authenticated;
+grant select on perfiles, proyectos, admins to authenticated;
 
 -- Escrituras. "security definer" hace que corran con permisos del dueño de la base,
 -- así pueden escribir aunque la página no pueda. Por eso validan todo lo que reciben.
 create or replace function limpiar(v text, max int) returns text language sql immutable as $$
   select left(btrim(coalesce(v, '')), max)
+$$;
+
+-- Si el gimnasio limita la carga a sus admins, solo ellos pueden cargar y desmontar.
+create or replace function puede_cargar(gimnasio text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce((select g.config->>'carga' from gimnasios g where g.id = puede_cargar.gimnasio), '') <> 'admins'
+      or exists (select 1 from admins a where a.usuario_id = auth.uid() and a.gimnasio_id = puede_cargar.gimnasio)
 $$;
 
 -- Las versiones anteriores de crear_via y sugerir no tenían el gimnasio: se borran para que no
@@ -189,6 +212,9 @@ begin
   select g.grados into v_grados from gimnasios g where g.id = crear_via.gimnasio and g.activo;
   if v_grados is null then
     raise exception 'Gimnasio no encontrado';
+  end if;
+  if not puede_cargar(crear_via.gimnasio) then
+    raise exception 'En este gimnasio solo los administradores cargan vías';
   end if;
   if grado is null or not (limpiar(grado, 30) = any (v_grados)) then
     raise exception 'Grado inválido';
@@ -301,11 +327,17 @@ end $$;
 
 create or replace function cambiar_activa(via_id text, activa boolean) returns void
 language plpgsql security definer set search_path = public as $$
+declare
+  v_gimnasio text;
 begin
-  update vias v set activa = cambiar_activa.activa where v.id = cambiar_activa.via_id;
-  if not found then
+  select v.gimnasio_id into v_gimnasio from vias v where v.id = cambiar_activa.via_id;
+  if v_gimnasio is null then
     raise exception 'Vía no encontrada';
   end if;
+  if not puede_cargar(v_gimnasio) then
+    raise exception 'En este gimnasio solo los administradores desmontan vías';
+  end if;
+  update vias v set activa = cambiar_activa.activa where v.id = cambiar_activa.via_id;
 end $$;
 
 create or replace function sugerir(texto text, nombre text default '', gimnasio text default 'v11') returns void
@@ -345,7 +377,8 @@ begin
   end if;
 end $$;
 
-revoke execute on function crear_via, encadenar, cambiar_activa, sugerir, guardar_perfil, proyectar from public;
+revoke execute on function crear_via, encadenar, cambiar_activa, sugerir, guardar_perfil, proyectar, puede_cargar from public;
+revoke execute on function puede_cargar from anon, authenticated;
 grant execute on function crear_via, encadenar, cambiar_activa, sugerir, guardar_perfil, proyectar to anon, authenticated;
 
 -- Fotos: bucket público de solo JPEG de hasta 2 MB (la página ya las achica antes de subirlas).
