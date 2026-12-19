@@ -530,6 +530,8 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 }
 .nav-circulo svg { stroke: #fff; stroke-width: 2.6; }
 .nav-cargar:active .nav-circulo { transform: scale(.94); }
+/* Estando en «Cargar» no tiene sentido el botón para cargar otra. */
+body[data-ruta=nueva] .nav-cargar { display: none; }
 
 /* Mi escalada */
 .bajada-mi { margin: 2px 0 14px; }
