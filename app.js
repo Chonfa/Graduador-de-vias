@@ -938,7 +938,7 @@ function vistaCuenta() {
         <span class="punto"${estiloPresa(v.color)}></span>
         <span class="mio-titulo">${esc(tituloVia(v))}</span>
         <span class="mio-meta">${[textoEstilo(e.estilo), hace(e.fecha)].filter(Boolean).join(' · ')}</span>
-        <span class="grado">${esc(textoOpinion(v, e.grado_sugerido))}</span>
+        ${e.grado_sugerido ? `<span class="grado">${esc(textoOpinion(v, e.grado_sugerido))}</span>` : ''}
       </a></li>` : '';
     }).join('') || '<li class="vacio">Todavía no opinaste con tu cuenta.</li>';
     $('.mis-encadenes').querySelectorAll('.boton-compartir').forEach((b) => b.addEventListener('click', () => {
@@ -1222,7 +1222,7 @@ function dibujarVia(id) {
         <div class="encadene-meta">${e.estilo ? `<span class="estilo-pill">${esc(textoEstilo(e.estilo))}</span>` : ''}${Number(e.estrellas) ? estrellasHTML(Number(e.estrellas)) : ''}${hace(e.fecha)}</div>
         ${e.comentario ? `<p>${esc(e.comentario)}</p>` : ''}
       </div>
-      <span class="grado">${esc(textoOpinion(v, e.grado_sugerido))}</span>
+      ${e.grado_sugerido ? `<span class="grado">${esc(textoOpinion(v, e.grado_sugerido))}</span>` : ''}
       ${esMio(e) ? `<button type="button" class="boton-compartir" data-id="${esc(e.id)}" aria-label="Compartir">${ICONO_COMPARTIR}</button>` : ''}
     </li>`).join('') || `<li class="vacio">${t('sinEncadenes', v)}</li>`;
   app.querySelectorAll('.encadenes .boton-compartir').forEach((b) => b.addEventListener('click', () =>
@@ -1286,7 +1286,8 @@ function formularioEncadene(v) {
   const i = grados.indexOf(v.grado);
   const desde = Math.max(0, Math.min(i - 3, grados.length - 7));
   const cercanos = v.sensacion ? Object.keys(SENSACIONES) : grados.slice(desde, desde + 7);
-  if (v.sensacion) chips.previousElementSibling.textContent = `¿Cómo te pareció para ser un ${nombreGrado(v)}?`;
+  // La sensación es opcional: se puede encadenar sin opinar.
+  if (v.sensacion) chips.previousElementSibling.innerHTML = `¿Cómo te pareció para ser un ${esc(nombreGrado(v))}? <small>(opcional)</small>`;
   chips.classList.toggle('chips-sensacion', v.sensacion);
   chips.innerHTML = cercanos.map((g) =>
     `<button type="button" class="chip-grado${g === v.grado ? ' marcado' : ''}" data-grado="${esc(g)}" aria-pressed="false">${esc(textoOpinion(v, g))}</button>`
@@ -1302,7 +1303,8 @@ function formularioEncadene(v) {
   }
   chips.addEventListener('click', (e) => {
     const c = e.target.closest('.chip-grado');
-    if (c) elegir(c.dataset.grado);
+    // Tocar otra vez la sensación elegida la borra (es opcional).
+    if (c) elegir(v.sensacion && elegido === c.dataset.grado ? '' : c.dataset.grado);
   });
   otro.addEventListener('change', () => elegir(otro.value));
 
@@ -1367,8 +1369,8 @@ function formularioEncadene(v) {
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     error.textContent = '';
-    if (!elegido) {
-      error.textContent = v.sensacion ? 'Elegí si te pareció suave, normal o duro' : 'Elegí qué grado te pareció';
+    if (!elegido && !v.sensacion) {
+      error.textContent = 'Elegí qué grado te pareció';
       return;
     }
     const boton = form.querySelector('button[type=submit]');
