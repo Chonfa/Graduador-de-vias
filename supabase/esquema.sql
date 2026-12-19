@@ -248,8 +248,8 @@ declare
   v_estilo text;
 begin
   -- La escala y los estilos válidos son los del gimnasio de la vía. Si el gimnasio opina por
-  -- sensación, en vez de un grado se guarda 'suave', 'normal' o 'dura', o '' si no opinó (es opcional).
-  select case when g.config ->> 'opinion' = 'sensacion' then array['suave', 'normal', 'dura', ''] else g.grados end,
+  -- sensación, en vez de un grado se guarda 'suave', 'normal' o 'dura'.
+  select case when g.config ->> 'opinion' = 'sensacion' then array['suave', 'normal', 'dura'] else g.grados end,
          g.estilos
     into v_grados, v_estilos
   from vias v join gimnasios g on g.id = v.gimnasio_id where v.id = encadenar.via_id;
@@ -277,7 +277,8 @@ begin
     end if;
     v_estilo := encadenar.estilo;
   end if;
-  if encadenar.grado_sugerido is null or not (encadenar.grado_sugerido = any (v_grados)) then
+  -- Opinar el grado es opcional: sin opinión se guarda ''.
+  if encadenar.grado_sugerido is null or not (encadenar.grado_sugerido = any (array_append(v_grados, ''))) then
     raise exception 'Grado inválido';
   end if;
   if encadenar.estrellas is not null and encadenar.estrellas not between 1 and 5 then

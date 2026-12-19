@@ -1286,8 +1286,8 @@ function formularioEncadene(v) {
   const i = grados.indexOf(v.grado);
   const desde = Math.max(0, Math.min(i - 3, grados.length - 7));
   const cercanos = v.sensacion ? Object.keys(SENSACIONES) : grados.slice(desde, desde + 7);
-  // La sensación es opcional: se puede encadenar sin opinar.
-  if (v.sensacion) chips.previousElementSibling.innerHTML = `¿Cómo te pareció para ser un ${esc(nombreGrado(v))}? <small>(opcional)</small>`;
+  // Opinar el grado (o la sensación) es opcional: se puede encadenar sin opinar.
+  chips.previousElementSibling.innerHTML = (v.sensacion ? `¿Cómo te pareció para ser un ${esc(nombreGrado(v))}?` : '¿Qué grado pensás que es?') + ' <small>(opcional)</small>';
   chips.classList.toggle('chips-sensacion', v.sensacion);
   chips.innerHTML = cercanos.map((g) =>
     `<button type="button" class="chip-grado${g === v.grado ? ' marcado' : ''}" data-grado="${esc(g)}" aria-pressed="false">${esc(textoOpinion(v, g))}</button>`
@@ -1303,8 +1303,8 @@ function formularioEncadene(v) {
   }
   chips.addEventListener('click', (e) => {
     const c = e.target.closest('.chip-grado');
-    // Tocar otra vez la sensación elegida la borra (es opcional).
-    if (c) elegir(v.sensacion && elegido === c.dataset.grado ? '' : c.dataset.grado);
+    // Tocar otra vez el elegido lo borra (es opcional).
+    if (c) elegir(elegido === c.dataset.grado ? '' : c.dataset.grado);
   });
   otro.addEventListener('change', () => elegir(otro.value));
 
@@ -1369,10 +1369,6 @@ function formularioEncadene(v) {
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     error.textContent = '';
-    if (!elegido && !v.sensacion) {
-      error.textContent = 'Elegí qué grado te pareció';
-      return;
-    }
     const boton = form.querySelector('button[type=submit]');
     const valores = Object.fromEntries(new FormData(form));
     boton.disabled = true;
@@ -1413,8 +1409,10 @@ function tono(nombre) {
 // Barras con cuántos votos tiene cada grado, de un grado abajo a uno arriba del rango votado.
 function histograma(v) {
   const cuenta = {};
-  v.encadenes.forEach((e) => (cuenta[e.grado_sugerido] = (cuenta[e.grado_sugerido] || 0) + 1));
   const grados = escala(v);
+  // Solo los que opinaron un grado de la escala (opinar es opcional).
+  v.encadenes.filter((e) => grados.includes(e.grado_sugerido))
+    .forEach((e) => (cuenta[e.grado_sugerido] = (cuenta[e.grado_sugerido] || 0) + 1));
   const indices = [v.grado, ...Object.keys(cuenta)].map((g) => grados.indexOf(g)).filter((i) => i >= 0);
   const desde = Math.max(0, Math.min(...indices) - 1);
   const hasta = Math.min(grados.length - 1, Math.max(...indices) + 1);
