@@ -9,12 +9,13 @@ export interface Filtros {
   grado: string
   desmontadas: boolean
   sinEncadenar: boolean
+  proyectos: boolean
   orden: Orden
 }
 
 const ordenGuardado = leer('orden')
 let estado: Filtros = {
-  sector: '', grado: '', desmontadas: false, sinEncadenar: false,
+  sector: '', grado: '', desmontadas: false, sinEncadenar: false, proyectos: false,
   orden: (['nuevas', 'viejas', 'encadenadas', 'puntaje'] as const).find((o) => o === ordenGuardado) || 'nuevas',
 }
 const avisar = new Set<() => void>()

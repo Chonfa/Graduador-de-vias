@@ -13,6 +13,8 @@ import { gimnasioActual, useGimnasioId } from '@/lib/gimnasio'
 
 // Cargar se baja aparte, recién al abrirla.
 const Nueva = lazy(() => import('@/pantallas/Nueva'))
+const Cuenta = lazy(() => import('@/pantallas/Cuenta'))
+const Sugerencias = lazy(() => import('@/pantallas/Sugerencias'))
 
 const cliente = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1 } } })
 
@@ -42,6 +44,8 @@ export default function App() {
             <Route index element={<Lista />} />
             <Route path="via/:id" element={<Via />} />
             <Route path="nueva" element={<Suspense><Nueva /></Suspense>} />
+            <Route path="cuenta" element={<Suspense><Cuenta /></Suspense>} />
+            <Route path="sugerencias" element={<Suspense><Sugerencias /></Suspense>} />
             <Route path="gimnasio/:id" element={<ElegirGimnasio />} />
             <Route path="*" element={<Pendiente />} />
           </Route>

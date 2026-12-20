@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router'
-import { ArrowLeft, BadgeCheck, Maximize2, Share } from 'lucide-react'
+import { Link, useNavigate, useParams } from 'react-router'
+import { ArrowLeft, BadgeCheck, Maximize2, Share, Star } from 'lucide-react'
 import { toast } from 'sonner'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
@@ -19,7 +19,8 @@ import { estiloPresa } from '@/lib/colores'
 import { usePuedeCargar } from '@/lib/permisos'
 import { rpc, urlFoto } from '@/lib/supabase'
 import { hace, plural, t } from '@/lib/textos'
-import { esMio, iniciales, tono } from '@/lib/yo'
+import { esMio, iniciales, tono, useQuien, type Quien } from '@/lib/yo'
+import { proyectar, useCuenta } from '@/lib/cuenta'
 import { cn } from '@/lib/utils'
 import type { Encadene, Gimnasio, ViaConDatos } from '@/lib/tipos'
 
@@ -47,6 +48,7 @@ function Detalle({ v, g }: { v: ViaConDatos; g?: Gimnasio }) {
   const [opinando, setOpinando] = useState(false)
   const [verFoto, setVerFoto] = useState(false)
   const [compartiendo, setCompartiendo] = useState<Encadene | null>(null)
+  const quien = useQuien()
   const color = colorGrado(g, v.grado)
   const cuando = hace(v.creada)
   const armado = (v.armador ? `${t('armadaPor', g)} ${v.armador} · ` : `${t('armada', g)} `) + (/^\d/.test(cuando) ? `el ${cuando}` : cuando)
@@ -109,14 +111,15 @@ function Detalle({ v, g }: { v: ViaConDatos; g?: Gimnasio }) {
       {opinando
         ? <FormEncadene v={v} g={g} alCerrar={() => setOpinando(false)} alCompartir={setCompartiendo} />
         : (
-          <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom)+.75rem)] z-10">
-            <Button size="lg" className="h-12 w-full text-base shadow-lg shadow-primary/25" onClick={() => setOpinando(true)}>
+          <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom)+.75rem)] z-10 flex gap-2">
+            <Button size="lg" className="h-12 flex-1 text-base shadow-lg shadow-primary/25" onClick={() => setOpinando(true)}>
               ✓ {t('laEncadene', g)}
             </Button>
+            {!v.encadenes.some((e) => esMio(e, quien)) && <BotonProyecto v={v} />}
           </div>
         )}
 
-      <Encadenes v={v} g={g} alCompartir={setCompartiendo} />
+      <Encadenes v={v} g={g} quien={quien} alCompartir={setCompartiendo} />
       <Desmontar v={v} g={g} />
 
       {compartiendo && (
@@ -135,7 +138,38 @@ function Detalle({ v, g }: { v: ViaConDatos; g?: Gimnasio }) {
   )
 }
 
-function Encadenes({ v, g, alCompartir }: { v: ViaConDatos; g?: Gimnasio; alCompartir: (e: Encadene) => void }) {
+// Proyecto: se marca y desmarca al toque (solo con cuenta). Si ya la encadenó, no aparece.
+function BotonProyecto({ v }: { v: ViaConDatos }) {
+  const { listo, sesion, proyectos } = useCuenta()
+  const navegar = useNavigate()
+  const [ocupado, setOcupado] = useState(false)
+  if (!listo) return null
+  const es = proyectos.has(v.id)
+  async function tocar() {
+    if (!sesion) {
+      toast('Entrá con tu cuenta para guardar proyectos', { action: { label: 'Entrar', onClick: () => navegar('/cuenta') } })
+      return
+    }
+    setOcupado(true)
+    try {
+      await proyectar(v.id, !es)
+      toast.success(es ? 'Sacado de tus proyectos' : 'Agregado a tus proyectos')
+    } catch (err) {
+      toast.error((err as Error).message)
+    } finally {
+      setOcupado(false)
+    }
+  }
+  return (
+    <Button size="lg" variant="outline" aria-pressed={es} disabled={ocupado} onClick={tocar}
+      title={es ? 'Sacar de mis proyectos' : 'Marcar como proyecto'}
+      className={cn('h-12 bg-background shadow-lg', es && 'border-amber-500 text-amber-600 dark:text-amber-400')}>
+      <Star className={cn(es ? 'fill-amber-500 text-amber-500' : 'text-amber-500')} />Proyecto
+    </Button>
+  )
+}
+
+function Encadenes({ v, g, quien, alCompartir }: { v: ViaConDatos; g?: Gimnasio; quien: Quien; alCompartir: (e: Encadene) => void }) {
   return (
     <section>
       <h2 className="mb-2 font-heading text-2xl font-extrabold uppercase">
@@ -143,14 +177,14 @@ function Encadenes({ v, g, alCompartir }: { v: ViaConDatos; g?: Gimnasio; alComp
       </h2>
       {v.encadenes.length ? (
         <Card className="gap-0 py-0"><ul className="divide-y">
-          {v.encadenes.map((e) => <FilaEncadene key={e.id} e={e} g={g} alCompartir={alCompartir} />)}
+          {v.encadenes.map((e) => <FilaEncadene key={e.id} e={e} g={g} mio={esMio(e, quien)} alCompartir={alCompartir} />)}
         </ul></Card>
       ) : <p className="text-muted-foreground">{t('sinEncadenes', g)}</p>}
     </section>
   )
 }
 
-function FilaEncadene({ e, g, alCompartir }: { e: Encadene; g?: Gimnasio; alCompartir: (e: Encadene) => void }) {
+function FilaEncadene({ e, g, mio, alCompartir }: { e: Encadene; g?: Gimnasio; mio: boolean; alCompartir: (e: Encadene) => void }) {
   const h = tono(e.escalador)
   return (
     <li className="flex gap-3 p-3.5">
@@ -174,7 +208,7 @@ function FilaEncadene({ e, g, alCompartir }: { e: Encadene; g?: Gimnasio; alComp
           {textoOpinion(g, e.grado_sugerido)}
         </span>
       )}
-      {esMio(e) && (
+      {mio && (
         <Button variant="ghost" size="icon" className="shrink-0 text-muted-foreground" aria-label="Compartir" onClick={() => alCompartir(e)}>
           <Share />
         </Button>

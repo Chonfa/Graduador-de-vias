@@ -12,6 +12,8 @@ import { guardar } from '@/lib/almacen'
 import { rpc } from '@/lib/supabase'
 import { normalizar, plural, t } from '@/lib/textos'
 import { nombreGuardado } from '@/lib/yo'
+import { sacarProyecto, useCuenta } from '@/lib/cuenta'
+import { Link } from 'react-router'
 import { cn } from '@/lib/utils'
 import type { Datos, Encadene, Gimnasio, ViaConDatos } from '@/lib/tipos'
 
@@ -32,6 +34,7 @@ export function FormEncadene({ v, g, alCerrar, alCompartir }: {
 }) {
   const refrescar = useRefrescar()
   const cliente = useQueryClient()
+  const { listo, sesion, perfil } = useCuenta()
   const [nombre, setNombre] = useState(nombreGuardado() || '')
   const [estilo, setEstilo] = useState('')
   const [grado, setGrado] = useState('')
@@ -52,19 +55,23 @@ export function FormEncadene({ v, g, alCerrar, alCompartir }: {
   async function enviar(e: React.FormEvent) {
     e.preventDefault()
     setError('')
-    if (!nombre.trim()) return setError('Falta tu nombre')
+    // Con cuenta, el nombre sale del perfil y no se pregunta.
+    if (sesion && !perfil) return setError('Para opinar con tu cuenta, primero elegí tu nombre')
+    const escalador = perfil?.nombre || nombre.trim()
+    if (!escalador) return setError('Falta tu nombre')
     if (estilos.length && !estilo) return setError(`Elegí ${t('comoEncadenaste', g).slice(1, -1).toLowerCase()}`)
     setEnviando(true)
     try {
-      guardar('escalador', nombre.trim())
+      if (!sesion) guardar('escalador', escalador)
       await rpc('encadenar', {
-        via_id: v.id, escalador: nombre.trim(), estilo: estilo || null,
+        via_id: v.id, escalador, estilo: estilo || null,
         grado_sugerido: grado, estrellas: estrellas || null, comentario,
       })
+      sacarProyecto(v.id) // la base ya la sacó de los proyectos
       await refrescar()
       // Recién opinó: el aviso ofrece compartirlo, sin interrumpir.
       const datos = cliente.getQueryData<Datos>(CLAVE_DATOS)
-      const mia = datos?.encadenes.find((x) => x.via_id === v.id && normalizar(x.escalador) === normalizar(nombre))
+      const mia = datos?.encadenes.find((x) => x.via_id === v.id && (sesion ? x.usuario_id === sesion.user.id : normalizar(x.escalador) === normalizar(escalador)))
       toast.success('¡Gracias! Tu opinión quedó guardada', mia && {
         duration: 7000, action: { label: 'Compartir', onClick: () => alCompartir(mia) },
       })
@@ -80,10 +87,25 @@ export function FormEncadene({ v, g, alCerrar, alCompartir }: {
       <CardHeader><CardTitle className="font-heading text-2xl font-extrabold uppercase">¡Bien ahí! Contanos</CardTitle></CardHeader>
       <CardContent>
         <form onSubmit={enviar} className="grid gap-5">
-          <div className="grid gap-2">
-            <Label htmlFor="escalador">Tu nombre</Label>
-            <Input id="escalador" value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={60} autoComplete="nickname" autoFocus={!nombre} />
-          </div>
+          {perfil ? (
+            <p className="text-sm text-muted-foreground">
+              Opinás como <b className="text-foreground">{perfil.nombre}</b> · <Link to="/cuenta" className="text-primary underline-offset-4 hover:underline">cambiar</Link>
+            </p>
+          ) : sesion ? (
+            <p className="text-sm text-muted-foreground">
+              Para opinar con tu cuenta, primero <Link to="/cuenta" className="text-primary underline-offset-4 hover:underline">elegí tu nombre</Link>.
+            </p>
+          ) : (
+            <div className="grid gap-2">
+              <Label htmlFor="escalador">Tu nombre</Label>
+              <Input id="escalador" value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={60} autoComplete="nickname" autoFocus={!nombre} />
+              {listo && (
+                <p className="text-xs text-muted-foreground">
+                  ¿Querés que nadie más pueda usar tu nombre? <Link to="/cuenta" className="text-primary underline-offset-4 hover:underline">Entrá con Google</Link> (es opcional).
+                </p>
+              )}
+            </div>
+          )}
 
           {estilos.length > 0 && (
             <div className="grid gap-2">

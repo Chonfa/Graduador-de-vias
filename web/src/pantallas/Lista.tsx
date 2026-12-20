@@ -12,7 +12,8 @@ import { cambiarFiltros, useFiltros } from '@/lib/filtros'
 import { gimnasioActual, useGimnasioId } from '@/lib/gimnasio'
 import { ORDENES, conConsenso, colorGrado, textoSobre, type Orden } from '@/lib/grados'
 import { plural, t } from '@/lib/textos'
-import { esMio, nombreGuardado } from '@/lib/yo'
+import { esMio, useQuien } from '@/lib/yo'
+import { useCuenta } from '@/lib/cuenta'
 import { cn } from '@/lib/utils'
 
 /** Botón tipo pastilla para los filtros (sectores, «Sin encadenar», «Desmontadas»). */
@@ -30,14 +31,15 @@ export function Lista() {
   const g = gimnasioActual(data, useGimnasioId())
   const filtro = useFiltros()
   const [verColores, setVerColores] = useState(!!filtro.grado)
-  const nombre = nombreGuardado()
-  const conocido = !!nombre
+  const quien = useQuien()
+  const { proyectos } = useCuenta()
+  const conocido = !!(quien.usuarioId || quien.nombre)
 
   const vias = useMemo(
     () => (data && g ? data.vias.filter((v) => v.gimnasio_id === g.id).map((v) => conConsenso(v, data.encadenes, g)) : []),
     [data, g],
   )
-  const mias = useMemo(() => new Set(data?.encadenes.filter((e) => esMio(e, nombre)).map((e) => e.via_id)), [data, nombre])
+  const mias = useMemo(() => new Set(data?.encadenes.filter((e) => esMio(e, quien)).map((e) => e.via_id)), [data, quien.usuarioId, quien.nombre]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (isPending || !g) {
     return <div className="space-y-3">{Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-[115px] rounded-xl" />)}</div>
@@ -47,11 +49,15 @@ export function Lista() {
   // Los sectores del gimnasio, más cualquier otro que haya quedado cargado a mano antes.
   const sectores = [...g.sectores, ...[...new Set(vias.map((v) => v.sector).filter((s) => s && !g.sectores.includes(s)))].sort()]
   const colores = g.config?.colores
+  // «Mis proyectos» aparece solo si hay alguno en este gimnasio.
+  const conProyectos = vias.some((v) => proyectos.has(v.id))
+  const soloProyectos = filtro.proyectos && conProyectos
   const grado = colores && g.grados.includes(filtro.grado) ? filtro.grado : ''
   const filtradas = vias
     .filter((v) => v.activa === !filtro.desmontadas &&
       (!filtro.sector || v.sector === filtro.sector) &&
       (!filtro.sinEncadenar || !conocido || !mias.has(v.id)) &&
+      (!soloProyectos || proyectos.has(v.id)) &&
       (!grado || v.grado === grado))
     .sort(ORDENES[filtro.orden])
   const cuantos = (x: string) => vias.filter((v) => v.activa === !filtro.desmontadas && v.grado === x).length
@@ -110,6 +116,12 @@ export function Lista() {
       )}
 
       <div role="group" aria-label="Filtrar por sector" className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+        {conProyectos && (
+          <Chip activo={soloProyectos} onClick={() => cambiarFiltros({ proyectos: !filtro.proyectos })}
+            className={cn(soloProyectos && 'bg-amber-500 text-white hover:bg-amber-500/90')}>
+            ★ Mis proyectos
+          </Chip>
+        )}
         {conocido && (
           <Chip activo={filtro.sinEncadenar} onClick={() => cambiarFiltros({ sinEncadenar: !filtro.sinEncadenar })}
             className={cn(filtro.sinEncadenar && 'bg-primary text-primary-foreground hover:bg-primary/90')}>
@@ -127,11 +139,11 @@ export function Lista() {
 
       {filtradas.length ? (
         <ul className="space-y-3">
-          {filtradas.map((v) => <li key={v.id}><TarjetaVia v={v} g={g} hecha={conocido && mias.has(v.id)} /></li>)}
+          {filtradas.map((v) => <li key={v.id}><TarjetaVia v={v} g={g} hecha={conocido && mias.has(v.id)} proyecto={proyectos.has(v.id)} /></li>)}
         </ul>
       ) : (
         <p className="py-16 text-center text-muted-foreground">
-          {!vias.length ? t('noHay', g) : filtro.sinEncadenar && !grado && !filtro.desmontadas ? t('todas', g) : t('noCoinciden', g)}
+          {!vias.length ? t('noHay', g) : filtro.sinEncadenar && !grado && !filtro.desmontadas && !soloProyectos ? t('todas', g) : t('noCoinciden', g)}
         </p>
       )}
     </>

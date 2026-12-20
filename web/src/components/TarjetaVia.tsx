@@ -8,7 +8,7 @@ import { t } from '@/lib/textos'
 import type { Gimnasio, ViaConDatos } from '@/lib/tipos'
 import { Veredicto } from '@/components/Veredicto'
 
-export function TarjetaVia({ v, g, hecha }: { v: ViaConDatos; g?: Gimnasio; hecha: boolean }) {
+export function TarjetaVia({ v, g, hecha, proyecto }: { v: ViaConDatos; g?: Gimnasio; hecha: boolean; proyecto?: boolean }) {
   const color = colorGrado(g, v.grado)
   const subtitulo = [v.nombre && v.sector, v.nombre && v.color, v.armador && `por ${v.armador}`].filter(Boolean).join(' · ')
   return (
@@ -20,6 +20,7 @@ export function TarjetaVia({ v, g, hecha }: { v: ViaConDatos; g?: Gimnasio; hech
           : <div className="absolute inset-0 grid place-items-center opacity-30"><Logo className="size-9" /></div>}
         {hecha
           ? <Badge className="absolute top-1.5 left-1.5 bg-emerald-600 text-[10px] uppercase">✓ {t('encadenada', g)}</Badge>
+          : proyecto ? <Badge className="absolute top-1.5 left-1.5 bg-amber-500 text-[10px] uppercase">★ Proyecto</Badge>
           : esNueva(v) && <Badge className="absolute top-1.5 left-1.5 text-[10px] uppercase">{t('nueva', g)}</Badge>}
         {color
           // Dificultad por color: triángulo en la esquina (el nombre, para lectores de pantalla).
