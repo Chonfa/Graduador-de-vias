@@ -1,0 +1,143 @@
+# Sistema visual: Button, Card y Badge
+
+Especificación acordada el 2026-12-20. **Todavía no está implementada**: es la referencia para pasarla a tokens CSS y componentes reutilizables (`web/src/components/ui/`).
+
+Principios: pensado primero para el celular y para usar con una mano, con áreas táctiles de 44 px como mínimo. Tiene que leerse al sol y verse igual de bien en modo claro y oscuro. El significado nunca depende solo del color. Sin decoración de más. Se mantiene la identidad actual (Barlow Condensed, naranja de marca).
+
+## 1. Colores (tokens)
+
+| Token | Claro | Oscuro | Uso |
+|---|---|---|---|
+| `fondo` | `#f3f0eb` | `#161412` | Fondo de la página |
+| `superficie` | `#ffffff` | `#24211d` | Tarjetas, diálogos, barras |
+| `texto` | `#1d1b18` | `#f3f0eb` | Texto principal (17:1 · 14:1) |
+| `texto-suave` | `#6f6a62` | `#a29c92` | Texto secundario (4,7:1 · 5,9:1) |
+| `relleno-gris` | `#efebe5` | `#2e2a25` | Botón gris, etiqueta informativa |
+| `borde` | `#d9d4cc` | `#3a3630` | Botón con borde, campos |
+| `separador` | `#ebe6df` | `#2e2a25` | Líneas entre filas de un bloque |
+| `acento` | `#ea580d` | `#ea580d` | Solo acciones principales. Mismo valor en los dos modos (blanco encima: 3,6:1, solo para texto grande o en negrita) |
+| `elegido` | `#1d1b18` | `#f3f0eb` | Opción elegida (relleno invertido, texto en `superficie`) |
+| `ok` | `#2b8a3e` | `#40a957` | Tilde de «Hice top» / «Encadenada» (solo ícono) |
+| `estrella` | `#b87f00` | `#d39a1c` | Estrella de Proyecto y puntaje (3,5:1 sobre blanco) |
+
+- Todos los grises son cálidos. No se usan los neutros fríos de shadcn.
+- Sin sombras en ninguno de los dos modos. Las superficies se separan por contraste con el fondo.
+- Los colores de los grados de Realization salen de `config.colores` de cada gimnasio. Ninguna otra etiqueta usa rojo, verde, azul o amarillo de fondo, para no confundirse con un grado.
+
+## 2. Tipografía
+
+| Rol | Fuente |
+|---|---|
+| Títulos, botón héroe | Barlow Condensed 800 en mayúscula |
+| Grado | Barlow Condensed 800, sin mayúscula forzada («6b») |
+| Botones de 44 px | Geist 500, 15 px |
+| Etiquetas | Geist 500, 11 px, en minúscula normal |
+| Texto de tarjetas | Geist 400, 14 px. Secundario de 12 px en `texto-suave` |
+
+## 3. Espacios y radios
+
+| | Valor |
+|---|---|
+| Margen interno de tarjeta | 12 px |
+| Separación entre tarjetas | 8 px |
+| Separación entre secciones | 20 px |
+| Foto de la lista | 84 × 84 px |
+| Radio de tarjeta | 14 px |
+| Radio de botón y campos | 10 px |
+| Radio de pastilla de datos (grado, etiquetas) | 6 px |
+| Filtros | Píldora |
+| Botones sobre la foto | Círculo de 44 px |
+
+## 4. Button
+
+### Tamaños
+
+| Tamaño | Alto | Uso |
+|---|---|---|
+| Héroe | 56 px | Uno por pantalla: «La encadené» / «Hice top», «Guardar vía», «Mandar sugerencia». Barlow Condensed 800 en mayúscula, ~20 px |
+| Normal | 44 px | Todo lo demás. Los botones de solo ícono son de 44 × 44 |
+| Filtro | 36 px visibles, 44 de área táctil | Filtros de la lista |
+
+### Variantes (un significado cada una)
+
+| Variante | Aspecto | Para qué |
+|---|---|---|
+| Principal | Fondo `acento`, texto blanco | La acción de la pantalla (héroe, o de 44 en diálogos) |
+| Borde | `superficie` + borde `borde` | Alternativas: Proyecto, Sacar foto, Galería |
+| Gris | `relleno-gris` | Cerrar o descartar: Cancelar (conserva el fondo) |
+| Sin fondo | Transparente | Íconos en filas (compartir, editar), Volver, Marcar como desmontada, Salir de la cuenta |
+| Rojo | Fondo rojo suave, texto rojo oscuro | Solo para lo que no se puede deshacer. Hoy no hay ningún caso |
+
+### Estados
+
+- **Elegido:** relleno `elegido` con texto invertido, sin tilde. El naranja nunca marca selección. «Mis proyectos» conserva la estrella y deja de usar el ámbar como relleno.
+- **Ordenar:** botón con borde y un punto naranja cuando no está en el orden por defecto.
+- **Selector de formato al compartir:** sigue siendo un control segmentado.
+- **Grados del formulario:** el grado oficial lleva borde `acento` y el elegido va en `elegido`.
+- **Cargando:** mantiene el color pleno, suma una ruedita y cambia el texto («Guardando…», «Enviando…», «Armando imagen…»). Bloquea un segundo toque.
+- **Deshabilitado:** casi nunca. El botón queda activo y al tocarlo avisa qué falta.
+- **Proyecto:** cambia al instante (optimista) y nunca muestra «Guardando». Si la base falla, vuelve atrás y avisa con un toast.
+- **Al apretar:** se hunde 1 px (`translate-y-px`) y se oscurece un poco.
+- **Con teclado:** anillo naranja.
+
+### Íconos y ancho
+
+- El ícono va a la izquierda del texto: 18 px en botones de 44 y 20 px en el héroe.
+- Los botones de solo ícono llevan siempre `aria-label`.
+- El héroe ocupa todo el ancho, salvo cuando comparte fila con Proyecto.
+- En el pie de los formularios, Cancelar ocupa su ancho y la acción principal el resto.
+
+## 5. Card
+
+| Tipo | Regla |
+|---|---|
+| Tarjeta con foto (vía de la lista) | Foto de 84 px a la izquierda. Sobre la foto, solo el grado: pastilla mediana en V11, triángulo en la esquina en Realization. El estado y el veredicto van en la columna de texto. Toda la tarjeta se toca y al apretarla se hunde. Sin flechita |
+| Tarjeta informativa (Sobre la vía, La gente dice, formulario) | Fondo `superficie`, margen de 12, sin borde ni sombra |
+| Tarjeta principal | Igual que las demás. Se destaca con el número grande (Barlow Condensed) y la etiqueta del veredicto con ícono y texto. Sin fondo de color ni franja lateral. En el histograma, la barra del consenso va en `texto` |
+| Totales (Mi escalada) | Tres iguales, en `superficie`, con el número en Barlow Condensed grande. El máximo grado va en su pastilla. Ninguno relleno de naranja |
+| Bloque de lista (encadenes, proyectos) | Una sola tarjeta con separadores entre filas. Filas de 44 px como mínimo |
+| Vacío («Todavía no marcaste…») | Tarjeta `superficie` con texto en `texto-suave`, sin borde punteado |
+
+## 6. Badge
+
+### Grado
+
+| | V11 | Realization |
+|---|---|---|
+| Oficial | Pastilla llena `elegido` (negra en claro, crema en oscuro) | Pastilla llena del color del grado. En la lista, el triángulo |
+| Opinión de una persona | La misma pastilla, solo con borde de 1,5 px en `texto` | Borde, con flecha y sensación: «↑ Duro», «– Normal», «↓ Suave» |
+
+- **Tamaños:** chico de 20 px (filas, proyectos), mediano de 24 (foto de la lista) y grande de 36 (foto de la vía).
+- **Forma:** Barlow Condensed 800 y radio de 6 px.
+- **Sobre una foto:** anillo blanco de 2 px.
+
+### Etiquetas
+
+| Variante | Aspecto | Casos |
+|---|---|---|
+| Informativa | Fondo `relleno-gris`, texto `texto`, ícono a la izquierda | Nueva (destellos), veredicto (↑ más dura · ↓ más blanda · ✓ bien graduada), Sin opiniones (en `texto-suave`), estilo («De primero»), cantidad («28»), Desmontada (ícono de archivo) |
+| Personal | Sin fondo, texto en negrita 12 px con un ícono de 15 px de color | ✓ Hice top / Encadenada (`ok`), ★ Proyecto (`estrella`) |
+
+- **Medida:** 20 px de alto, 6 px de margen a los costados, radio de 6, letra de 11 px en minúscula normal.
+- **Veredicto en la lista:** versión corta, solo el ícono y la frase («↑ Parece más dura», «✓ Se siente normal»). El grado de consenso y la cantidad de opiniones se ven en la pantalla de la vía.
+- **Sector:** texto común, sin etiqueta.
+
+## 7. Usos correctos e incorrectos
+
+| ✓ Correcto | ✗ Incorrecto |
+|---|---|
+| Un solo héroe naranja por pantalla | Dos botones naranjas compitiendo |
+| Proyecto con borde al lado del héroe | Proyecto en gris, igual que Cancelar |
+| Filtro elegido en negro | Filtro elegido en naranja o amarillo |
+| «6b» oficial lleno y «6b+» opinado con borde | Opinión y grado oficial con la misma pastilla |
+| Veredicto con flecha y texto | Veredicto distinguido solo por color de fondo |
+| «Hice top» con tilde verde junto a un bloque rojo | Etiqueta roja de «más dura» junto a un bloque rojo de Realization |
+| Total destacado por el tamaño del número | Total relleno de naranja (parece botón) |
+| Estado al costado de la foto | Etiqueta de estado tapando la presa de salida |
+| Veredicto corto en la lista | Veredicto con grado, votos y estrellas apretados en la tarjeta |
+| Ruedita y «Guardando…» con color pleno | Botón atenuado sin explicación |
+
+## Pendientes observados en el boceto
+
+- «Nueva» aparece en todas las tarjetas cuando todo el gimnasio es nuevo (hoy, Realization). A evaluar: mostrarla solo los primeros días o solo en las vías que no escalaste.
+- En modo oscuro la pastilla crema del grado es lo más brillante de la pantalla. Se aceptó así.
