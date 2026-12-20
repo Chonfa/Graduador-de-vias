@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { ArrowLeft, BadgeCheck, Maximize2 } from 'lucide-react'
+import { ArrowLeft, BadgeCheck, Maximize2, Share } from 'lucide-react'
 import { toast } from 'sonner'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
@@ -19,9 +19,12 @@ import { estiloPresa } from '@/lib/colores'
 import { usePuedeCargar } from '@/lib/permisos'
 import { rpc, urlFoto } from '@/lib/supabase'
 import { hace, plural, t } from '@/lib/textos'
-import { iniciales, tono } from '@/lib/yo'
+import { esMio, iniciales, tono } from '@/lib/yo'
 import { cn } from '@/lib/utils'
 import type { Encadene, Gimnasio, ViaConDatos } from '@/lib/tipos'
+
+// La imagen para compartir se arma con un módulo aparte que se baja recién al usarlo.
+const Compartir = lazy(() => import('@/components/Compartir'))
 
 export function Via() {
   const { id = '' } = useParams()
@@ -43,6 +46,7 @@ export function Via() {
 function Detalle({ v, g }: { v: ViaConDatos; g?: Gimnasio }) {
   const [opinando, setOpinando] = useState(false)
   const [verFoto, setVerFoto] = useState(false)
+  const [compartiendo, setCompartiendo] = useState<Encadene | null>(null)
   const color = colorGrado(g, v.grado)
   const cuando = hace(v.creada)
   const armado = (v.armador ? `${t('armadaPor', g)} ${v.armador} · ` : `${t('armada', g)} `) + (/^\d/.test(cuando) ? `el ${cuando}` : cuando)
@@ -103,7 +107,7 @@ function Detalle({ v, g }: { v: ViaConDatos; g?: Gimnasio }) {
       )}
 
       {opinando
-        ? <FormEncadene v={v} g={g} alCerrar={() => setOpinando(false)} />
+        ? <FormEncadene v={v} g={g} alCerrar={() => setOpinando(false)} alCompartir={setCompartiendo} />
         : (
           <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom)+.75rem)] z-10">
             <Button size="lg" className="h-12 w-full text-base shadow-lg shadow-primary/25" onClick={() => setOpinando(true)}>
@@ -112,8 +116,14 @@ function Detalle({ v, g }: { v: ViaConDatos; g?: Gimnasio }) {
           </div>
         )}
 
-      <Encadenes v={v} g={g} />
+      <Encadenes v={v} g={g} alCompartir={setCompartiendo} />
       <Desmontar v={v} g={g} />
+
+      {compartiendo && (
+        <Suspense>
+          <Compartir v={v} g={g} e={compartiendo} alCerrar={() => setCompartiendo(null)} />
+        </Suspense>
+      )}
 
       <Dialog open={verFoto} onOpenChange={setVerFoto}>
         <DialogContent className="max-w-[calc(100%-1rem)] border-0 bg-black p-0 sm:max-w-3xl" onClick={() => setVerFoto(false)}>
@@ -125,7 +135,7 @@ function Detalle({ v, g }: { v: ViaConDatos; g?: Gimnasio }) {
   )
 }
 
-function Encadenes({ v, g }: { v: ViaConDatos; g?: Gimnasio }) {
+function Encadenes({ v, g, alCompartir }: { v: ViaConDatos; g?: Gimnasio; alCompartir: (e: Encadene) => void }) {
   return (
     <section>
       <h2 className="mb-2 font-heading text-2xl font-extrabold uppercase">
@@ -133,14 +143,14 @@ function Encadenes({ v, g }: { v: ViaConDatos; g?: Gimnasio }) {
       </h2>
       {v.encadenes.length ? (
         <Card className="gap-0 py-0"><ul className="divide-y">
-          {v.encadenes.map((e) => <FilaEncadene key={e.id} e={e} g={g} />)}
+          {v.encadenes.map((e) => <FilaEncadene key={e.id} e={e} g={g} alCompartir={alCompartir} />)}
         </ul></Card>
       ) : <p className="text-muted-foreground">{t('sinEncadenes', g)}</p>}
     </section>
   )
 }
 
-function FilaEncadene({ e, g }: { e: Encadene; g?: Gimnasio }) {
+function FilaEncadene({ e, g, alCompartir }: { e: Encadene; g?: Gimnasio; alCompartir: (e: Encadene) => void }) {
   const h = tono(e.escalador)
   return (
     <li className="flex gap-3 p-3.5">
@@ -163,6 +173,11 @@ function FilaEncadene({ e, g }: { e: Encadene; g?: Gimnasio }) {
         <span className={cn('h-fit shrink-0 rounded-md bg-foreground px-2 py-0.5 font-heading text-lg font-bold text-background')}>
           {textoOpinion(g, e.grado_sugerido)}
         </span>
+      )}
+      {esMio(e) && (
+        <Button variant="ghost" size="icon" className="shrink-0 text-muted-foreground" aria-label="Compartir" onClick={() => alCompartir(e)}>
+          <Share />
+        </Button>
       )}
     </li>
   )

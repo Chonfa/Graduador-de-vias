@@ -1,18 +1,19 @@
 import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { useRefrescar } from '@/lib/datos'
+import { CLAVE_DATOS, useRefrescar } from '@/lib/datos'
 import { SENSACIONES, nombreGrado, textoEstilo, textoOpinion } from '@/lib/grados'
 import { guardar } from '@/lib/almacen'
 import { rpc } from '@/lib/supabase'
-import { plural, t } from '@/lib/textos'
+import { normalizar, plural, t } from '@/lib/textos'
 import { nombreGuardado } from '@/lib/yo'
 import { cn } from '@/lib/utils'
-import type { Gimnasio, ViaConDatos } from '@/lib/tipos'
+import type { Datos, Encadene, Gimnasio, ViaConDatos } from '@/lib/tipos'
 
 const Opcional = () => <span className="font-normal text-muted-foreground">(opcional)</span>
 
@@ -26,8 +27,11 @@ function Opcion({ activo, onClick, children, className }: { activo: boolean; onC
   )
 }
 
-export function FormEncadene({ v, g, alCerrar }: { v: ViaConDatos; g?: Gimnasio; alCerrar: () => void }) {
+export function FormEncadene({ v, g, alCerrar, alCompartir }: {
+  v: ViaConDatos; g?: Gimnasio; alCerrar: () => void; alCompartir: (e: Encadene) => void
+}) {
   const refrescar = useRefrescar()
+  const cliente = useQueryClient()
   const [nombre, setNombre] = useState(nombreGuardado() || '')
   const [estilo, setEstilo] = useState('')
   const [grado, setGrado] = useState('')
@@ -58,7 +62,12 @@ export function FormEncadene({ v, g, alCerrar }: { v: ViaConDatos; g?: Gimnasio;
         grado_sugerido: grado, estrellas: estrellas || null, comentario,
       })
       await refrescar()
-      toast.success('¡Gracias! Tu opinión quedó guardada')
+      // Recién opinó: el aviso ofrece compartirlo, sin interrumpir.
+      const datos = cliente.getQueryData<Datos>(CLAVE_DATOS)
+      const mia = datos?.encadenes.find((x) => x.via_id === v.id && normalizar(x.escalador) === normalizar(nombre))
+      toast.success('¡Gracias! Tu opinión quedó guardada', mia && {
+        duration: 7000, action: { label: 'Compartir', onClick: () => alCompartir(mia) },
+      })
       alCerrar()
     } catch (err) {
       setError((err as Error).message)
