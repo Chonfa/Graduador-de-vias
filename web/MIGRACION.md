@@ -36,7 +36,7 @@ Cada fase se prueba contra los datos reales (solo lectura) y se sube a la rama.
 | 3 | **Compartir**: imagen para historias (canvas, los 3 diseños) y texto | ✅ (se baja aparte, ~4 KB, recién al usarlo) |
 | 4 | **Cargar vía**: foto (achicar y subir), colores de presas, validaciones | ✅ (se baja aparte, ~3 KB) |
 | 5 | **Cuentas**: login con Google, perfil, «Mi escalada» (estadísticas, proyectos, encadenes), admins, sugerencias | ✅ (supabase-js se baja aparte al arrancar, sin frenar la primera pantalla; comparte la sesión con la app actual) |
-| 6 | **PWA**: vite-plugin-pwa (instalar, abrir sin señal, versiones sin «cerrá y volvé a abrir»), privacidad y términos | ⏳ |
+| 6 | **PWA**: vite-plugin-pwa (instalar, abrir sin señal, versiones sin «cerrá y volvé a abrir»), privacidad y términos | ✅ (aviso «Actualizar» en vez de recargar sola; fotos vistas quedan guardadas; privacidad y términos siguen siendo las páginas de la raíz) |
 | 7 | **Calidad**: tests (Vitest para la lógica, Playwright para los recorridos), lint y build en GitHub Actions | ⏳ |
 | 8 | **Cambio final**: publicar con GitHub Actions, sacar la app vieja de la raíz | ⏳ |
 
