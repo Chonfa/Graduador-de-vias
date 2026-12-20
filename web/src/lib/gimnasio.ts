@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { leer, guardar } from './almacen'
+import { cambiarFiltros } from './filtros'
 import type { Datos, Gimnasio } from './tipos'
 
 // El gimnasio elegido se recuerda en este celular (misma clave que la app anterior).
@@ -10,6 +11,8 @@ export function elegirGimnasio(id: string) {
   if (id === elegido) return
   elegido = id
   guardar('gimnasio', id)
+  // Las dificultades y los sectores son de cada gimnasio: al cambiar, se borran.
+  cambiarFiltros({ grados: [], sector: '' })
   avisar.forEach((f) => f())
 }
 

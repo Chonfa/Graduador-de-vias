@@ -145,3 +145,17 @@ test('cambiar de gimnasio desde una vía lleva a la lista', async ({ page, gimna
   await expect(page).toHaveURL(/#\/$/)
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Bloques actuales')
 })
+
+test('cambiar de gimnasio borra el filtro de dificultad', async ({ page, gimnasio }) => {
+  await gimnasio('v11')
+  await page.getByRole('button', { name: 'Filtrar por dificultad' }).click()
+  await page.getByRole('menuitemcheckbox', { name: /6b\+/ }).click()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('main ul li a')).toHaveCount(1)
+  for (const [nombre, cuantas] of [[/Realization/, 3], [/V11/, 2]] as const) {
+    await page.getByRole('button', { name: 'Cambiar de gimnasio' }).click()
+    await page.getByRole('menuitem', { name: nombre }).click()
+    await expect(page.locator('main ul li a')).toHaveCount(cuantas)
+  }
+  await expect(page.getByRole('button', { name: 'Filtrar por dificultad' })).toBeVisible()
+})
