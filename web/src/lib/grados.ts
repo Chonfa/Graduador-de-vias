@@ -77,3 +77,21 @@ export const ORDENES = {
     b.estrellas - a.estrellas || b.estrellas_votos - a.estrellas_votos || b.creada.localeCompare(a.creada),
 }
 export type Orden = keyof typeof ORDENES
+
+/** "6b", o en boulder "bloque negro" (para "¿Cómo te pareció para ser un …?"). */
+export const nombreGrado = (v: Via, g?: Gimnasio) => (g?.tipo === 'boulder' ? `bloque ${v.grado.toLowerCase()}` : v.grado)
+
+/** Cómo se muestra lo que opinó alguien: el grado, o Suave / Normal / Duro. */
+export const textoOpinion = (g: Gimnasio | undefined, opinion: string) => (porSensacion(g) ? SENSACIONES[opinion] || opinion : opinion)
+
+export function textoDiferencia(d: number) {
+  if (d === 0) return 'Coincide con lo marcado'
+  const n = String(Math.abs(d)).replace('.', ',')
+  return `${d > 0 ? '+' : '−'}${n} ${Math.abs(d) === 1 ? 'grado' : 'grados'} respecto a lo marcado`
+}
+
+/** Cómo se muestra cada estilo de encadene. Qué estilos se preguntan lo decide cada gimnasio. */
+const ESTILOS: Record<string, string> = { top: 'De top', primero: 'De primero' }
+export const textoEstilo = (estilo: string | null) => (estilo ? ESTILOS[estilo] || estilo : '')
+
+export const promedio = (v: { estrellas: number }) => String(Math.round(v.estrellas * 10) / 10).replace('.', ',')

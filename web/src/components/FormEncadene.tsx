@@ -1,0 +1,134 @@
+import { useState } from 'react'
+import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { useRefrescar } from '@/lib/datos'
+import { SENSACIONES, nombreGrado, textoEstilo, textoOpinion } from '@/lib/grados'
+import { guardar } from '@/lib/almacen'
+import { rpc } from '@/lib/supabase'
+import { plural, t } from '@/lib/textos'
+import { nombreGuardado } from '@/lib/yo'
+import { cn } from '@/lib/utils'
+import type { Gimnasio, ViaConDatos } from '@/lib/tipos'
+
+const Opcional = () => <span className="font-normal text-muted-foreground">(opcional)</span>
+
+/** Botón de una sola opción (estilo, grado, sensación). */
+function Opcion({ activo, onClick, children, className }: { activo: boolean; onClick: () => void; children: React.ReactNode; className?: string }) {
+  return (
+    <Button type="button" variant="outline" aria-pressed={activo} onClick={onClick}
+      className={cn('h-10 flex-1 font-semibold', activo && 'border-foreground bg-foreground text-background hover:bg-foreground/90 hover:text-background', className)}>
+      {children}
+    </Button>
+  )
+}
+
+export function FormEncadene({ v, g, alCerrar }: { v: ViaConDatos; g?: Gimnasio; alCerrar: () => void }) {
+  const refrescar = useRefrescar()
+  const [nombre, setNombre] = useState(nombreGuardado() || '')
+  const [estilo, setEstilo] = useState('')
+  const [grado, setGrado] = useState('')
+  const [estrellas, setEstrellas] = useState(0)
+  const [comentario, setComentario] = useState('')
+  const [error, setError] = useState('')
+  const [enviando, setEnviando] = useState(false)
+
+  const estilos = g?.estilos || []
+  const grados = g?.grados || []
+  // Botones con los 7 grados alrededor del marcado; el resto queda en el desplegable.
+  // Si el gimnasio pide la sensación, son tres botones: Suave, Normal, Duro.
+  const i = grados.indexOf(v.grado)
+  const desde = Math.max(0, Math.min(i - 3, grados.length - 7))
+  const cercanos = v.sensacion ? Object.keys(SENSACIONES) : grados.slice(desde, desde + 7)
+  const otros = v.sensacion ? [] : grados.filter((x) => !cercanos.includes(x))
+
+  async function enviar(e: React.FormEvent) {
+    e.preventDefault()
+    setError('')
+    if (!nombre.trim()) return setError('Falta tu nombre')
+    if (estilos.length && !estilo) return setError(`Elegí ${t('comoEncadenaste', g).slice(1, -1).toLowerCase()}`)
+    setEnviando(true)
+    try {
+      guardar('escalador', nombre.trim())
+      await rpc('encadenar', {
+        via_id: v.id, escalador: nombre.trim(), estilo: estilo || null,
+        grado_sugerido: grado, estrellas: estrellas || null, comentario,
+      })
+      await refrescar()
+      toast.success('¡Gracias! Tu opinión quedó guardada')
+      alCerrar()
+    } catch (err) {
+      setError((err as Error).message)
+      setEnviando(false)
+    }
+  }
+
+  return (
+    <Card id="form-encadene" className="scroll-mt-20">
+      <CardHeader><CardTitle className="font-heading text-2xl font-extrabold uppercase">¡Bien ahí! Contanos</CardTitle></CardHeader>
+      <CardContent>
+        <form onSubmit={enviar} className="grid gap-5">
+          <div className="grid gap-2">
+            <Label htmlFor="escalador">Tu nombre</Label>
+            <Input id="escalador" value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={60} autoComplete="nickname" autoFocus={!nombre} />
+          </div>
+
+          {estilos.length > 0 && (
+            <div className="grid gap-2">
+              <Label>{t('comoEncadenaste', g)}</Label>
+              <div className="flex gap-2" role="radiogroup">
+                {estilos.map((x) => <Opcion key={x} activo={estilo === x} onClick={() => { setEstilo(x); setError('') }}>{textoEstilo(x)}</Opcion>)}
+              </div>
+            </div>
+          )}
+
+          <div className="grid gap-2">
+            <Label>{v.sensacion ? `¿Cómo te pareció para ser un ${nombreGrado(v, g)}?` : '¿Qué grado pensás que es?'} <Opcional /></Label>
+            <div className={cn('grid gap-2', v.sensacion ? 'grid-cols-3' : 'grid-cols-4')}>
+              {cercanos.map((x) => (
+                // Tocar otra vez el elegido lo borra (es opcional).
+                <Opcion key={x} activo={grado === x} onClick={() => setGrado(grado === x ? '' : x)}
+                  className={cn(x === v.grado && !v.sensacion && 'border-primary')}>
+                  {textoOpinion(g, x)}
+                </Opcion>
+              ))}
+              {otros.length > 0 && (
+                <Select value={otros.includes(grado) ? grado : ''} onValueChange={setGrado}>
+                  <SelectTrigger className="h-10 w-full font-semibold" aria-label="Otro grado"><SelectValue placeholder="Otro…" /></SelectTrigger>
+                  <SelectContent>{otros.map((x) => <SelectItem key={x} value={x}>{x}</SelectItem>)}</SelectContent>
+                </Select>
+              )}
+            </div>
+          </div>
+
+          <div className="grid gap-2">
+            <Label>{t('queTePareció', g)} <Opcional /></Label>
+            <div className="flex gap-1" role="group" aria-label="Puntaje de 1 a 5 estrellas">
+              {[1, 2, 3, 4, 5].map((n) => (
+                // Tocar la misma estrella otra vez borra el puntaje.
+                <button key={n} type="button" aria-label={plural(n, 'estrella', 'estrellas')} aria-pressed={n === estrellas}
+                  onClick={() => setEstrellas(estrellas === n ? 0 : n)}
+                  className={cn('text-4xl leading-none transition-colors', n <= estrellas ? 'text-amber-500' : 'text-muted-foreground/25')}>★</button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid gap-2">
+            <Label htmlFor="comentario">Comentario <Opcional /></Label>
+            <Input id="comentario" value={comentario} onChange={(e) => setComentario(e.target.value)} maxLength={500}
+              placeholder="Ej: el crux es mucho más duro que el resto" />
+          </div>
+
+          {error && <p role="alert" className="text-sm font-medium text-destructive">{error}</p>}
+          <div className="flex gap-2">
+            <Button type="button" variant="secondary" size="lg" className="h-11" onClick={alCerrar}>Cancelar</Button>
+            <Button type="submit" size="lg" className="h-11 flex-1" disabled={enviando}>{enviando ? 'Enviando…' : 'Enviar opinión'}</Button>
+          </div>
+        </form>
+      </CardContent>
+    </Card>
+  )
+}

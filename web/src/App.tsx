@@ -6,6 +6,7 @@ import { Encabezado } from '@/components/Encabezado'
 import { NavAbajo } from '@/components/NavAbajo'
 import { Lista } from '@/pantallas/Lista'
 import { Pendiente } from '@/pantallas/Pendiente'
+import { Via } from '@/pantallas/Via'
 import { ElegirGimnasio } from '@/pantallas/ElegirGimnasio'
 import { useDatos } from '@/lib/datos'
 import { gimnasioActual, useGimnasioId } from '@/lib/gimnasio'
@@ -36,6 +37,7 @@ export default function App() {
         <Routes>
           <Route element={<Marco />}>
             <Route index element={<Lista />} />
+            <Route path="via/:id" element={<Via />} />
             <Route path="gimnasio/:id" element={<ElegirGimnasio />} />
             <Route path="*" element={<Pendiente />} />
           </Route>

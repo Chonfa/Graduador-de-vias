@@ -32,7 +32,7 @@ Cada fase se prueba contra los datos reales (solo lectura) y se sube a la rama.
 |---|------|--------|
 | 0 | Base: proyecto, tema (naranja + Barlow), capa de datos tipada, router, encabezado con cambio de gimnasio, barra de abajo, modo oscuro | ✅ |
 | 1 | **Lista**: filtros (sector, color, sin encadenar, desmontadas), orden, tarjetas, triángulo de dificultad | ✅ (falta «Mis proyectos», va con cuentas) |
-| 2 | **Vía**: foto + visor, consenso y gráfico, encadenes, formulario de opinión, desmontar, proyecto | ⏳ |
+| 2 | **Vía**: foto + visor, consenso y gráfico, encadenes, formulario de opinión, desmontar | ✅ (el botón Proyecto y opinar con cuenta van con cuentas; compartir, en la fase 3) |
 | 3 | **Compartir**: imagen para historias (canvas) y texto | ⏳ |
 | 4 | **Cargar vía**: foto (achicar y subir), colores de presas, validaciones | ⏳ |
 | 5 | **Cuentas**: login con Google, perfil, «Mi escalada» (estadísticas, proyectos, encadenes), admins, sugerencias | ⏳ |

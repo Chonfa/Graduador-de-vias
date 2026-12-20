@@ -19,6 +19,20 @@ const TEXTOS = {
   sinEncadenar: ['Sin encadenar', 'Sin hacer'],
   nueva: ['Nueva', 'Nuevo'],
   navVias: ['Vías', 'Bloques'],
+  laEncadene: ['La encadené', 'Hice top'],
+  comoEncadenaste: ['¿Cómo la encadenaste?', '¿Cómo lo encadenaste?'],
+  queTePareció: ['¿Qué te pareció la vía?', '¿Qué te pareció el bloque?'],
+  armadaPor: ['Armada por', 'Armado por'],
+  armada: ['Armada', 'Armado'],
+  desmontada: ['Desmontada', 'Desmontado'],
+  sobre: ['Sobre la vía', 'Sobre el bloque'],
+  inicio: ['Inicio de la vía', 'Inicio del bloque'],
+  encadenes: ['Encadenes', 'Tops'],
+  sinEncadenes: ['Sin encadenes todavía.', 'Nadie hizo top todavía.'],
+  noEncontrada: ['Vía no encontrada', 'Bloque no encontrado'],
+  marcarDesmontada: ['Marcar como desmontada', 'Marcar como desmontado'],
+  marcadaDesmontada: ['Vía marcada como desmontada', 'Bloque marcado como desmontado'],
+  activadaDeNuevo: ['Vía activada de nuevo', 'Bloque activado de nuevo'],
 } as const
 
 export type ClaveTexto = keyof typeof TEXTOS

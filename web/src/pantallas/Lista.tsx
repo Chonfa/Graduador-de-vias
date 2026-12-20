@@ -11,10 +11,9 @@ import { useDatos } from '@/lib/datos'
 import { cambiarFiltros, useFiltros } from '@/lib/filtros'
 import { gimnasioActual, useGimnasioId } from '@/lib/gimnasio'
 import { ORDENES, conConsenso, colorGrado, textoSobre, type Orden } from '@/lib/grados'
-import { normalizar, plural, t } from '@/lib/textos'
-import { leer } from '@/lib/almacen'
+import { plural, t } from '@/lib/textos'
+import { esMio, nombreGuardado } from '@/lib/yo'
 import { cn } from '@/lib/utils'
-import type { Encadene } from '@/lib/tipos'
 
 /** Botón tipo pastilla para los filtros (sectores, «Sin encadenar», «Desmontadas»). */
 function Chip({ activo, onClick, children, className }: { activo: boolean; onClick: () => void; children: React.ReactNode; className?: string }) {
@@ -26,18 +25,12 @@ function Chip({ activo, onClick, children, className }: { activo: boolean; onCli
   )
 }
 
-// Una opinión es "mía" si la hice con el nombre que usé en este celular.
-// TODO (fase de cuentas): con cuenta, comparar por usuario_id.
-function esMio(e: Encadene, nombre: string | null) {
-  return !e.usuario_id && !!nombre && normalizar(e.escalador) === normalizar(nombre)
-}
-
 export function Lista() {
   const { data, isPending } = useDatos()
   const g = gimnasioActual(data, useGimnasioId())
   const filtro = useFiltros()
   const [verColores, setVerColores] = useState(!!filtro.grado)
-  const nombre = leer('escalador')
+  const nombre = nombreGuardado()
   const conocido = !!nombre
 
   const vias = useMemo(
