@@ -27,7 +27,13 @@ const COLORES = [
 const COLORES_EXTRA = [
   ['Marmolado', 'marmol', '#9ea3a9',
     'radial-gradient(circle at 70% 30%, #e3e5e8 0 14%, transparent 15%), linear-gradient(135deg, #6b7076 0 30%, #c8ccd0 30% 48%, #80858b 48% 68%, #d4d7da 68%)'],
-  // Blocar: casco negro arriba y madera laminada (vetas) abajo.
+  ['Fucsia', 'fucsi', '#e6007e'],
+  // Arrampicata: naranja flúo, tirando a rojo.
+  ['Arrampicata', 'arrampicat', '#ff4a1c'],
+  // Blocar: casco (negro o blanco) arriba y madera laminada (vetas) abajo.
+  // La blanca va primero para que «blocar blanca» escrito a mano no se tome como la negra.
+  ['Blocar blanca', 'blocar blanc', '#ece8df',
+    'linear-gradient(160deg, #f4f2ec 0 46%, transparent 46%), repeating-linear-gradient(160deg, #d9b98a 0 3px, #b98d5a 3px 4px, #e6cca3 4px 7px)'],
   ['Blocar', 'blocar', '#2b2b2b',
     'linear-gradient(160deg, #1f1f1f 0 46%, transparent 46%), repeating-linear-gradient(160deg, #d9b98a 0 3px, #b98d5a 3px 4px, #e6cca3 4px 7px)'],
 ];
@@ -107,7 +113,7 @@ const textoEstilo = (estilo) => ESTILOS[estilo] || estilo || '';
 const ICONO_PRESA ='<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 22c-2-6 2-14 9-15 6-1 12 3 11 9-1 5-5 6-8 9-3 3-10 3-12-3z"/></svg>';
 
 // Filtros de la lista: se mantienen al ir y volver de una vía.
-const filtro = { texto: '', sector: '', desmontadas: false, sinEncadenar: false, proyectos: false, orden: leerOrden() };
+const filtro = { grado: '', sector: '', desmontadas: false, sinEncadenar: false, proyectos: false, orden: leerOrden() };
 const DIAS_NUEVA = 7; // una vía se marca como «Nueva» durante su primera semana
 
 // Cómo ordenar la lista. Los empates se desempatan por las más nuevas primero.
@@ -247,6 +253,7 @@ function elegirGimnasio(id) {
   } catch {}
   // Al cambiar de gimnasio los filtros de la lista no tienen sentido.
   filtro.sector = '';
+  filtro.grado = '';
   pintarMarca();
 }
 
@@ -531,9 +538,9 @@ async function vistaLista() {
   const vista = vistaActual;
   app.replaceChildren(plantilla('t-lista'));
   const ul = document.getElementById('vias');
-  const buscar = document.getElementById('buscar');
   const filtros = document.getElementById('filtros');
-  buscar.value = filtro.texto;
+  const btnColor = document.getElementById('btn-color');
+  const filaColores = document.getElementById('colores');
   let vias = [];
   let mias = new Set(); // vías que encadené (con mi cuenta o con mi nombre en este celular)
   // Sin cuenta ni nombre guardado no sabemos quién sos: no se muestran marcas ni el filtro.
@@ -551,7 +558,38 @@ async function vistaLista() {
     pintar();
   }
 
+  // Filtro por color: solo en gimnasios con grados de colores (config.colores).
+  // El botón abre una fila con un círculo por grado y cuántos hay de cada uno.
+  function pintarColores() {
+    const colores = gimnasio()?.config?.colores;
+    btnColor.hidden = !colores;
+    if (!colores) {
+      filtro.grado = '';
+      filaColores.hidden = true;
+      return;
+    }
+    const grados = escala();
+    if (!grados.includes(filtro.grado)) filtro.grado = '';
+    const activa = filtro.desmontadas ? '0' : '1';
+    const cuantos = (g) => vias.filter((v) => v.activa === activa && v.grado === g).length;
+    const muestra = btnColor.querySelector('.muestra-colores');
+    muestra.style.background = filtro.grado
+      ? colores[filtro.grado]
+      : `conic-gradient(${grados.map((g, i) => `${colores[g]} ${(i / grados.length) * 100}% ${((i + 1) / grados.length) * 100}%`).join(', ')})`;
+    btnColor.setAttribute('aria-pressed', !filaColores.hidden);
+    btnColor.classList.toggle('activa', !!filtro.grado);
+    btnColor.title = filtro.grado ? `Filtrando: ${filtro.grado}` : 'Filtrar por color';
+    btnColor.setAttribute('aria-label', btnColor.title);
+    filaColores.classList.toggle('atenuada', !!filtro.grado);
+    filaColores.innerHTML = grados.map((g) => {
+      const n = cuantos(g);
+      return `<button type="button" class="bolita" data-grado="${esc(g)}" aria-pressed="${g === filtro.grado}"
+        aria-label="${esc(g)}: ${n}" title="${esc(g)}"${estiloGrado({ gimnasio_id: gimnasioId, grado: g })}>${n}</button>`;
+    }).join('');
+  }
+
   function pintarFiltros() {
+    pintarColores();
     // Los sectores del gimnasio, más cualquier otro que haya quedado cargado a mano antes.
     const fijos = gimnasio()?.sectores || [];
     const otros = [...new Set(vias.map((v) => v.sector).filter((s) => s && !fijos.includes(s)))].sort();
@@ -573,19 +611,18 @@ async function vistaLista() {
   }
 
   function pintar() {
-    const q = normalizar(filtro.texto);
     const activa = filtro.desmontadas ? '0' : '1';
     const filtradas = vias.filter((v) => v.activa === activa &&
       (!filtro.sector || v.sector === filtro.sector) &&
       (!filtro.sinEncadenar || !conocido() || !mias.has(v.id)) &&
       (!filtro.proyectos || proyectos.has(v.id)) &&
-      normalizar([tituloVia(v), v.sector, v.color, v.grado, v.armador].join(' ')).includes(q))
+      (!filtro.grado || v.grado === filtro.grado))
       .sort(ORDENES[filtro.orden]);
 
     if (!filtradas.length) {
       ul.innerHTML = !vias.length
         ? `<li class="vacio-grande">${ICONO_PRESA}<p>${t('noHay')}</p>${puedeCargar() ? `<a href="#/nueva" class="boton">${t('cargarPrimera')}</a>` : ''}</li>`
-        : filtro.sinEncadenar && !filtro.texto && !filtro.desmontadas
+        : filtro.sinEncadenar && !filtro.grado && !filtro.desmontadas
           ? `<li class="vacio-grande">${ICONO_PRESA}<p>${t('todas')}${filtro.sector ? ` en ${esc(filtro.sector)}` : ''}!</p></li>`
           : `<li class="vacio-grande">${ICONO_PRESA}<p>${t('noCoinciden')}</p></li>`;
       return;
@@ -625,30 +662,21 @@ async function vistaLista() {
     pintar();
   });
 
-  buscar.addEventListener('input', () => {
-    filtro.texto = buscar.value;
+  // Cerrar la fila de colores saca el filtro, para que no queden bloques ocultos sin que se note.
+  btnColor.addEventListener('click', () => {
+    filaColores.hidden = !filaColores.hidden;
+    if (filaColores.hidden) filtro.grado = '';
+    pintarColores();
     pintar();
   });
-  // El buscador queda escondido detrás de la lupa (salvo que ya haya algo buscado).
-  // Cerrarlo borra la búsqueda para que no queden vías ocultas sin que se note.
-  const btnBuscar = document.getElementById('btn-buscar');
-  const cajaBuscar = buscar.closest('.buscador');
-  const mostrarBuscador = (si) => {
-    cajaBuscar.hidden = !si;
-    btnBuscar.setAttribute('aria-pressed', si);
-  };
-  mostrarBuscador(!!filtro.texto);
-  btnBuscar.addEventListener('click', () => {
-    if (cajaBuscar.hidden) {
-      mostrarBuscador(true);
-      buscar.focus();
-    } else {
-      mostrarBuscador(false);
-      if (filtro.texto) {
-        filtro.texto = buscar.value = '';
-        pintar();
-      }
-    }
+  filaColores.hidden = !filtro.grado;
+  filaColores.addEventListener('click', (e) => {
+    const b = e.target.closest('.bolita');
+    if (!b) return;
+    // Tocar el color elegido lo desmarca.
+    filtro.grado = filtro.grado === b.dataset.grado ? '' : b.dataset.grado;
+    pintarColores();
+    pintar();
   });
   filtros.addEventListener('click', (e) => {
     const b = e.target.closest('.filtro');

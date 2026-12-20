@@ -95,9 +95,18 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 /* El select queda invisible encima del botón: al tocarlo se abre la lista nativa del celular. */
 .orden select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; padding: 0; }
 @media (max-width: 360px) { .intro { gap: 6px; } .intro h1 { font-size: 1.35rem; } .herramienta { width: 36px; height: 36px; } }
-.buscador { position: relative; margin-bottom: 10px; }
-.buscador svg { position: absolute; left: 14px; top: 50%; width: 20px; height: 20px; transform: translateY(-50%); color: var(--muted); }
-.buscador input { padding-left: 44px; border-radius: 12px; }
+/* Filtro por color (gimnasios con grados de colores) */
+.muestra-colores { width: 20px; height: 20px; border-radius: 50%; box-shadow: 0 0 0 2px var(--card), 0 0 0 3px rgb(0 0 0 / .15); }
+.boton-color.activa .muestra-colores, .boton-color[aria-pressed=true] .muestra-colores { box-shadow: 0 0 0 2px var(--text), 0 0 0 3px rgb(255 255 255 / .4); }
+.fila-colores { display: flex; gap: 10px; overflow-x: auto; padding: 4px 4px 6px; margin: -2px -4px 8px; scrollbar-width: none; }
+.fila-colores::-webkit-scrollbar { display: none; }
+.bolita {
+  flex: none; width: 40px; height: 40px; border-radius: 50%; border: 0; padding: 0; cursor: pointer;
+  display: grid; place-items: center; font: 700 .85rem/1 inherit; background: var(--soft); color: var(--text);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / .12); transition: opacity .15s;
+}
+.bolita[aria-pressed=true] { outline: 3px solid var(--text); outline-offset: 2px; }
+.atenuada .bolita:not([aria-pressed=true]) { opacity: .35; }
 .filtros { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 10px; scrollbar-width: none; }
 .filtros::-webkit-scrollbar { display: none; }
 .filtro {

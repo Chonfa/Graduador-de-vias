@@ -60,16 +60,20 @@ insert into gimnasios (id, nombre, tipo, grados, estilos, sectores, config, orde
   '{}',
   array['Placa', 'Desplome', 'Sala verde', 'Sala jabalina'],
   '{"opinion": "sensacion",
-    "presas_extra": ["Marmolado", "Blocar"],
+    "presas_extra": ["Marmolado", "Blocar", "Blocar blanca", "Fucsia", "Arrampicata"],
     "colores": {"Gris": "#868e96", "Verde": "#2f9e44", "Amarillo": "#fcc419",
                 "Azul": "#1c7ed6", "Rojo": "#e03131", "Negro": "#212529"}}',
   2
 ) on conflict (id) do nothing;
 
 -- Presas que se agregaron después de crear el gimnasio (no pisa el resto de la config).
+-- Agrega al final las que falten, en este orden.
 update gimnasios
-   set config = jsonb_set(config, '{presas_extra}', coalesce(config->'presas_extra', '[]') || '["Blocar"]')
- where id = 'realization' and not coalesce(config->'presas_extra', '[]') ? 'Blocar';
+   set config = jsonb_set(config, '{presas_extra}', coalesce(config->'presas_extra', '[]') || (
+         select coalesce(jsonb_agg(p.nombre order by p.n), '[]')
+           from unnest(array['Blocar', 'Blocar blanca', 'Fucsia', 'Arrampicata']) with ordinality as p(nombre, n)
+          where not coalesce(config->'presas_extra', '[]') ? p.nombre))
+ where id = 'realization';
 
 -- En V11 solo los administradores cargan y desmontan vías.
 update gimnasios set config = config || '{"carga": "admins"}'
