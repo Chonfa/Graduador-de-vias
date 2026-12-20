@@ -34,7 +34,7 @@ Cada fase se prueba contra los datos reales (solo lectura) y se sube a la rama.
 | 1 | **Lista**: filtros (sector, color, sin encadenar, desmontadas), orden, tarjetas, triángulo de dificultad | ✅ (falta «Mis proyectos», va con cuentas) |
 | 2 | **Vía**: foto + visor, consenso y gráfico, encadenes, formulario de opinión, desmontar | ✅ (el botón Proyecto y opinar con cuenta van con cuentas; compartir, en la fase 3) |
 | 3 | **Compartir**: imagen para historias (canvas, los 3 diseños) y texto | ✅ (se baja aparte, ~4 KB, recién al usarlo) |
-| 4 | **Cargar vía**: foto (achicar y subir), colores de presas, validaciones | ⏳ |
+| 4 | **Cargar vía**: foto (achicar y subir), colores de presas, validaciones | ✅ (se baja aparte, ~3 KB) |
 | 5 | **Cuentas**: login con Google, perfil, «Mi escalada» (estadísticas, proyectos, encadenes), admins, sugerencias | ⏳ |
 | 6 | **PWA**: vite-plugin-pwa (instalar, abrir sin señal, versiones sin «cerrá y volvé a abrir»), privacidad y términos | ⏳ |
 | 7 | **Calidad**: tests (Vitest para la lógica, Playwright para los recorridos), lint y build en GitHub Actions | ⏳ |
