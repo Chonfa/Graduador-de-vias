@@ -1,7 +1,7 @@
 # Migración a React + TypeScript + Tailwind + shadcn/ui
 
-La app nueva se arma en `web/`, en la rama `migracion-shadcn`. La app actual (raíz del repo) sigue
-publicada desde `main` hasta el cambio final, así la gente no nota nada mientras tanto.
+La app nueva se arma en `web/`, dentro de `main`. La app actual (raíz del repo) sigue publicada igual
+hasta el cambio final, así la gente no nota nada mientras tanto.
 
 **Qué no cambia:** Supabase (tablas, reglas, funciones SQL), las URLs con `#` (QR y links compartidos),
 GitHub Pages y la URL `chonfa.github.io/Graduador-de-vias`. Las claves de `localStorage` que importan
@@ -40,17 +40,18 @@ Cada fase se prueba contra los datos reales (solo lectura) y se sube a la rama.
 | 7 | **Calidad**: tests (Vitest para la lógica, Playwright para los recorridos), lint y build en GitHub Actions | ⏳ |
 | 8 | **Cambio final**: publicar con GitHub Actions, sacar la app vieja de la raíz | ⏳ |
 
-## Vista previa en el celular (propuesta)
+## Vista previa en el celular
 
-Para probar la versión nueva con datos reales antes del cambio final, GitHub Pages pasa a publicarse
-con GitHub Actions (Settings → Pages → Source: GitHub Actions). El workflow publica la app actual
-tal cual en la raíz y la nueva en `/beta/`. Las pantallas que todavía no se migraron llevan a la
-misma pantalla de la app actual.
+GitHub Pages se publica con GitHub Actions (`.github/workflows/publicar.yml`, desde el 2026-12-20):
+la app actual va tal cual en la raíz y la nueva, compilada, en
+https://chonfa.github.io/Graduador-de-vias/beta/. Si la nueva no compila, no se publica nada.
+Las pantallas que todavía no se migraron llevan a la misma pantalla de la app actual.
+El service worker de la app actual no toca `/beta/`.
 
 ## Cambio final
 
-1. Unir la rama a `main`.
-2. El workflow compila `web/` y lo publica en la raíz.
+1. El workflow pasa a publicar `web/` compilado en la raíz.
+2. Redirigir `/beta/` a la raíz.
 3. Se borra la app vieja de la raíz (queda en el historial de git).
 4. Si algo falla, se revierte el commit y se vuelve a publicar la versión anterior.
 
