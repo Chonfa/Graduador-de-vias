@@ -297,8 +297,8 @@ begin
     grado_sugerido = excluded.grado_sugerido,
     comentario     = excluded.comentario,
     estrellas      = excluded.estrellas,
-    usuario_id     = coalesce(excluded.usuario_id, encadenes.usuario_id),
-    fecha          = now()
+    usuario_id     = coalesce(excluded.usuario_id, encadenes.usuario_id)
+    -- Editar no cambia la fecha: queda la del encadene.
   -- Una opinión hecha con cuenta solo la puede cambiar esa misma cuenta.
   where encadenes.usuario_id is null or encadenes.usuario_id = excluded.usuario_id;
   -- Encadenada: deja de ser proyecto.
