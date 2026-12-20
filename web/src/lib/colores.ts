@@ -8,6 +8,7 @@ export const COLORES: Presa[] = [
   ['Amarillo', 'amarill', '#fcc419'],
   ['Naranja', 'naranj', '#fd7e14'],
   ['Rojo', 'roj', '#e03131'],
+  ['Bordó', 'bord', '#7d1128'],
   ['Rosa', 'rosa', '#f783ac'],
   ['Violeta', 'violet', '#7950f2'],
   ['Azul', 'azul', '#1c7ed6'],
@@ -28,8 +29,9 @@ export const COLORES_EXTRA: Presa[] = [
   ['Tenaci', 'tenaci', '#0aa284',
     // Comillas simples: el dibujo va adentro de un atributo style="…".
     `url('data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#fff" d="M10 4l5.5 7.2-8 1.3zM10.5 14.2l6-1.2-3.4 6.8z"/></svg>')}') center / 58% no-repeat, radial-gradient(circle at 30% 30%, rgb(255 255 255 / .35) 0 1px, transparent 1.5px) 0 0 / 5px 5px, #0aa284`],
-  // Arrampicata: naranja flúo, tirando a rojo.
-  ['Arrampicata', 'arrampicat', '#ff4a1c'],
+  // Arrampicata: rojo anaranjado bien saturado y brillante (sacado de una foto de las presas).
+  ['Arrampicata', 'arrampicat', '#e31e0d',
+    'radial-gradient(circle at 32% 28%, #ff8a6a 0 10%, transparent 38%), #e31e0d'],
   // Blocar: casco (negro o blanco) arriba y madera laminada (vetas) abajo.
   // La blanca va primero para que «blocar blanca» escrito a mano no se tome como la negra.
   ['Blocar blanca', 'blocar blanc', '#ece8df',
