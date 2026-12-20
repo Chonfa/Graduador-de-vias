@@ -93,3 +93,37 @@ test('Mi escalada sin cuenta invita a entrar', async ({ page, gimnasio }) => {
   await page.getByRole('link', { name: 'Mandar una sugerencia' }).click()
   await expect(page.getByRole('heading', { name: 'Sugerencias' })).toBeVisible()
 })
+
+test('vía ya encadenada: muestra lo tuyo y se edita con tus datos', async ({ page, gimnasio, rpcs }) => {
+  await gimnasio('v11')
+  await page.evaluate(() => localStorage.setItem('escalador', 'Ana'))
+  await page.goto('#/via/v-placa')
+  await expect(page.getByText('La encadenaste')).toBeVisible()
+  await expect(page.getByRole('button', { name: /La encadené/ })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Editar' }).click()
+  await expect(page.getByText('Editar tu opinión')).toBeVisible()
+  await expect(page.getByRole('radiogroup').getByRole('button', { name: 'De primero' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: '6a+', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByLabel('Comentario')).toHaveValue('Linda')
+  await page.getByRole('button', { name: '6b', exact: true }).click()
+  await page.getByRole('button', { name: 'Guardar cambios' }).click()
+  await expect.poll(() => rpcs.length).toBe(1)
+  expect(rpcs[0].datos).toMatchObject({ via_id: 'v-placa', escalador: 'Ana', estilo: 'primero', grado_sugerido: '6b', estrellas: 4, comentario: 'Linda' })
+})
+
+test('Realization: bloque ya hecho dice «Le hiciste top»', async ({ page, gimnasio }) => {
+  await gimnasio('realization')
+  await page.evaluate(() => localStorage.setItem('escalador', 'Dani'))
+  await page.goto('#/via/b-azul')
+  await expect(page.getByText('Le hiciste top')).toBeVisible()
+  await expect(page.getByRole('button', { name: /Hice top/ })).toHaveCount(0)
+})
+
+test('cambiar de gimnasio desde una vía lleva a la lista', async ({ page, gimnasio }) => {
+  await gimnasio('v11')
+  await page.goto('#/via/v-placa')
+  await page.getByRole('button', { name: 'Cambiar de gimnasio' }).click()
+  await page.getByRole('menuitem', { name: /Realization/ }).click()
+  await expect(page).toHaveURL(/#\/$/)
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Bloques actuales')
+})

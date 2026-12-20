@@ -1,5 +1,5 @@
 import { ChevronDown, Check } from 'lucide-react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger,
@@ -23,6 +23,7 @@ export function Encabezado() {
   const id = useGimnasioId()
   const g = gimnasioActual(data, id)
   const activos = gimnasiosActivos(data)
+  const navegar = useNavigate()
   const palabras = (g?.nombre || '').split(' ')
   const ultima = palabras.length > 1 ? palabras.pop() : ''
 
@@ -47,7 +48,8 @@ export function Encabezado() {
             <DropdownMenuContent align="start" className="min-w-56">
               <DropdownMenuLabel>Gimnasio</DropdownMenuLabel>
               {activos.map((x) => (
-                <DropdownMenuItem key={x.id} onSelect={() => elegirGimnasio(x.id)}>
+                // Cambiar de gimnasio siempre lleva a su lista de vías.
+                <DropdownMenuItem key={x.id} onSelect={() => { elegirGimnasio(x.id); navegar('/') }}>
                   <div className="flex flex-col">
                     <span className="font-medium">{x.nombre}</span>
                     <span className="text-xs text-muted-foreground">{x.tipo === 'boulder' ? 'Boulder' : 'Vías con cuerda'}</span>

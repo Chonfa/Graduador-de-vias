@@ -20,6 +20,7 @@ const TEXTOS = {
   nueva: ['Nueva', 'Nuevo'],
   navVias: ['Vías', 'Bloques'],
   laEncadene: ['La encadené', 'Hice top'],
+  laEncadenaste: ['La encadenaste', 'Le hiciste top'],
   comoEncadenaste: ['¿Cómo la encadenaste?', '¿Cómo lo encadenaste?'],
   queTePareció: ['¿Qué te pareció la vía?', '¿Qué te pareció el bloque?'],
   armadaPor: ['Armada por', 'Armado por'],

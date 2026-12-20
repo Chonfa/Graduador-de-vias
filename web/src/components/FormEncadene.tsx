@@ -29,17 +29,19 @@ function Opcion({ activo, onClick, children, className }: { activo: boolean; onC
   )
 }
 
-export function FormEncadene({ v, g, alCerrar, alCompartir }: {
-  v: ViaConDatos; g?: Gimnasio; alCerrar: () => void; alCompartir: (e: Encadene) => void
+// Con «inicial» edita lo que ya cargó: arranca con sus datos y el nombre no se cambia
+// (la base reemplaza la opinión de ese nombre en esta vía).
+export function FormEncadene({ v, g, inicial, alCerrar, alCompartir }: {
+  v: ViaConDatos; g?: Gimnasio; inicial?: Encadene; alCerrar: () => void; alCompartir: (e: Encadene) => void
 }) {
   const refrescar = useRefrescar()
   const cliente = useQueryClient()
   const { listo, sesion, perfil } = useCuenta()
-  const [nombre, setNombre] = useState(nombreGuardado() || '')
-  const [estilo, setEstilo] = useState('')
-  const [grado, setGrado] = useState('')
-  const [estrellas, setEstrellas] = useState(0)
-  const [comentario, setComentario] = useState('')
+  const [nombre, setNombre] = useState(inicial?.escalador || nombreGuardado() || '')
+  const [estilo, setEstilo] = useState(inicial?.estilo || '')
+  const [grado, setGrado] = useState(inicial?.grado_sugerido || '')
+  const [estrellas, setEstrellas] = useState(Number(inicial?.estrellas) || 0)
+  const [comentario, setComentario] = useState(inicial?.comentario || '')
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
 
@@ -72,9 +74,9 @@ export function FormEncadene({ v, g, alCerrar, alCompartir }: {
       // Recién opinó: el aviso ofrece compartirlo, sin interrumpir.
       const datos = cliente.getQueryData<Datos>(CLAVE_DATOS)
       const mia = datos?.encadenes.find((x) => x.via_id === v.id && (sesion ? x.usuario_id === sesion.user.id : normalizar(x.escalador) === normalizar(escalador)))
-      toast.success('¡Gracias! Tu opinión quedó guardada', mia && {
+      toast.success(inicial ? 'Listo, tu opinión quedó actualizada' : '¡Gracias! Tu opinión quedó guardada', mia && !inicial ? {
         duration: 7000, action: { label: 'Compartir', onClick: () => alCompartir(mia) },
-      })
+      } : undefined)
       alCerrar()
     } catch (err) {
       setError((err as Error).message)
@@ -84,10 +86,12 @@ export function FormEncadene({ v, g, alCerrar, alCompartir }: {
 
   return (
     <Card id="form-encadene" className="scroll-mt-20 gap-4">
-      <CardHeader><CardTitle className="font-heading text-2xl leading-none font-extrabold uppercase">¡Bien ahí! Contanos</CardTitle></CardHeader>
+      <CardHeader><CardTitle className="font-heading text-2xl leading-none font-extrabold uppercase">{inicial ? 'Editar tu opinión' : '¡Bien ahí! Contanos'}</CardTitle></CardHeader>
       <CardContent>
         <form onSubmit={enviar} className="grid gap-5">
-          {perfil ? (
+          {inicial && !perfil ? (
+            <p className="text-sm text-muted-foreground">Opinás como <b className="text-foreground">{inicial.escalador}</b></p>
+          ) : perfil ? (
             <p className="text-sm text-muted-foreground">
               Opinás como <b className="text-foreground">{perfil.nombre}</b> · <Link to="/cuenta" className="text-primary underline-offset-4 hover:underline">cambiar</Link>
             </p>
@@ -156,7 +160,7 @@ export function FormEncadene({ v, g, alCerrar, alCompartir }: {
           {error && <p role="alert" className="text-sm font-medium text-destructive">{error}</p>}
           <div className="flex gap-2">
             <Button type="button" variant="secondary" onClick={alCerrar}>Cancelar</Button>
-            <Button type="submit" className="flex-1" cargando={enviando && 'Enviando…'}>Enviar opinión</Button>
+            <Button type="submit" className="flex-1" cargando={enviando && (inicial ? 'Guardando…' : 'Enviando…')}>{inicial ? 'Guardar cambios' : 'Enviar opinión'}</Button>
           </div>
         </form>
       </CardContent>

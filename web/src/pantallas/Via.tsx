@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { Archive, ArrowLeft, BadgeCheck, Check, Maximize2, Share, Star } from 'lucide-react'
+import { Archive, ArrowLeft, BadgeCheck, Check, CircleCheck, Maximize2, Pencil, Share, Star } from 'lucide-react'
 import { toast } from 'sonner'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
@@ -50,6 +50,8 @@ function Detalle({ v, g }: { v: ViaConDatos; g?: Gimnasio }) {
   const [verFoto, setVerFoto] = useState(false)
   const [compartiendo, setCompartiendo] = useState<Encadene | null>(null)
   const quien = useQuien()
+  // Si ya la encadenó, en vez del botón naranja se ve lo suyo (para compartirlo o editarlo).
+  const mia = v.encadenes.find((e) => esMio(e, quien))
   const cuando = hace(v.creada)
   const armado = (v.armador ? `${t('armadaPor', g)} ${v.armador} · ` : `${t('armada', g)} `) + (/^\d/.test(cuando) ? `el ${cuando}` : cuando)
 
@@ -96,6 +98,10 @@ function Detalle({ v, g }: { v: ViaConDatos; g?: Gimnasio }) {
         </CardContent></Card>
       )}
 
+      {mia && (opinando
+        ? <FormEncadene v={v} g={g} inicial={mia} alCerrar={() => setOpinando(false)} alCompartir={setCompartiendo} />
+        : <TuEncadene e={mia} g={g} alEditar={() => setOpinando(true)} alCompartir={() => setCompartiendo(mia)} />)}
+
       <Consenso v={v} g={g} />
 
       {v.estrellas_votos > 0 && (
@@ -105,18 +111,18 @@ function Detalle({ v, g }: { v: ViaConDatos; g?: Gimnasio }) {
         </p>
       )}
 
-      {opinando
+      {!mia && (opinando
         ? <FormEncadene v={v} g={g} alCerrar={() => setOpinando(false)} alCompartir={setCompartiendo} />
         : (
           <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom)+.75rem)] z-10 flex gap-2 pt-2">
             <Button size="hero" className="flex-1 shadow-lg shadow-primary/30" onClick={() => setOpinando(true)}>
               <Check strokeWidth={3} />{t('laEncadene', g)}
             </Button>
-            {!v.encadenes.some((e) => esMio(e, quien)) && <BotonProyecto v={v} />}
+            <BotonProyecto v={v} />
           </div>
-        )}
+        ))}
 
-      <Encadenes v={v} g={g} quien={quien} alCompartir={setCompartiendo} />
+      <Encadenes v={v} g={g} quien={quien} />
       <Desmontar v={v} g={g} />
 
       {compartiendo && (
@@ -132,6 +138,33 @@ function Detalle({ v, g }: { v: ViaConDatos; g?: Gimnasio }) {
         </DialogContent>
       </Dialog>
     </article>
+  )
+}
+
+/** Lo que la persona ya cargó de esta vía: compartir es la acción principal; editar, la alternativa. */
+function TuEncadene({ e, g, alEditar, alCompartir }: { e: Encadene; g?: Gimnasio; alEditar: () => void; alCompartir: () => void }) {
+  return (
+    <Card id="tu-encadene" className="gap-2.5">
+      <CardContent className="space-y-2.5">
+        <p className="flex items-center gap-2">
+          <CircleCheck className="size-5 text-ok" strokeWidth={2.5} aria-hidden="true" />
+          <b className="font-semibold">{t('laEncadenaste', g)}</b>
+          <span className="ml-auto text-xs text-muted-foreground">{hace(e.fecha)}</span>
+        </p>
+        {(e.estilo || Number(e.estrellas) > 0 || e.grado_sugerido) && (
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+            {e.estilo && <Badge>{textoEstilo(e.estilo)}</Badge>}
+            {Number(e.estrellas) > 0 && <Estrellas valor={Number(e.estrellas)} />}
+            {e.grado_sugerido && <span className="flex items-center gap-1.5">Opinaste <Opinion g={g} valor={e.grado_sugerido} /></span>}
+          </div>
+        )}
+        {e.comentario && <p className="text-sm">{e.comentario}</p>}
+        <div className="flex gap-2">
+          <Button className="flex-1" onClick={alCompartir}><Share />Compartir</Button>
+          <Button variant="outline" onClick={alEditar}><Pencil />Editar</Button>
+        </div>
+      </CardContent>
+    </Card>
   )
 }
 
@@ -162,7 +195,7 @@ function BotonProyecto({ v }: { v: ViaConDatos }) {
   )
 }
 
-function Encadenes({ v, g, quien, alCompartir }: { v: ViaConDatos; g?: Gimnasio; quien: Quien; alCompartir: (e: Encadene) => void }) {
+function Encadenes({ v, g, quien }: { v: ViaConDatos; g?: Gimnasio; quien: Quien }) {
   return (
     <section className="pt-3">
       <h2 className="mb-2 font-heading text-2xl font-extrabold uppercase">
@@ -170,14 +203,14 @@ function Encadenes({ v, g, quien, alCompartir }: { v: ViaConDatos; g?: Gimnasio;
       </h2>
       {v.encadenes.length ? (
         <Card className="gap-0 py-0"><ul className="divide-y">
-          {v.encadenes.map((e) => <FilaEncadene key={e.id} e={e} g={g} mio={esMio(e, quien)} alCompartir={alCompartir} />)}
+          {v.encadenes.map((e) => <FilaEncadene key={e.id} e={e} g={g} mio={esMio(e, quien)} />)}
         </ul></Card>
       ) : <Card><CardContent><p className="text-sm text-muted-foreground">{t('sinEncadenes', g)}</p></CardContent></Card>}
     </section>
   )
 }
 
-function FilaEncadene({ e, g, mio, alCompartir }: { e: Encadene; g?: Gimnasio; mio: boolean; alCompartir: (e: Encadene) => void }) {
+function FilaEncadene({ e, g, mio }: { e: Encadene; g?: Gimnasio; mio: boolean }) {
   const h = tono(e.escalador)
   return (
     <li className="flex gap-3 p-3">
@@ -187,6 +220,7 @@ function FilaEncadene({ e, g, mio, alCompartir }: { e: Encadene; g?: Gimnasio; m
       <div className="min-w-0 flex-1">
         <p className="flex items-center gap-1.5 font-semibold">
           {e.escalador}
+          {mio && <Badge>Vos</Badge>}
           {e.usuario_id && <BadgeCheck className="size-4 text-sky-600 dark:text-sky-400" aria-label="Opinó con su cuenta de Google" />}
         </p>
         <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
@@ -197,11 +231,6 @@ function FilaEncadene({ e, g, mio, alCompartir }: { e: Encadene; g?: Gimnasio; m
         {e.comentario && <p className="mt-1 text-sm">{e.comentario}</p>}
       </div>
       {e.grado_sugerido && <Opinion g={g} valor={e.grado_sugerido} className="mt-0.5" />}
-      {mio && (
-        <Button variant="ghost" size="icon" className="-my-2.5 -mr-1.5 shrink-0 text-muted-foreground" aria-label="Compartir" onClick={() => alCompartir(e)}>
-          <Share />
-        </Button>
-      )}
     </li>
   )
 }
