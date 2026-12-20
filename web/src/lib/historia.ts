@@ -15,7 +15,9 @@ export const FORMATOS = ['oscura', 'foto', 'tarjeta'] as const
 export type Formato = (typeof FORMATOS)[number]
 interface Contexto { g?: Gimnasio; datos: Datos }
 
-const SVG_LOGO = new Path2D('M6 22c-2-6 2-14 9-15 6-1 12 3 11 9-1 5-5 6-8 9-3 3-10 3-12-3z')
+// Se crea al dibujar (no al importar), así este módulo también se puede usar en las pruebas.
+let logo: Path2D | null = null
+const svgLogo = () => (logo ||= new Path2D('M6 22c-2-6 2-14 9-15 6-1 12 3 11 9-1 5-5 6-8 9-3 3-10 3-12-3z'))
 
 /** La dirección de la app (sin /beta/ mientras dure la migración). */
 export const baseApp = () => location.pathname.replace(/beta\/?$/, '')
@@ -68,7 +70,7 @@ function dibujarMarca(ctx: CanvasRenderingContext2D, x: number, y: number, color
   ctx.translate(x - 6, y - 68);
   ctx.scale(2.6, 2.6);
   ctx.fillStyle = '#e8590c';
-  ctx.fill(SVG_LOGO);
+  ctx.fill(svgLogo());
   ctx.fillStyle = fondo;
   ctx.beginPath(); ctx.arc(15, 15, 3, 0, Math.PI * 2); ctx.fill();
   ctx.restore();

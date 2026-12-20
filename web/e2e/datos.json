@@ -1,0 +1,238 @@
+{
+ "gimnasios": [
+  {
+   "id": "v11",
+   "nombre": "V11 Escalada",
+   "tipo": "vias",
+   "grados": [
+    "4",
+    "4+",
+    "5",
+    "5+",
+    "6a",
+    "6a+",
+    "6b",
+    "6b+",
+    "6c",
+    "6c+",
+    "7a",
+    "7a+",
+    "7b",
+    "7b+",
+    "7c",
+    "7c+",
+    "8a",
+    "8a+",
+    "8b",
+    "8b+",
+    "8c",
+    "8c+",
+    "9a"
+   ],
+   "estilos": [
+    "top",
+    "primero"
+   ],
+   "sectores": [
+    "Placa izquierda",
+    "Placa derecha",
+    "Desplome izquierdo",
+    "Desplome derecho"
+   ],
+   "config": {
+    "carga": "admins"
+   },
+   "activo": true,
+   "orden": 1
+  },
+  {
+   "id": "realization",
+   "nombre": "Realization Escalada",
+   "tipo": "boulder",
+   "grados": [
+    "Gris",
+    "Verde",
+    "Amarillo",
+    "Azul",
+    "Rojo",
+    "Negro"
+   ],
+   "estilos": [],
+   "sectores": [
+    "Placa",
+    "Desplome",
+    "Sala verde",
+    "Sala jabalina"
+   ],
+   "config": {
+    "colores": {
+     "Azul": "#1c7ed6",
+     "Gris": "#868e96",
+     "Rojo": "#e03131",
+     "Negro": "#212529",
+     "Verde": "#2f9e44",
+     "Amarillo": "#fcc419"
+    },
+    "opinion": "sensacion",
+    "presas_extra": [
+     "Marmolado",
+     "Blocar",
+     "Blocar blanca",
+     "Fucsia",
+     "Arrampicata",
+     "Tenaci"
+    ]
+   },
+   "activo": true,
+   "orden": 2
+  }
+ ],
+ "vias": [
+  {
+   "id": "v-placa",
+   "nombre": "Placa de prueba",
+   "sector": "Placa izquierda",
+   "color": "Rojo",
+   "grado": "6a",
+   "descripcion": "Arranca con las dos manos en la roja.",
+   "foto": "",
+   "armador": "Armador Prueba",
+   "activa": true,
+   "creada": "2026-11-01T12:00:00Z",
+   "gimnasio_id": "v11"
+  },
+  {
+   "id": "v-techo",
+   "nombre": "",
+   "sector": "Desplome derecho",
+   "color": "Azul",
+   "grado": "6b+",
+   "descripcion": "",
+   "foto": "",
+   "armador": "Armador Prueba",
+   "activa": true,
+   "creada": "2026-12-10T12:00:00Z",
+   "gimnasio_id": "v11"
+  },
+  {
+   "id": "v-vieja",
+   "nombre": "La desmontada",
+   "sector": "Placa derecha",
+   "color": "Verde",
+   "grado": "5+",
+   "descripcion": "",
+   "foto": "",
+   "armador": "Armador Prueba",
+   "activa": false,
+   "creada": "2026-08-01T12:00:00Z",
+   "gimnasio_id": "v11"
+  },
+  {
+   "id": "b-azul",
+   "nombre": "",
+   "sector": "Placa",
+   "color": "Fucsia",
+   "grado": "Azul",
+   "descripcion": "",
+   "foto": "",
+   "armador": "Armador Prueba",
+   "activa": true,
+   "creada": "2026-12-01T12:00:00Z",
+   "gimnasio_id": "realization"
+  },
+  {
+   "id": "b-rojo",
+   "nombre": "",
+   "sector": "Desplome",
+   "color": "Negro",
+   "grado": "Rojo",
+   "descripcion": "",
+   "foto": "",
+   "armador": "Armador Prueba",
+   "activa": true,
+   "creada": "2026-12-05T12:00:00Z",
+   "gimnasio_id": "realization"
+  },
+  {
+   "id": "b-verde",
+   "nombre": "",
+   "sector": "Sala verde",
+   "color": "Tenaci",
+   "grado": "Verde",
+   "descripcion": "",
+   "foto": "",
+   "armador": "Armador Prueba",
+   "activa": true,
+   "creada": "2026-12-15T12:00:00Z",
+   "gimnasio_id": "realization"
+  }
+ ],
+ "encadenes": [
+  {
+   "id": "e1",
+   "via_id": "v-placa",
+   "escalador": "Ana",
+   "estilo": "primero",
+   "grado_sugerido": "6a+",
+   "comentario": "Linda",
+   "fecha": "2026-11-02T12:00:00Z",
+   "estrellas": 4,
+   "usuario_id": null
+  },
+  {
+   "id": "e2",
+   "via_id": "v-placa",
+   "escalador": "Beto",
+   "estilo": "top",
+   "grado_sugerido": "6b",
+   "comentario": "",
+   "fecha": "2026-11-03T12:00:00Z",
+   "estrellas": 5,
+   "usuario_id": null
+  },
+  {
+   "id": "e3",
+   "via_id": "v-placa",
+   "escalador": "Caro",
+   "estilo": "primero",
+   "grado_sugerido": "6a+",
+   "comentario": "",
+   "fecha": "2026-11-04T12:00:00Z",
+   "estrellas": null,
+   "usuario_id": null
+  },
+  {
+   "id": "e4",
+   "via_id": "v-techo",
+   "escalador": "Ana",
+   "estilo": "top",
+   "grado_sugerido": "",
+   "comentario": "",
+   "fecha": "2026-12-11T12:00:00Z",
+   "estrellas": 3,
+   "usuario_id": null
+  },
+  {
+   "id": "e5",
+   "via_id": "b-azul",
+   "escalador": "Dani",
+   "estilo": null,
+   "grado_sugerido": "dura",
+   "comentario": "",
+   "fecha": "2026-12-02T12:00:00Z",
+   "estrellas": 5,
+   "usuario_id": null
+  },
+  {
+   "id": "e6",
+   "via_id": "b-azul",
+   "escalador": "Eli",
+   "estilo": null,
+   "grado_sugerido": "normal",
+   "comentario": "",
+   "fecha": "2026-12-03T12:00:00Z",
+   "estrellas": 4,
+   "usuario_id": null
+  }
+ ]
+}

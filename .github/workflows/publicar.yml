@@ -33,13 +33,22 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
 
-      # Si no compila (error de TypeScript o de build), no se publica nada y queda la versión anterior.
+      # Si no compila (error de TypeScript o de build) o falla alguna prueba, no se publica nada y queda la versión anterior.
       - name: Compilar la app nueva
         working-directory: web
         run: |
           npm ci
           npm run lint
+          npm test
           npm run build
+
+      # Recorridos en un navegador de verdad, con datos de prueba (no tocan la base real).
+      # Si alguno falla, no se publica.
+      - name: Probar los recorridos
+        working-directory: web
+        run: |
+          npx playwright install --with-deps chromium
+          npm run e2e
 
       - name: Armar el sitio
         run: |

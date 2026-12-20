@@ -1,0 +1,95 @@
+import { expect, test } from './base'
+
+test('lista de V11: vías activas, desmontadas y sin botón de cargar (solo admins)', async ({ page, gimnasio }) => {
+  await gimnasio('v11')
+  await expect(page.locator('main ul li a')).toHaveCount(2)
+  await expect(page.getByRole('link', { name: /cargar/i })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Desmontadas' }).click()
+  await expect(page.locator('main ul li a')).toHaveCount(1)
+  await expect(page.locator('main ul li a')).toContainText('La desmontada')
+})
+
+test('Realization: filtro por color y botón de cargar', async ({ page, gimnasio }) => {
+  await gimnasio('realization')
+  await expect(page.locator('main ul li a')).toHaveCount(3)
+  await expect(page.getByRole('link', { name: 'Cargar bloque' })).toBeVisible()
+  await page.getByRole('button', { name: 'Filtrar por color' }).click()
+  await page.getByRole('button', { name: /^Azul: 1$/ }).click()
+  await expect(page.locator('main ul li a')).toHaveCount(1)
+})
+
+test('vía: opiniones y formulario de encadene', async ({ page, gimnasio, rpcs }) => {
+  await gimnasio('v11')
+  await page.getByText('Placa de prueba').click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Placa de prueba')
+  await expect(page.getByText('3 opiniones')).toBeVisible()
+  await page.getByRole('button', { name: /La encadené/ }).click()
+  await page.getByRole('button', { name: 'Enviar opinión' }).click()
+  await expect(page.getByRole('alert')).toHaveText('Falta tu nombre')
+  await page.getByLabel('Tu nombre').fill('Fede')
+  await page.getByRole('button', { name: 'Enviar opinión' }).click()
+  await expect(page.getByRole('alert')).toContainText('Elegí')
+  await page.getByRole('radiogroup').getByRole('button', { name: 'De primero' }).click()
+  await page.getByRole('button', { name: '6a+', exact: true }).click()
+  await page.getByRole('button', { name: '4 estrellas' }).click()
+  await page.getByRole('button', { name: 'Enviar opinión' }).click()
+  await expect.poll(() => rpcs.length).toBe(1)
+  expect(rpcs[0]).toEqual({
+    funcion: 'encadenar',
+    datos: { via_id: 'v-placa', escalador: 'Fede', estilo: 'primero', grado_sugerido: '6a+', estrellas: 4, comentario: '' },
+  })
+  expect(await page.evaluate(() => localStorage.getItem('escalador'))).toBe('Fede')
+})
+
+test('Realization: la sensación es opcional y se desmarca', async ({ page, gimnasio, rpcs }) => {
+  await gimnasio('realization')
+  await page.goto('#/via/b-azul')
+  await page.getByRole('button', { name: /Hice top/ }).click()
+  await page.getByLabel('Tu nombre').fill('Gabi')
+  await page.getByRole('button', { name: 'Duro' }).click()
+  await page.getByRole('button', { name: 'Duro' }).click()
+  await page.getByRole('button', { name: 'Enviar opinión' }).click()
+  await expect.poll(() => rpcs.length).toBe(1)
+  expect(rpcs[0].datos).toMatchObject({ via_id: 'b-azul', escalador: 'Gabi', estilo: null, grado_sugerido: '' })
+})
+
+test('cargar bloque: validaciones y datos que se mandan', async ({ page, gimnasio, rpcs }) => {
+  await gimnasio('realization')
+  await page.getByRole('link', { name: 'Cargar bloque' }).click()
+  const guardar = page.getByRole('button', { name: 'Guardar bloque' })
+  await guardar.click()
+  await expect(page.getByRole('alert')).toHaveText('Si no le ponés nombre, elegí el color de las presas')
+  await page.getByRole('button', { name: 'Tenaci', exact: true }).click()
+  await guardar.click()
+  await expect(page.getByRole('alert')).toHaveText('Elegí el sector')
+  await page.getByRole('combobox', { name: 'Sector' }).click()
+  await page.getByRole('option', { name: 'Placa' }).click()
+  await page.getByRole('combobox', { name: 'Grado marcado' }).click()
+  await page.getByRole('option', { name: 'Verde' }).click()
+  await guardar.click()
+  await expect(page).toHaveURL(/#\/via\/nueva$/)
+  expect(rpcs[0]).toEqual({
+    funcion: 'crear_via',
+    datos: { nombre: '', color: 'Tenaci', sector: 'Placa', grado: 'Verde', armador: '', descripcion: '', foto: '', gimnasio: 'realization' },
+  })
+})
+
+test('compartir un encadene propio arma la imagen', async ({ page, gimnasio }) => {
+  await gimnasio('v11')
+  await page.evaluate(() => localStorage.setItem('escalador', 'Ana'))
+  await page.goto('#/via/v-placa')
+  await page.getByRole('button', { name: 'Compartir' }).click()
+  const dialogo = page.getByRole('dialog')
+  await expect(dialogo.getByRole('img', { name: 'Imagen para compartir' })).toBeVisible()
+  await dialogo.getByRole('button', { name: 'Tarjeta' }).click()
+  await expect(dialogo.getByRole('img', { name: 'Imagen para compartir' })).toBeVisible()
+  expect(await page.evaluate(() => localStorage.getItem('formato-historia'))).toBe('tarjeta')
+})
+
+test('Mi escalada sin cuenta invita a entrar', async ({ page, gimnasio }) => {
+  await gimnasio('v11')
+  await page.getByRole('link', { name: 'Mi escalada' }).click()
+  await expect(page.getByText('Entrá con tu cuenta para llevar registro de tus encadenes')).toBeVisible()
+  await page.getByRole('link', { name: 'Mandar una sugerencia' }).click()
+  await expect(page.getByRole('heading', { name: 'Sugerencias' })).toBeVisible()
+})

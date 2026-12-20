@@ -37,7 +37,7 @@ Cada fase se prueba contra los datos reales (solo lectura) y se sube a la rama.
 | 4 | **Cargar vía**: foto (achicar y subir), colores de presas, validaciones | ✅ (se baja aparte, ~3 KB) |
 | 5 | **Cuentas**: login con Google, perfil, «Mi escalada» (estadísticas, proyectos, encadenes), admins, sugerencias | ✅ (supabase-js se baja aparte al arrancar, sin frenar la primera pantalla; comparte la sesión con la app actual) |
 | 6 | **PWA**: vite-plugin-pwa (instalar, abrir sin señal, versiones sin «cerrá y volvé a abrir»), privacidad y términos | ✅ (aviso «Actualizar» en vez de recargar sola; fotos vistas quedan guardadas; privacidad y términos siguen siendo las páginas de la raíz) |
-| 7 | **Calidad**: tests (Vitest para la lógica, Playwright para los recorridos), lint y build en GitHub Actions | ⏳ |
+| 7 | **Calidad**: tests (Vitest para la lógica, Playwright para los recorridos), lint y build en GitHub Actions | ✅ (14 pruebas de lógica con Vitest y 7 recorridos con Playwright sobre datos de prueba; corren antes de cada publicación) |
 | 8 | **Cambio final**: publicar con GitHub Actions, sacar la app vieja de la raíz | ⏳ |
 
 ## Vista previa en el celular
@@ -71,3 +71,9 @@ npm run dev       # desarrollo con recarga automática
 npm run build     # compila a web/dist
 npm run lint
 ```
+
+## Pruebas
+
+- `npm test`: lógica (consenso, sensación, quién es quién, «mi primer 6a»…), en `src/**/*.test.ts`.
+- `npm run build && npm run e2e`: recorridos en el navegador (`e2e/`). Usan `e2e/datos.json` (gimnasios reales, vías y personas inventadas) y capturan las escrituras: nunca tocan la base. En la compu: `CHROME=/usr/bin/google-chrome npm run e2e`.
+- En GitHub Actions corren las dos antes de publicar; si falla alguna, queda publicada la versión anterior.
