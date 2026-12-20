@@ -18,14 +18,14 @@ export function NavAbajo() {
 
   const item = 'flex flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium text-muted-foreground'
   return (
-    <nav aria-label="Secciones" className="fixed inset-x-0 bottom-0 z-20 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
+    <nav aria-label="Secciones" className="fixed inset-x-0 bottom-0 z-20 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
       <div className="mx-auto flex h-16 max-w-2xl">
         <NavLink to="/" className={cn(item, enLista && 'text-foreground')} aria-current={enLista ? 'page' : undefined}>
           <Mountain className={cn('size-5', enLista && 'text-primary')} />{t('navVias', g)}
         </NavLink>
         {puedeCargar && pathname !== '/nueva' && (
           <NavLink to="/nueva" className={item} aria-label={t('cargar', g)}>
-            <span className="grid size-9 place-items-center rounded-full bg-primary text-primary-foreground shadow-md shadow-primary/30">
+            <span className="grid size-11 place-items-center rounded-full bg-primary text-primary-foreground shadow-md shadow-primary/30 transition active:translate-y-px active:brightness-95">
               <Plus className="size-5" />
             </span>
             <span className="sr-only">Cargar</span>

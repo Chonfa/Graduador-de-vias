@@ -81,11 +81,11 @@ export default function Compartir({ v, g, e, alCerrar }: { v: ViaConDatos; g?: G
         <DialogHeader><DialogTitle className="font-heading text-2xl font-extrabold uppercase">
           {g?.tipo === 'boulder' ? 'Compartí tu top' : 'Compartí tu encadene'}
         </DialogTitle></DialogHeader>
-        <div className="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1" role="group" aria-label="Diseño de la imagen">
+        <div className="grid grid-cols-3 gap-1 rounded-lg bg-secondary p-1" role="group" aria-label="Diseño de la imagen">
           {FORMATOS.map((f) => (
             <button key={f} type="button" aria-pressed={f === formato}
               onClick={() => { setFormato(f); guardar('formato-historia', f) }}
-              className={cn('rounded-md py-1.5 text-sm font-medium text-muted-foreground', f === formato && 'bg-background text-foreground shadow-sm')}>
+              className={cn('h-9 rounded-md text-sm font-medium text-muted-foreground', f === formato && 'bg-card text-foreground shadow-sm')}>
               {NOMBRES[f]}
             </button>
           ))}
@@ -95,8 +95,8 @@ export default function Compartir({ v, g, e, alCerrar }: { v: ViaConDatos; g?: G
         </div>
         {error && <p role="alert" className="text-sm font-medium text-destructive">{error}</p>}
         <DialogFooter className="flex-row gap-2">
-          <Button variant="secondary" size="lg" className="h-11" onClick={alCerrar}>Cancelar</Button>
-          <Button size="lg" className="h-11 flex-1" disabled={!lista} onClick={compartir}>Compartir</Button>
+          <Button variant="secondary" onClick={alCerrar}>Cancelar</Button>
+          <Button className="flex-1" cargando={!lista && !error && 'Armando imagen…'} disabled={!lista} onClick={compartir}>Compartir</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

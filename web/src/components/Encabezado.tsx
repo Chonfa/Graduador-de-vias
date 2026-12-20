@@ -33,13 +33,13 @@ export function Encabezado() {
   )
 
   return (
-    <header className="sticky top-0 z-20 border-b bg-background/90 backdrop-blur">
+    <header className="sticky top-0 z-20 bg-card/95 backdrop-blur">
       <div className="mx-auto flex h-14 max-w-2xl items-center gap-2 px-4">
         <Link to="/" aria-label="Inicio"><Logo className="size-7" /></Link>
         {activos.length < 2 ? nombre : (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="-ml-1 h-10 gap-1 px-2" aria-label="Cambiar de gimnasio">
+              <Button variant="ghost" className="-ml-1 gap-1 px-2" aria-label="Cambiar de gimnasio">
                 {nombre}
                 <ChevronDown className="text-muted-foreground" />
               </Button>

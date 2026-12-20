@@ -51,7 +51,7 @@ export default function Sugerencias() {
           <Input id="nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={60} autoComplete="nickname" />
         </div>
         {error && <p role="alert" className="text-sm font-medium text-destructive">{error}</p>}
-        <Button type="submit" size="lg" className="h-12 text-base" disabled={mandando}>{mandando ? 'Mandando…' : 'Mandar sugerencia'}</Button>
+        <Button type="submit" size="hero" cargando={mandando && 'Enviando…'}>Mandar sugerencia</Button>
       </form>
     </>
   )

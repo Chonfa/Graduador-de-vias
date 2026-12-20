@@ -1,6 +1,6 @@
 # Sistema visual: Button, Card y Badge
 
-Especificación acordada el 2026-12-20. **Todavía no está implementada**: es la referencia para pasarla a tokens CSS y componentes reutilizables (`web/src/components/ui/`).
+Especificación acordada e implementada el 2026-12-20. Tokens en `src/index.css`; componentes en `src/components/ui/` (Button, Card, Badge) y `src/components/Etiquetas.tsx` (GradoOficial, Opinion, Personal).
 
 Principios: pensado primero para el celular y para usar con una mano, con áreas táctiles de 44 px como mínimo. Tiene que leerse al sol y verse igual de bien en modo claro y oscuro. El significado nunca depende solo del color. Sin decoración de más. Se mantiene la identidad actual (Barlow Condensed, naranja de marca).
 

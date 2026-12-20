@@ -1,23 +1,24 @@
 import { Card, CardContent } from '@/components/ui/card'
 import { Veredicto } from '@/components/Veredicto'
+import { GradoOficial } from '@/components/Etiquetas'
 import { SENSACIONES, textoDiferencia } from '@/lib/grados'
 import { plural } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 import type { Gimnasio, ViaConDatos } from '@/lib/tipos'
 
-const FONDOS = { blanda: 'border-l-emerald-500', justa: 'border-l-sky-500', dura: 'border-l-red-500' }
-
-/** Barras con cuántos votos tiene cada opción. */
-function Barras({ barras, marcado }: { barras: [string, string, number][]; marcado?: string }) {
+/** Barras con cuántos votos tiene cada opción: la del consenso en negro y el grado marcado, lleno abajo. */
+function Barras({ barras, consenso, marcado, g }: { barras: [string, string, number][]; consenso?: string; marcado?: string; g?: Gimnasio }) {
   const max = Math.max(...barras.map(([, , n]) => n), 1)
   return (
-    <div className="mt-4 flex h-28 items-end gap-1.5" aria-label="Votos por opinión">
+    <div className="mt-3 flex h-28 items-end gap-1.5" aria-label="Votos por opinión">
       {barras.map(([clave, texto, n]) => (
         <div key={clave} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
           <span className="text-xs font-semibold text-muted-foreground">{n || ''}</span>
-          <div className={cn('w-full rounded-t-md bg-muted', n && 'bg-foreground/70', clave === marcado && 'bg-primary')}
+          <div className={cn('w-full max-w-10 rounded-t-sm bg-muted', n && 'bg-foreground/25', texto === consenso && 'bg-foreground')}
             style={{ height: `${Math.max((n / max) * 100, n ? 6 : 3)}%` }} />
-          <span className={cn('text-xs font-medium', clave === marcado && 'text-primary')}>{texto}</span>
+          {clave === marcado
+            ? <GradoOficial g={g} grado={texto} />
+            : <span className="flex h-5 items-center text-xs font-medium">{texto}</span>}
         </div>
       ))}
     </div>
@@ -57,23 +58,23 @@ export function Consenso({ v, g }: { v: ViaConDatos; g?: Gimnasio }) {
   }
   const distintos = Object.keys(cuenta).length
   return (
-    <Card className={cn('border-l-4', FONDOS[v.veredicto])}>
+    <Card>
       <CardContent>
         <div className="flex items-start gap-3">
           <div className="mr-auto">
             <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">La gente dice</p>
-            <p className={cn('font-heading text-4xl leading-none font-extrabold', v.sensacion && 'uppercase')}>{v.grado_consenso}</p>
+            <p className={cn('mt-0.5 font-heading text-5xl leading-none font-extrabold', v.sensacion && 'uppercase')}>{v.grado_consenso}</p>
           </div>
           <div className="flex flex-col items-end gap-1 text-right">
-            <Veredicto v={v} conGrado={false} />
+            <Veredicto v={v} />
             <span className="text-xs text-muted-foreground">
               {v.diferencia && !v.sensacion ? `${textoDiferencia(v.diferencia)} · ` : ''}{plural(v.votos, 'opinión', 'opiniones')}
             </span>
           </div>
         </div>
-        {distintos > 1 && <Barras barras={barras} marcado={v.sensacion ? undefined : v.grado} />}
+        {distintos > 1 && <Barras barras={barras} consenso={v.grado_consenso} marcado={v.sensacion ? undefined : v.grado} g={g} />}
         {distintos > 1 && !v.sensacion && (
-          <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground"><span className="size-2.5 rounded-sm bg-primary" />Grado marcado</p>
+          <p className="mt-2 text-xs text-muted-foreground">El grado lleno es el marcado.</p>
         )}
       </CardContent>
     </Card>

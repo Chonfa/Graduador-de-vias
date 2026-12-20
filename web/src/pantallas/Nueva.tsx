@@ -97,7 +97,7 @@ export default function Nueva() {
       <h1 className="mb-4 font-heading text-3xl font-extrabold uppercase">{t('cargar', g)}</h1>
 
       <form onSubmit={enviar} className="grid gap-5">
-        <div className={cn('relative overflow-hidden rounded-xl border-2 border-dashed bg-muted/40', foto && 'border-solid')}>
+        <div className="relative overflow-hidden rounded-xl bg-card">
           {foto
             ? <img src={foto} alt="" className="h-72 w-full object-cover" />
             : (
@@ -108,8 +108,8 @@ export default function Nueva() {
               </div>
             )}
           <div className="absolute inset-x-3 bottom-3 flex gap-2">
-            <Button type="button" className="flex-1" onClick={() => camara.current?.click()}><Camera />Sacar foto</Button>
-            <Button type="button" variant="secondary" className="flex-1" onClick={() => galeria.current?.click()}><Images />Galería</Button>
+            <Button type="button" variant="outline" className="flex-1" onClick={() => camara.current?.click()}><Camera />Sacar foto</Button>
+            <Button type="button" variant="outline" className="flex-1" onClick={() => galeria.current?.click()}><Images />Galería</Button>
           </div>
           {/* Sin name a propósito: la foto se manda aparte, ya achicada. */}
           <input ref={camara} type="file" accept="image/*" capture="environment" hidden onChange={elegirFoto} />
@@ -128,7 +128,7 @@ export default function Nueva() {
               const elegido = normalizar(n) === normalizar(color)
               return (
                 <button key={n} type="button" title={n} aria-label={n} aria-pressed={elegido} onClick={() => setColor(n)}
-                  className={cn('size-10 rounded-full ring-1 ring-black/15 transition', elegido && 'ring-3 ring-foreground ring-offset-2')}
+                  className={cn('size-11 rounded-full ring-1 ring-foreground/15 transition', elegido && 'ring-3 ring-foreground ring-offset-2')}
                   style={estiloPresa(n)} />
               )
             })}
@@ -140,7 +140,7 @@ export default function Nueva() {
           <div className="grid gap-2">
             <Label>Sector</Label>
             <Select value={sector} onValueChange={setSector}>
-              <SelectTrigger className="h-10 w-full" aria-label="Sector"><SelectValue placeholder="Elegí…" /></SelectTrigger>
+              <SelectTrigger className="w-full" aria-label="Sector"><SelectValue placeholder="Elegí…" /></SelectTrigger>
               <SelectContent>{g.sectores.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
             </Select>
           </div>
@@ -149,7 +149,7 @@ export default function Nueva() {
         <div className="grid gap-2">
           <Label>Grado marcado</Label>
           <Select value={grado} onValueChange={setGrado}>
-            <SelectTrigger className="h-10 w-full" aria-label="Grado marcado"><SelectValue placeholder="Elegí…" /></SelectTrigger>
+            <SelectTrigger className="w-full" aria-label="Grado marcado"><SelectValue placeholder="Elegí…" /></SelectTrigger>
             <SelectContent>
               {g.grados.map((x) => (
                 <SelectItem key={x} value={x}>
@@ -175,7 +175,7 @@ export default function Nueva() {
         </div>
 
         {error && <p role="alert" className="text-sm font-medium text-destructive">{error}</p>}
-        <Button type="submit" size="lg" className="h-12 text-base" disabled={guardando}>{guardando ? 'Guardando…' : t('guardar', g)}</Button>
+        <Button type="submit" size="hero" cargando={guardando && 'Guardando…'}>{t('guardar', g)}</Button>
       </form>
     </>
   )

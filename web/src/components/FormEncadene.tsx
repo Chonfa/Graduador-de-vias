@@ -19,11 +19,11 @@ import type { Datos, Encadene, Gimnasio, ViaConDatos } from '@/lib/tipos'
 
 const Opcional = () => <span className="font-normal text-muted-foreground">(opcional)</span>
 
-/** Botón de una sola opción (estilo, grado, sensación). */
+/** Botón de una sola opción (estilo, grado, sensación). Elegido = negro. */
 function Opcion({ activo, onClick, children, className }: { activo: boolean; onClick: () => void; children: React.ReactNode; className?: string }) {
   return (
     <Button type="button" variant="outline" aria-pressed={activo} onClick={onClick}
-      className={cn('h-10 flex-1 font-semibold', activo && 'border-foreground bg-foreground text-background hover:bg-foreground/90 hover:text-background', className)}>
+      className={cn('flex-1', className)}>
       {children}
     </Button>
   )
@@ -83,8 +83,8 @@ export function FormEncadene({ v, g, alCerrar, alCompartir }: {
   }
 
   return (
-    <Card id="form-encadene" className="scroll-mt-20">
-      <CardHeader><CardTitle className="font-heading text-2xl font-extrabold uppercase">¡Bien ahí! Contanos</CardTitle></CardHeader>
+    <Card id="form-encadene" className="scroll-mt-20 gap-4">
+      <CardHeader><CardTitle className="font-heading text-2xl leading-none font-extrabold uppercase">¡Bien ahí! Contanos</CardTitle></CardHeader>
       <CardContent>
         <form onSubmit={enviar} className="grid gap-5">
           {perfil ? (
@@ -122,13 +122,13 @@ export function FormEncadene({ v, g, alCerrar, alCompartir }: {
               {cercanos.map((x) => (
                 // Tocar otra vez el elegido lo borra (es opcional).
                 <Opcion key={x} activo={grado === x} onClick={() => setGrado(grado === x ? '' : x)}
-                  className={cn(x === v.grado && !v.sensacion && 'border-primary')}>
+                  className={cn('font-heading text-lg font-extrabold', x === v.grado && !v.sensacion && 'border-2 border-primary')}>
                   {textoOpinion(g, x)}
                 </Opcion>
               ))}
               {otros.length > 0 && (
                 <Select value={otros.includes(grado) ? grado : ''} onValueChange={setGrado}>
-                  <SelectTrigger className="h-10 w-full font-semibold" aria-label="Otro grado"><SelectValue placeholder="Otro…" /></SelectTrigger>
+                  <SelectTrigger className="w-full font-medium" aria-label="Otro grado"><SelectValue placeholder="Otro…" /></SelectTrigger>
                   <SelectContent>{otros.map((x) => <SelectItem key={x} value={x}>{x}</SelectItem>)}</SelectContent>
                 </Select>
               )}
@@ -142,7 +142,7 @@ export function FormEncadene({ v, g, alCerrar, alCompartir }: {
                 // Tocar la misma estrella otra vez borra el puntaje.
                 <button key={n} type="button" aria-label={plural(n, 'estrella', 'estrellas')} aria-pressed={n === estrellas}
                   onClick={() => setEstrellas(estrellas === n ? 0 : n)}
-                  className={cn('text-4xl leading-none transition-colors', n <= estrellas ? 'text-amber-500' : 'text-muted-foreground/25')}>★</button>
+                  className={cn('min-w-11 text-4xl leading-none transition-colors', n <= estrellas ? 'text-estrella' : 'text-muted-foreground/25')}>★</button>
               ))}
             </div>
           </div>
@@ -155,8 +155,8 @@ export function FormEncadene({ v, g, alCerrar, alCompartir }: {
 
           {error && <p role="alert" className="text-sm font-medium text-destructive">{error}</p>}
           <div className="flex gap-2">
-            <Button type="button" variant="secondary" size="lg" className="h-11" onClick={alCerrar}>Cancelar</Button>
-            <Button type="submit" size="lg" className="h-11 flex-1" disabled={enviando}>{enviando ? 'Enviando…' : 'Enviar opinión'}</Button>
+            <Button type="button" variant="secondary" onClick={alCerrar}>Cancelar</Button>
+            <Button type="submit" className="flex-1" cargando={enviando && 'Enviando…'}>Enviar opinión</Button>
           </div>
         </form>
       </CardContent>

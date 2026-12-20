@@ -6,7 +6,7 @@ export function Estrellas({ valor, className }: { valor: number; className?: str
   return (
     <span role="img" aria-label={`${n} de 5 estrellas`} className={cn('relative inline-block leading-none tracking-wider', className)}>
       <span className="text-muted-foreground/30">★★★★★</span>
-      <span className="absolute inset-0 overflow-hidden text-amber-500" style={{ width: `${(valor / 5) * 100}%` }}>★★★★★</span>
+      <span className="absolute inset-0 overflow-hidden text-estrella" style={{ width: `${(valor / 5) * 100}%` }}>★★★★★</span>
     </span>
   )
 }

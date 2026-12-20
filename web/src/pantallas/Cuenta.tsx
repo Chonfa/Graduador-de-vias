@@ -13,7 +13,8 @@ import Compartir from '@/components/Compartir'
 import { botonGoogle, entrarConRedireccion, guardarPerfil, salir, useCuenta } from '@/lib/cuenta'
 import { useDatos } from '@/lib/datos'
 import { gimnasioActual, useGimnasioId } from '@/lib/gimnasio'
-import { colorGrado, conConsenso, textoEstilo, textoOpinion, textoSobre, tituloVia } from '@/lib/grados'
+import { conConsenso, textoEstilo, tituloVia } from '@/lib/grados'
+import { GradoOficial, Opinion } from '@/components/Etiquetas'
 import { estiloPresa } from '@/lib/colores'
 import { hace, t } from '@/lib/textos'
 import { iniciales, tono } from '@/lib/yo'
@@ -28,13 +29,13 @@ export default function Cuenta() {
   return (
     <>
       <h1 className="font-heading text-3xl font-extrabold uppercase">Mi escalada</h1>
-      <p className="mb-5 text-sm text-muted-foreground">Tu actividad en {g?.nombre || 'el gimnasio'}</p>
+      <p className="mb-4 text-sm text-muted-foreground">Tu actividad en {g?.nombre || 'el gimnasio'}</p>
       {!listo ? <Skeleton className="h-40 rounded-xl" />
         : !sesion ? <Afuera g={g} />
         : (
-          <div className="space-y-6">
+          <div className="space-y-2">
             {perfil && <Actividad g={g} />}
-            <Perfil />
+            <div className={cn(perfil && 'pt-3')}><Perfil /></div>
           </div>
         )}
     </>
@@ -57,7 +58,7 @@ function Afuera({ g }: { g?: Gimnasio }) {
       <p>{t('bajadaCuenta', g)}</p>
       <div ref={contenedor} className={cn('flex min-h-11 justify-center', !conGoogle && 'hidden')} />
       {!conGoogle && (
-        <Button size="lg" variant="outline" className="h-12 w-full text-base" onClick={() => entrarConRedireccion().catch((e) => setError(e.message))}>
+        <Button variant="outline" className="w-full" onClick={() => entrarConRedireccion().catch((e) => setError(e.message))}>
           <LogoGoogle />Entrar con Google
         </Button>
       )}
@@ -65,7 +66,7 @@ function Afuera({ g }: { g?: Gimnasio }) {
       <p className="text-center text-xs text-muted-foreground">
         Al entrar aceptás los <a href="./terminos.html" className="underline">términos</a> y la <a href="./privacidad.html" className="underline">política de privacidad</a>.
       </p>
-      <Link to="/sugerencias" className="flex items-center justify-between border-t pt-3 text-sm font-medium">Mandar una sugerencia <ChevronRight className="size-4" /></Link>
+      <Link to="/sugerencias" className="-mb-1 flex min-h-11 items-center justify-between border-t pt-1 text-sm font-medium">Mandar una sugerencia <ChevronRight className="size-4" /></Link>
     </CardContent></Card>
   )
 }
@@ -113,15 +114,15 @@ function Perfil() {
           </div>
           {error && <p role="alert" className="text-sm font-medium text-destructive">{error}</p>}
           <div className="flex gap-2">
-            <Button type="submit" disabled={guardando}>{guardando ? 'Guardando…' : 'Guardar nombre'}</Button>
-            {perfil && <Button type="button" variant="ghost" onClick={() => { setEditando(false); setError('') }}>Cancelar</Button>}
+            <Button type="submit" cargando={guardando && 'Guardando…'}>Guardar nombre</Button>
+            {perfil && <Button type="button" variant="secondary" onClick={() => { setEditando(false); setError('') }}>Cancelar</Button>}
           </div>
         </form>
       )}
       <p className="text-xs text-muted-foreground">Entraste como {sesion?.user.email}.</p>
-      <div className="divide-y border-t text-sm font-medium">
-        <Link to="/sugerencias" className="flex items-center justify-between py-3">Mandar una sugerencia <ChevronRight className="size-4" /></Link>
-        <button type="button" className="flex w-full items-center gap-2 py-3 text-destructive"
+      <div className="-mb-1 divide-y border-t text-sm font-medium">
+        <Link to="/sugerencias" className="flex min-h-11 items-center justify-between">Mandar una sugerencia <ChevronRight className="size-4" /></Link>
+        <button type="button" className="flex min-h-11 w-full items-center gap-2 text-muted-foreground"
           onClick={async () => { await salir(); toast('Saliste de tu cuenta'); navegar('/') }}>
           <LogOut className="size-4" />Salir de la cuenta
         </button>
@@ -169,23 +170,22 @@ function Actividad({ g }: { g?: Gimnasio }) {
     if (visibles[s] && !visibles[otra]) return
     setVisibles({ ...visibles, [s]: !visibles[s] })
   }
-  const colorMax = max && colorGrado(g, max.grado)
 
   return (
     <>
+      {/* Los tres totales iguales: se destacan por el número, no por el color. */}
       <div className="grid grid-cols-3 gap-2">
-        <Card className="bg-primary py-4 text-primary-foreground"><CardContent className="px-3">
-          <p className="font-heading text-4xl leading-none font-extrabold">{mios.length}</p><p className="mt-1 text-xs opacity-90">{t('encadenes', g)}</p>
+        <Card><CardContent>
+          <p className="flex h-9 items-end font-heading text-4xl leading-none font-extrabold">{mios.length}</p><p className="mt-1.5 text-xs text-muted-foreground">{t('encadenes', g)}</p>
         </CardContent></Card>
-        <Card className="py-4"><CardContent className="px-3">
-          {max
-            ? <span className="inline-block rounded-md px-1.5 font-heading text-3xl leading-tight font-extrabold"
-                style={colorMax ? { background: colorMax, color: textoSobre(colorMax) } : undefined}>{max.grado}</span>
-            : <p className="font-heading text-4xl leading-none font-extrabold">–</p>}
-          <p className="mt-1 text-xs text-muted-foreground">{dePrimero.length ? 'Máximo de primero' : 'Máximo'}</p>
+        <Card><CardContent>
+          <p className="flex h-9 items-end">
+            {max ? <GradoOficial g={g} grado={max.grado} tam="l" /> : <span className="font-heading text-4xl leading-none font-extrabold">–</span>}
+          </p>
+          <p className="mt-1.5 text-xs text-muted-foreground">{dePrimero.length ? 'Máximo de primero' : 'Máximo'}</p>
         </CardContent></Card>
-        <Card className="py-4"><CardContent className="px-3">
-          <p className="font-heading text-4xl leading-none font-extrabold">{misProyectos.length}</p><p className="mt-1 text-xs text-muted-foreground">Proyectos</p>
+        <Card><CardContent>
+          <p className="flex h-9 items-end font-heading text-4xl leading-none font-extrabold">{misProyectos.length}</p><p className="mt-1.5 text-xs text-muted-foreground">Proyectos</p>
         </CardContent></Card>
       </div>
 
@@ -197,7 +197,7 @@ function Actividad({ g }: { g?: Gimnasio }) {
               <div className="flex gap-1.5" role="group" aria-label="Qué mostrar en el gráfico">
                 {(['primero', 'top'] as Serie[]).map((s) => (
                   <button key={s} type="button" aria-pressed={visibles[s]} onClick={() => alternar(s)}
-                    className={cn('flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium', !visibles[s] && 'opacity-45')}>
+                    className={cn('flex h-9 items-center gap-1.5 rounded-full border border-input px-3 text-xs font-medium', !visibles[s] && 'opacity-45')}>
                     <i className="size-2.5 rounded-full" style={{ background: COLOR_SERIE[s] }} />
                     {s === 'top' ? 'De top' : 'De primero'} <b>{n(s)}</b>
                   </button>
@@ -209,36 +209,36 @@ function Actividad({ g }: { g?: Gimnasio }) {
         </CardContent></Card>
       )}
 
-      <section>
+      <section className="pt-3">
         <h2 className="mb-2 font-heading text-2xl font-extrabold uppercase">Tus proyectos {misProyectos.length > 0 && <span className="text-muted-foreground">({misProyectos.length})</span>}</h2>
         {misProyectos.length
-          ? <ul className="divide-y rounded-xl border bg-card">
+          ? <ul className="divide-y rounded-xl bg-card">
               {misProyectos.map((v) => (
                 <Fila key={v.id} v={v} g={g}
                   meta={[v.sector, `desde ${hace(proyectos.get(v.id)!)}`, !v.activa && t('desmontada', g)].filter(Boolean).join(' · ')}
-                  derecha={<PildoraGrado v={v} g={g} />} />
+                  derecha={<GradoOficial g={g} grado={v.grado} className="mr-1" />} />
               ))}
             </ul>
-          : <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">{t('sinProyectos', g)}</p>}
+          : <p className="rounded-xl bg-card p-3 text-sm text-muted-foreground">{t('sinProyectos', g)}</p>}
       </section>
 
-      <section>
+      <section className="pt-3">
         <h2 className="mb-2 font-heading text-2xl font-extrabold uppercase">{t('tusEncadenes', g)} {mios.length > 0 && <span className="text-muted-foreground">({mios.length})</span>}</h2>
         {mios.length
-          ? <ul className="divide-y rounded-xl border bg-card">
+          ? <ul className="divide-y rounded-xl bg-card">
               {mios.map((e) => {
                 const v = vias.get(e.via_id)!
                 return (
                   <Fila key={e.id} v={v} g={g} meta={[textoEstilo(e.estilo), hace(e.fecha)].filter(Boolean).join(' · ')}
                     derecha={<>
-                      {e.grado_sugerido && <span className="rounded-md bg-muted px-2 py-0.5 text-sm font-semibold">{textoOpinion(g, e.grado_sugerido)}</span>}
+                      {e.grado_sugerido && <Opinion g={g} valor={e.grado_sugerido} />}
                       <Button variant="ghost" size="icon" className="text-muted-foreground" aria-label="Compartir"
                         onClick={(ev) => { ev.preventDefault(); setCompartiendo(e) }}><Share /></Button>
                     </>} />
                 )
               })}
             </ul>
-          : <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">Todavía no opinaste con tu cuenta.</p>}
+          : <p className="rounded-xl bg-card p-3 text-sm text-muted-foreground">Todavía no opinaste con tu cuenta.</p>}
       </section>
 
       {compartiendo && data && (
@@ -250,9 +250,9 @@ function Actividad({ g }: { g?: Gimnasio }) {
 
 function Fila({ v, g, meta, derecha }: { v: Via; g: Gimnasio; meta: string; derecha: React.ReactNode }) {
   return (
-    <li className="flex items-center gap-2 pr-2">
+    <li className="flex items-center gap-2 pr-1.5">
       <Link to={`/via/${encodeURIComponent(v.id)}`} className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-3">
-        <span className="size-3 shrink-0 rounded-full ring-1 ring-black/15" style={estiloPresa(v.color) || { background: 'var(--muted)' }} />
+        <span className="size-2.5 shrink-0 rounded-full ring-1 ring-foreground/20 dark:ring-foreground/50" style={estiloPresa(v.color) || { background: 'var(--muted)' }} />
         <span className="min-w-0">
           <span className="block truncate font-semibold">{tituloVia(v, g)}</span>
           <span className="block truncate text-xs text-muted-foreground">{meta}</span>
@@ -261,12 +261,6 @@ function Fila({ v, g, meta, derecha }: { v: Via; g: Gimnasio; meta: string; dere
       {derecha}
     </li>
   )
-}
-
-function PildoraGrado({ v, g }: { v: Via; g: Gimnasio }) {
-  const color = colorGrado(g, v.grado)
-  return <span className="rounded-md bg-foreground px-2 py-0.5 font-heading text-lg leading-tight font-bold text-background"
-    style={color ? { background: color, color: textoSobre(color) } : undefined}>{v.grado}</span>
 }
 
 function LogoGoogle() {

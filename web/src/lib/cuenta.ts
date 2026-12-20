@@ -152,12 +152,19 @@ export async function guardarPerfil(nombre: string) {
   await cargarDeLaCuenta()
 }
 
+// Optimista: cambia en el momento y, si la base falla, vuelve a como estaba.
 export async function proyectar(viaId: string, si: boolean) {
-  await rpc('proyectar', { via_id: viaId, si })
-  const proyectos = new Map(estado.proyectos)
+  const antes = estado.proyectos
+  const proyectos = new Map(antes)
   if (si) proyectos.set(viaId, new Date().toISOString())
   else proyectos.delete(viaId)
   cambiar({ proyectos })
+  try {
+    await rpc('proyectar', { via_id: viaId, si })
+  } catch (err) {
+    cambiar({ proyectos: antes })
+    throw err
+  }
 }
 
 /** Al encadenar, la base saca la vía de los proyectos: acá también. */

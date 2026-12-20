@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ArrowDownUp } from 'lucide-react'
+import { ArrowDownUp, Star } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -16,11 +16,11 @@ import { esMio, useQuien } from '@/lib/yo'
 import { useCuenta } from '@/lib/cuenta'
 import { cn } from '@/lib/utils'
 
-/** Botón tipo pastilla para los filtros (sectores, «Sin encadenar», «Desmontadas»). */
+/** Píldora de filtro (sectores, «Sin encadenar», «Desmontadas»). Elegida = negra, nunca naranja. */
 function Chip({ activo, onClick, children, className }: { activo: boolean; onClick: () => void; children: React.ReactNode; className?: string }) {
   return (
-    <Button size="sm" variant={activo ? 'default' : 'outline'} aria-pressed={activo} onClick={onClick}
-      className={cn('h-8 shrink-0 rounded-full px-3.5', activo && 'bg-foreground text-background hover:bg-foreground/90', className)}>
+    <Button size="sm" variant="outline" aria-pressed={activo} onClick={onClick}
+      className={cn('shrink-0 rounded-full border-transparent', className)}>
       {children}
     </Button>
   )
@@ -42,7 +42,7 @@ export function Lista() {
   const mias = useMemo(() => new Set(data?.encadenes.filter((e) => esMio(e, quien)).map((e) => e.via_id)), [data, quien.usuarioId, quien.nombre]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (isPending || !g) {
-    return <div className="space-y-3">{Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-[115px] rounded-xl" />)}</div>
+    return <div className="space-y-2">{Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-[84px] rounded-xl" />)}</div>
   }
 
   const activas = vias.filter((v) => v.activa)
@@ -71,12 +71,12 @@ export function Lista() {
       <div className="mb-3 flex items-center gap-2">
         <h1 className="mr-auto flex min-w-0 items-center gap-2 font-heading text-3xl font-extrabold uppercase">
           <span className="truncate">{t('actuales', g)}</span>
-          <Badge className="bg-foreground text-background" title={plural(activas.length, t('activa', g), t('activas', g))}>{activas.length}</Badge>
+          <Badge title={plural(activas.length, t('activa', g), t('activas', g))}>{activas.length}</Badge>
         </h1>
         {colores && (
           // Filtro por color: abre una fila con un círculo por grado. Cerrarla saca el filtro,
           // para que no queden bloques ocultos sin que se note.
-          <Button variant="outline" size="icon-lg" aria-pressed={verColores} aria-label={grado ? `Filtrando: ${grado}` : 'Filtrar por color'}
+          <Button variant="outline" size="icon" aria-expanded={verColores} aria-label={grado ? `Filtrando: ${grado}` : 'Filtrar por color'}
             onClick={() => { if (verColores) cambiarFiltros({ grado: '' }); setVerColores(!verColores) }}>
             <span className="size-5 rounded-full ring-2 ring-background ring-offset-1 ring-offset-border"
               style={{ background: grado ? colores[grado] : `conic-gradient(${g.grados.map((x, i) => `${colores[x]} ${(i / g.grados.length) * 100}% ${((i + 1) / g.grados.length) * 100}%`).join(', ')})` }} />
@@ -84,8 +84,10 @@ export function Lista() {
         )}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="icon-lg" aria-label="Ordenar" className={cn(filtro.orden !== 'nuevas' && 'bg-foreground text-background')}>
+            <Button variant="outline" size="icon" aria-label={filtro.orden !== 'nuevas' ? 'Ordenar (cambiado)' : 'Ordenar'}>
               <ArrowDownUp />
+              {/* Un punto naranja avisa que no está en el orden de siempre. */}
+              {filtro.orden !== 'nuevas' && <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-primary ring-2 ring-card" />}
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
@@ -105,7 +107,7 @@ export function Lista() {
             return (
               <button key={x} type="button" aria-pressed={elegido} title={x} aria-label={`${x}: ${cuantos(x)}`}
                 onClick={() => cambiarFiltros({ grado: elegido ? '' : x })}
-                className={cn('grid size-10 shrink-0 place-items-center rounded-full text-sm font-bold ring-1 ring-black/10 transition-opacity',
+                className={cn('grid size-11 shrink-0 place-items-center rounded-full text-sm font-bold ring-1 ring-black/10 transition-opacity',
                   elegido && 'ring-3 ring-foreground ring-offset-2', grado && !elegido && 'opacity-35')}
                 style={{ background: hex, color: textoSobre(hex) }}>
                 {cuantos(x)}
@@ -115,16 +117,14 @@ export function Lista() {
         </div>
       )}
 
-      <div role="group" aria-label="Filtrar por sector" className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+      <div role="group" aria-label="Filtrar por sector" className="-mx-4 mb-3 flex gap-1.5 overflow-x-auto px-4 py-1 [scrollbar-width:none]">
         {conProyectos && (
-          <Chip activo={soloProyectos} onClick={() => cambiarFiltros({ proyectos: !filtro.proyectos })}
-            className={cn(soloProyectos && 'bg-amber-500 text-white hover:bg-amber-500/90')}>
-            ★ Mis proyectos
+          <Chip activo={soloProyectos} onClick={() => cambiarFiltros({ proyectos: !filtro.proyectos })}>
+            <Star className={cn(!soloProyectos && 'text-estrella')} />Mis proyectos
           </Chip>
         )}
         {conocido && (
-          <Chip activo={filtro.sinEncadenar} onClick={() => cambiarFiltros({ sinEncadenar: !filtro.sinEncadenar })}
-            className={cn(filtro.sinEncadenar && 'bg-primary text-primary-foreground hover:bg-primary/90')}>
+          <Chip activo={filtro.sinEncadenar} onClick={() => cambiarFiltros({ sinEncadenar: !filtro.sinEncadenar })}>
             {t('sinEncadenar', g)}
           </Chip>
         )}
@@ -132,13 +132,13 @@ export function Lista() {
           // Tocar el sector elegido lo desmarca y vuelven a verse todas.
           <Chip key={s} activo={filtro.sector === s} onClick={() => cambiarFiltros({ sector: filtro.sector === s ? '' : s })}>{s}</Chip>
         ))}
-        <Chip activo={filtro.desmontadas} onClick={() => cambiarFiltros({ desmontadas: !filtro.desmontadas })} className="text-muted-foreground">
+        <Chip activo={filtro.desmontadas} onClick={() => cambiarFiltros({ desmontadas: !filtro.desmontadas })} className={cn(!filtro.desmontadas && 'text-muted-foreground')}>
           {t('desmontadas', g)}
         </Chip>
       </div>
 
       {filtradas.length ? (
-        <ul className="space-y-3">
+        <ul className="space-y-2">
           {filtradas.map((v) => <li key={v.id}><TarjetaVia v={v} g={g} hecha={conocido && mias.has(v.id)} proyecto={proyectos.has(v.id)} /></li>)}
         </ul>
       ) : (
