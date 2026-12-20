@@ -38,22 +38,21 @@ Cada fase se prueba contra los datos reales (solo lectura) y se sube a la rama.
 | 5 | **Cuentas**: login con Google, perfil, «Mi escalada» (estadísticas, proyectos, encadenes), admins, sugerencias | ✅ (supabase-js se baja aparte al arrancar, sin frenar la primera pantalla; comparte la sesión con la app actual) |
 | 6 | **PWA**: vite-plugin-pwa (instalar, abrir sin señal, versiones sin «cerrá y volvé a abrir»), privacidad y términos | ✅ (aviso «Actualizar» en vez de recargar sola; fotos vistas quedan guardadas; privacidad y términos siguen siendo las páginas de la raíz) |
 | 7 | **Calidad**: tests (Vitest para la lógica, Playwright para los recorridos), lint y build en GitHub Actions | ✅ (14 pruebas de lógica con Vitest y 7 recorridos con Playwright sobre datos de prueba; corren antes de cada publicación) |
-| 8 | **Cambio final**: publicar con GitHub Actions, sacar la app vieja de la raíz | ⏳ |
+| 8 | **Cambio final**: publicar con GitHub Actions, sacar la app vieja de la raíz | ✅ (2026-12-20) |
 
-## Vista previa en el celular
+## Cambio final (hecho el 2026-12-20)
 
-GitHub Pages se publica con GitHub Actions (`.github/workflows/publicar.yml`, desde el 2026-12-20):
-la app actual va tal cual en la raíz y la nueva, compilada, en
-https://chonfa.github.io/Graduador-de-vias/beta/. Si la nueva no compila, no se publica nada.
-Las pantallas que todavía no se migraron llevan a la misma pantalla de la app actual.
-El service worker de la app actual no toca `/beta/`.
-
-## Cambio final
-
-1. El workflow pasa a publicar `web/` compilado en la raíz.
-2. Redirigir `/beta/` a la raíz.
-3. Se borra la app vieja de la raíz (queda en el historial de git).
-4. Si algo falla, se revierte el commit y se vuelve a publicar la versión anterior.
+- El workflow publica `web/` compilado en la raíz, más `privacidad.html`, `terminos.html` (con `style.css`
+  e `icons/`) y `cartel/`.
+- La app vieja (`index.html`, `app.js`, `config.js`, `sw.js`, `manifest.webmanifest`) se borró de la raíz;
+  queda en el historial de git.
+- Quien tenía la app vieja abierta o instalada: la primera vez que abre después del cambio todavía ve la
+  vieja (su service worker la tenía guardada) y desde la segunda ve la nueva. La nueva borra los restos
+  de la vieja (caché `v3` y `datos-v2`); nombre, gimnasio y orden se mantienen.
+- `/beta/` tiene un service worker que se da de baja y lleva a la raíz (para quien instaló la de prueba).
+- El service worker nuevo solo responde sin red la dirección de la app: privacidad, términos, carteles y
+  `/beta/` van siempre a la red.
+- Si algo falla: revertir el commit del cambio (`git revert`) y hacer push; el workflow vuelve a publicar.
 
 ## Pendientes y notas
 

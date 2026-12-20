@@ -63,7 +63,7 @@ function Afuera({ g }: { g?: Gimnasio }) {
       )}
       {error && <p role="alert" className="text-sm font-medium text-destructive">{error}</p>}
       <p className="text-center text-xs text-muted-foreground">
-        Al entrar aceptás los <a href="../terminos.html" className="underline">términos</a> y la <a href="../privacidad.html" className="underline">política de privacidad</a>.
+        Al entrar aceptás los <a href="./terminos.html" className="underline">términos</a> y la <a href="./privacidad.html" className="underline">política de privacidad</a>.
       </p>
       <Link to="/sugerencias" className="flex items-center justify-between border-t pt-3 text-sm font-medium">Mandar una sugerencia <ChevronRight className="size-4" /></Link>
     </CardContent></Card>

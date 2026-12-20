@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
-// La app se publica en https://chonfa.github.io/Graduador-de-vias/ (por ahora la nueva en /beta/).
+// La app se publica en https://chonfa.github.io/Graduador-de-vias/
 export default defineConfig({
   base: './',
   plugins: [
@@ -38,6 +38,9 @@ export default defineConfig({
         // Las tipografías traen muchos idiomas: solo se guardan las latinas.
         globIgnores: ['**/*-{cyrillic,cyrillic-ext,greek,vietnamese}-*.woff2'],
         navigateFallback: 'index.html',
+        // Solo la dirección de la app (las pantallas van después del #). Privacidad, términos, carteles
+        // y /beta/ son páginas aparte y tienen que ir a la red.
+        navigateFallbackAllowlist: [/^\/(Graduador-de-vias\/)?(index\.html)?(\?.*)?$/],
         cleanupOutdatedCaches: true,
         // La primera vez también queda andando sin esperar a reabrir (las versiones nuevas sí esperan al «Actualizar»).
         clientsClaim: true,

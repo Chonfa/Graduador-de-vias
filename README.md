@@ -12,9 +12,11 @@ App web para que la gente del gimnasio opine si las vías están bien graduadas.
 
 ## Cómo funciona
 
-- **GitHub Pages** sirve la página (`index.html`, `app.js`, `style.css`, `config.js`).
+- **La app** está en `web/` (React + TypeScript + Tailwind/shadcn, ver `web/MIGRACION.md`). En cada push a
+  `main`, GitHub Actions corre las pruebas, la compila y la publica en **GitHub Pages** junto con
+  `privacidad.html`, `terminos.html` y `cartel/`. Si falla algo, queda publicada la versión anterior.
 - **Supabase** (plan gratis) es la base de datos y guarda las fotos nuevas. La página le habla directo,
-  con la clave *publishable* de `config.js`, que es pública a propósito.
+  con la clave *publishable* de `web/.env`, que es pública a propósito.
 - **Las reglas** están en `supabase/esquema.sql`: cualquiera puede leer vías y encadenes, nadie puede
   escribir las tablas directamente y todas las escrituras pasan por funciones que validan los datos
   (`crear_via`, `encadenar`, `cambiar_activa`, `sugerir`, `guardar_perfil`, `proyectar`). Las sugerencias
@@ -28,9 +30,9 @@ La carpeta `apps-script/` es la versión anterior (Google Sheets + Apps Script).
 
 1. Creá un proyecto en [supabase.com](https://supabase.com).
 2. En **SQL Editor → New query**, pegá `supabase/esquema.sql` y tocá **Run**.
-3. En **Project Settings → API Keys** copiá la **Project URL** y la clave **publishable** a `config.js`.
+3. En **Project Settings → API Keys** copiá la **Project URL** y la clave **publishable** a `web/.env`.
    Nunca pongas ahí la clave *secret* ni *service_role*.
-4. Subí todo a un repositorio de GitHub y activá **Settings → Pages** (rama `main`, carpeta `/ (root)`).
+4. Subí todo a un repositorio de GitHub y en **Settings → Pages** elegí **GitHub Actions** como fuente.
 
 ## Cuentas con Google (opcionales)
 
@@ -48,7 +50,7 @@ Sin cuenta se puede usar todo igual. Quien entra con Google elige un nombre que 
 3. **Supabase → Authentication → URL Configuration:** en *Site URL* y en *Redirect URLs* poné
    `https://chonfa.github.io/Graduador-de-vias/`.
 4. Corré `supabase/esquema.sql` de nuevo en el SQL Editor (agrega lo de cuentas sin tocar los datos).
-5. En `config.js` poné `window.LOGIN_GOOGLE = true`.
+5. En `web/.env` poné el ID de cliente en `VITE_GOOGLE_CLIENT_ID` (es público; el secreto va solo en Supabase).
 
 ## Mantenimiento
 
@@ -67,4 +69,4 @@ Sin cuenta se puede usar todo igual. Quien entra con Google elige un nombre que 
   Las dos listas tienen que ser iguales; después de cambiar el SQL, volvé a correrlo en el SQL Editor.
 - **Migrar datos desde la planilla vieja:** `node supabase/migrar.js datos.json > migracion.sql`, donde
   `datos.json` es lo que devuelve la URL del Apps Script. Se puede correr más de una vez sin duplicar nada.
-- **Probar en tu compu:** corré `python3 -m http.server` en esta carpeta y abrí http://localhost:8000.
+- **Probar en tu compu:** en `web/`, `npm install` y `npm run dev` (ver los comandos en `web/MIGRACION.md`).

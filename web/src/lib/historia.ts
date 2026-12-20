@@ -19,8 +19,8 @@ interface Contexto { g?: Gimnasio; datos: Datos }
 let logo: Path2D | null = null
 const svgLogo = () => (logo ||= new Path2D('M6 22c-2-6 2-14 9-15 6-1 12 3 11 9-1 5-5 6-8 9-3 3-10 3-12-3z'))
 
-/** La dirección de la app (sin /beta/ mientras dure la migración). */
-export const baseApp = () => location.pathname.replace(/beta\/?$/, '')
+/** La dirección de la app. */
+export const baseApp = () => location.pathname
 
 function cargarImagen(src: string) {
   return new Promise<HTMLImageElement>((listo, fallo) => {

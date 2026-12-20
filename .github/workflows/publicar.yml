@@ -1,6 +1,6 @@
 # Publica la página en GitHub Pages en cada push a main.
-# Mientras dura la migración (ver web/MIGRACION.md): la app actual va tal cual en la raíz
-# y la nueva (web/, compilada) en /beta/.
+# La app (web/, compilada) va en la raíz, junto con las páginas sueltas (privacidad, términos,
+# carteles con QR). /beta/ queda solo para llevar a la raíz a quien tenga la versión de prueba.
 name: Publicar
 
 on:
@@ -52,9 +52,9 @@ jobs:
 
       - name: Armar el sitio
         run: |
-          mkdir _site
-          rsync -a --exclude web --exclude .git --exclude .github --exclude _site ./ _site/
-          cp -r web/dist _site/beta
+          cp -r web/dist _site
+          cp privacidad.html terminos.html style.css _site/
+          cp -r icons cartel beta _site/
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

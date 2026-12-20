@@ -1,11 +1,11 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { HashRouter, Outlet, Route, Routes, useLocation } from 'react-router'
+import { HashRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router'
 import { Toaster } from '@/components/ui/sonner'
 import { Encabezado } from '@/components/Encabezado'
 import { NavAbajo } from '@/components/NavAbajo'
 import { Lista } from '@/pantallas/Lista'
-import { Pendiente } from '@/pantallas/Pendiente'
+import { NoEncontrada } from '@/pantallas/NoEncontrada'
 import { Via } from '@/pantallas/Via'
 import { ElegirGimnasio } from '@/pantallas/ElegirGimnasio'
 import { useDatos } from '@/lib/datos'
@@ -47,7 +47,9 @@ export default function App() {
             <Route path="cuenta" element={<Suspense><Cuenta /></Suspense>} />
             <Route path="sugerencias" element={<Suspense><Sugerencias /></Suspense>} />
             <Route path="gimnasio/:id" element={<ElegirGimnasio />} />
-            <Route path="*" element={<Pendiente />} />
+            {/* La app anterior tenía una pantalla para elegir gimnasio; ahora se elige desde el encabezado. */}
+            <Route path="gimnasios" element={<Navigate to="/" replace />} />
+            <Route path="*" element={<NoEncontrada />} />
           </Route>
         </Routes>
       </HashRouter>
