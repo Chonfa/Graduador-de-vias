@@ -1,0 +1,64 @@
+import { ChevronDown, Check } from 'lucide-react'
+import { Link } from 'react-router'
+import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { useDatos } from '@/lib/datos'
+import { elegirGimnasio, gimnasioActual, gimnasiosActivos, useGimnasioId } from '@/lib/gimnasio'
+
+/** El logo: una presa naranja. */
+export function Logo({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 32 32" aria-hidden="true" className={className}>
+      <path d="M6 22c-2-6 2-14 9-15 6-1 12 3 11 9-1 5-5 6-8 9-3 3-10 3-12-3z" className="fill-primary" />
+      <circle cx="15" cy="15" r="3" fill="#fff" />
+    </svg>
+  )
+}
+
+// El nombre del gimnasio (la última palabra en naranja) y, si hay más de uno, el menú para cambiar.
+export function Encabezado() {
+  const { data } = useDatos()
+  const id = useGimnasioId()
+  const g = gimnasioActual(data, id)
+  const activos = gimnasiosActivos(data)
+  const palabras = (g?.nombre || '').split(' ')
+  const ultima = palabras.length > 1 ? palabras.pop() : ''
+
+  const nombre = (
+    <span className="font-heading text-xl font-extrabold uppercase tracking-wide">
+      {palabras.join(' ')} {ultima && <span className="text-primary">{ultima}</span>}
+    </span>
+  )
+
+  return (
+    <header className="sticky top-0 z-20 border-b bg-background/90 backdrop-blur">
+      <div className="mx-auto flex h-14 max-w-2xl items-center gap-2 px-4">
+        <Link to="/" aria-label="Inicio"><Logo className="size-7" /></Link>
+        {activos.length < 2 ? nombre : (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" className="-ml-1 h-10 gap-1 px-2" aria-label="Cambiar de gimnasio">
+                {nombre}
+                <ChevronDown className="text-muted-foreground" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="min-w-56">
+              <DropdownMenuLabel>Gimnasio</DropdownMenuLabel>
+              {activos.map((x) => (
+                <DropdownMenuItem key={x.id} onSelect={() => elegirGimnasio(x.id)}>
+                  <div className="flex flex-col">
+                    <span className="font-medium">{x.nombre}</span>
+                    <span className="text-xs text-muted-foreground">{x.tipo === 'boulder' ? 'Boulder' : 'Vías con cuerda'}</span>
+                  </div>
+                  {x.id === g?.id && <Check className="ml-auto" />}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+      </div>
+    </header>
+  )
+}

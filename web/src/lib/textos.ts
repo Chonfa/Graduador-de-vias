@@ -1,0 +1,45 @@
+import type { Gimnasio } from './tipos'
+
+// Textos que cambian según el gimnasio: en boulder se habla de «bloques» (masculino) en vez de «vías».
+const TEXTOS = {
+  cargar: ['Cargar vía', 'Cargar bloque'],
+  actuales: ['Vías actuales', 'Bloques actuales'],
+  masEncadenadas: ['Más encadenadas', 'Con más tops'],
+  masNuevas: ['Más nuevas', 'Más nuevos'],
+  masViejas: ['Más viejas', 'Más viejos'],
+  mejorPuntuadas: ['Mejor puntuadas', 'Mejor puntuados'],
+  desmontadas: ['Desmontadas', 'Desmontados'],
+  activa: ['vía activa', 'bloque activo'],
+  activas: ['vías activas', 'bloques activos'],
+  sinNombre: ['Vía sin nombre', 'Bloque sin nombre'],
+  noHay: ['Todavía no hay vías cargadas.', 'Todavía no hay bloques cargados.'],
+  noCoinciden: ['No hay vías que coincidan.', 'No hay bloques que coincidan.'],
+  todas: ['¡Las encadenaste todas!', '¡Ya los hiciste todos!'],
+  encadenada: ['Encadenada', 'Hecho'],
+  sinEncadenar: ['Sin encadenar', 'Sin hacer'],
+  nueva: ['Nueva', 'Nuevo'],
+  navVias: ['Vías', 'Bloques'],
+} as const
+
+export type ClaveTexto = keyof typeof TEXTOS
+
+export function t(clave: ClaveTexto, g?: Gimnasio) {
+  return TEXTOS[clave][g?.tipo === 'boulder' ? 1 : 0]
+}
+
+export function plural(n: number, uno: string, varios: string) {
+  return `${n} ${n === 1 ? uno : varios}`
+}
+
+export function normalizar(s: string | null | undefined) {
+  return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim()
+}
+
+export function hace(iso: string) {
+  const dias = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000)
+  if (dias <= 0) return 'hoy'
+  if (dias === 1) return 'ayer'
+  if (dias < 7) return `hace ${dias} días`
+  if (dias < 30) return `hace ${plural(Math.floor(dias / 7), 'semana', 'semanas')}`
+  return new Date(iso).toLocaleDateString('es-AR')
+}

@@ -1,0 +1,30 @@
+import { useSyncExternalStore } from 'react'
+import { leer, guardar } from './almacen'
+import type { Orden } from './grados'
+
+// Filtros de la lista: se mantienen al ir y volver de una vía (no se guardan al cerrar la app,
+// salvo el orden, que se recuerda en el celular con la misma clave que la app anterior).
+export interface Filtros {
+  sector: string
+  grado: string
+  desmontadas: boolean
+  sinEncadenar: boolean
+  orden: Orden
+}
+
+const ordenGuardado = leer('orden')
+let estado: Filtros = {
+  sector: '', grado: '', desmontadas: false, sinEncadenar: false,
+  orden: (['nuevas', 'viejas', 'encadenadas', 'puntaje'] as const).find((o) => o === ordenGuardado) || 'nuevas',
+}
+const avisar = new Set<() => void>()
+
+export function cambiarFiltros(cambios: Partial<Filtros>) {
+  estado = { ...estado, ...cambios }
+  if (cambios.orden) guardar('orden', cambios.orden)
+  avisar.forEach((f) => f())
+}
+
+export function useFiltros() {
+  return useSyncExternalStore((f) => (avisar.add(f), () => avisar.delete(f)), () => estado)
+}
