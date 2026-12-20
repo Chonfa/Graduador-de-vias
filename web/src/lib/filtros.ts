@@ -6,7 +6,8 @@ import type { Orden } from './grados'
 // salvo el orden, que se recuerda en el celular con la misma clave que la app anterior).
 export interface Filtros {
   sector: string
-  grado: string
+  /** Dificultades elegidas (varias). Vacío = todas. */
+  grados: string[]
   desmontadas: boolean
   sinEncadenar: boolean
   proyectos: boolean
@@ -15,7 +16,7 @@ export interface Filtros {
 
 const ordenGuardado = leer('orden')
 let estado: Filtros = {
-  sector: '', grado: '', desmontadas: false, sinEncadenar: false, proyectos: false,
+  sector: '', grados: [], desmontadas: false, sinEncadenar: false, proyectos: false,
   orden: (['nuevas', 'viejas', 'encadenadas', 'puntaje'] as const).find((o) => o === ordenGuardado) || 'nuevas',
 }
 const avisar = new Set<() => void>()

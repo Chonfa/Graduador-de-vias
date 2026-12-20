@@ -1,16 +1,17 @@
-import { useMemo, useState } from 'react'
-import { ArrowDownUp, Star } from 'lucide-react'
+import { useMemo } from 'react'
+import { ArrowDownUp, Check, ListFilter, SlidersHorizontal, Star, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger,
+  DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem,
+  DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { TarjetaVia } from '@/components/TarjetaVia'
 import { useDatos } from '@/lib/datos'
 import { cambiarFiltros, useFiltros } from '@/lib/filtros'
 import { gimnasioActual, useGimnasioId } from '@/lib/gimnasio'
-import { ORDENES, conConsenso, colorGrado, textoSobre, type Orden } from '@/lib/grados'
+import { ORDENES, conConsenso, colorGrado, type Orden } from '@/lib/grados'
 import { plural, t } from '@/lib/textos'
 import { esMio, useQuien } from '@/lib/yo'
 import { useCuenta } from '@/lib/cuenta'
@@ -30,7 +31,6 @@ export function Lista() {
   const { data, isPending } = useDatos()
   const g = gimnasioActual(data, useGimnasioId())
   const filtro = useFiltros()
-  const [verColores, setVerColores] = useState(!!filtro.grado)
   const quien = useQuien()
   const { proyectos } = useCuenta()
   const conocido = !!(quien.usuarioId || quien.nombre)
@@ -48,19 +48,21 @@ export function Lista() {
   const activas = vias.filter((v) => v.activa)
   // Los sectores del gimnasio, más cualquier otro que haya quedado cargado a mano antes.
   const sectores = [...g.sectores, ...[...new Set(vias.map((v) => v.sector).filter((s) => s && !g.sectores.includes(s)))].sort()]
-  const colores = g.config?.colores
   // «Mis proyectos» aparece solo si hay alguno en este gimnasio.
   const conProyectos = vias.some((v) => proyectos.has(v.id))
   const soloProyectos = filtro.proyectos && conProyectos
-  const grado = colores && g.grados.includes(filtro.grado) ? filtro.grado : ''
+  // Solo cuentan las dificultades de este gimnasio (cada uno tiene su escala).
+  const elegidos = filtro.grados.filter((x) => g.grados.includes(x))
   const filtradas = vias
     .filter((v) => v.activa === !filtro.desmontadas &&
       (!filtro.sector || v.sector === filtro.sector) &&
       (!filtro.sinEncadenar || !conocido || !mias.has(v.id)) &&
       (!soloProyectos || proyectos.has(v.id)) &&
-      (!grado || v.grado === grado))
+      (!elegidos.length || elegidos.includes(v.grado)))
     .sort(ORDENES[filtro.orden])
   const cuantos = (x: string) => vias.filter((v) => v.activa === !filtro.desmontadas && v.grado === x).length
+  // En el menú, las dificultades que tienen alguna vía (y las ya marcadas, aunque no queden).
+  const conVias = g.grados.filter((x) => cuantos(x) > 0 || elegidos.includes(x))
 
   const ordenes: [Orden, string][] = [
     ['nuevas', t('masNuevas', g)], ['encadenadas', t('masEncadenadas', g)], ['puntaje', t('mejorPuntuadas', g)], ['viejas', t('masViejas', g)],
@@ -73,15 +75,40 @@ export function Lista() {
           <span className="truncate">{t('actuales', g)}</span>
           <Badge title={plural(activas.length, t('activa', g), t('activas', g))}>{activas.length}</Badge>
         </h1>
-        {colores && (
-          // Filtro por color: abre una fila con un círculo por grado. Cerrarla saca el filtro,
-          // para que no queden bloques ocultos sin que se note.
-          <Button variant="outline" size="icon" aria-expanded={verColores} aria-label={grado ? `Filtrando: ${grado}` : 'Filtrar por color'}
-            onClick={() => { if (verColores) cambiarFiltros({ grado: '' }); setVerColores(!verColores) }}>
-            <span className="size-5 rounded-full ring-2 ring-background ring-offset-1 ring-offset-border"
-              style={{ background: grado ? colores[grado] : `conic-gradient(${g.grados.map((x, i) => `${colores[x]} ${(i / g.grados.length) * 100}% ${((i + 1) / g.grados.length) * 100}%`).join(', ')})` }} />
-          </Button>
-        )}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" size="icon" aria-label={elegidos.length ? `Filtrar por dificultad (${elegidos.length})` : 'Filtrar por dificultad'}>
+              <SlidersHorizontal />
+              {elegidos.length > 0 && <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-primary ring-2 ring-card" />}
+            </Button>
+          </DropdownMenuTrigger>
+          {/* Se pueden marcar varias: el menú queda abierto al tocar cada una. */}
+          <DropdownMenuContent align="end" className="w-52">
+            <DropdownMenuLabel>Dificultad</DropdownMenuLabel>
+            {conVias.map((x) => {
+              const marcado = elegidos.includes(x)
+              return (
+                <DropdownMenuCheckboxItem key={x} checked={marcado} onSelect={(e) => e.preventDefault()}
+                  onCheckedChange={() => cambiarFiltros({ grados: marcado ? elegidos.filter((y) => y !== x) : [...elegidos, x] })}
+                  className="min-h-11 gap-2.5 pr-2 [&>[data-slot=dropdown-menu-checkbox-item-indicator]]:hidden">
+                  <span className={cn('grid size-[18px] shrink-0 place-items-center rounded-[5px] border-[1.5px] border-input', marcado && 'border-foreground bg-foreground text-background')}>
+                    {marcado && <Check className="size-3!" strokeWidth={3.5} style={{ stroke: "var(--background)" }} />}
+                  </span>
+                  {colorGrado(g, x)
+                    ? <><span className="size-3.5 shrink-0 rounded-full ring-1 ring-foreground/15" style={{ background: colorGrado(g, x) }} />{x}</>
+                    : <span className="font-heading text-lg leading-none font-extrabold">{x}</span>}
+                  <span className="ml-auto text-xs text-muted-foreground">{cuantos(x)}</span>
+                </DropdownMenuCheckboxItem>
+              )
+            })}
+            {elegidos.length > 0 && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem className="min-h-11 font-medium" onSelect={() => cambiarFiltros({ grados: [] })}><X />Limpiar</DropdownMenuItem>
+              </>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" size="icon" aria-label={filtro.orden !== 'nuevas' ? 'Ordenar (cambiado)' : 'Ordenar'}>
@@ -98,24 +125,6 @@ export function Lista() {
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
-
-      {colores && verColores && (
-        <div role="group" aria-label="Filtrar por color" className="-mx-1 mb-2 flex gap-2.5 overflow-x-auto px-1 py-1">
-          {g.grados.map((x) => {
-            const hex = colorGrado(g, x) || '#ccc'
-            const elegido = x === grado
-            return (
-              <button key={x} type="button" aria-pressed={elegido} title={x} aria-label={`${x}: ${cuantos(x)}`}
-                onClick={() => cambiarFiltros({ grado: elegido ? '' : x })}
-                className={cn('grid size-11 shrink-0 place-items-center rounded-full text-sm font-bold ring-1 ring-black/10 transition-opacity',
-                  elegido && 'ring-3 ring-foreground ring-offset-2', grado && !elegido && 'opacity-35')}
-                style={{ background: hex, color: textoSobre(hex) }}>
-                {cuantos(x)}
-              </button>
-            )
-          })}
-        </div>
-      )}
 
       <div role="group" aria-label="Filtrar por sector" className="-mx-4 mb-3 flex gap-1.5 overflow-x-auto px-4 py-1 [scrollbar-width:none]">
         {conProyectos && (
@@ -137,13 +146,23 @@ export function Lista() {
         </Chip>
       </div>
 
+      {elegidos.length > 0 && (
+        // Con dificultades elegidas, una línea lo recuerda (y permite sacarlo) para que no queden vías ocultas sin notarlo.
+        <div className="-mt-1 mb-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+          <ListFilter className="size-3.5 shrink-0" />
+          <b className="truncate font-semibold text-foreground">{g.grados.filter((x) => elegidos.includes(x)).join(', ')}</b>
+          <span className="shrink-0">· {plural(filtradas.length, t('via', g), t('vias', g))}</span>
+          <Button variant="ghost" size="xs" className="ml-auto text-foreground" onClick={() => cambiarFiltros({ grados: [] })}><X />Limpiar</Button>
+        </div>
+      )}
+
       {filtradas.length ? (
         <ul className="space-y-2">
           {filtradas.map((v) => <li key={v.id}><TarjetaVia v={v} g={g} hecha={conocido && mias.has(v.id)} proyecto={proyectos.has(v.id)} /></li>)}
         </ul>
       ) : (
         <p className="py-16 text-center text-muted-foreground">
-          {!vias.length ? t('noHay', g) : filtro.sinEncadenar && !grado && !filtro.desmontadas && !soloProyectos ? t('todas', g) : t('noCoinciden', g)}
+          {!vias.length ? t('noHay', g) : filtro.sinEncadenar && !elegidos.length && !filtro.desmontadas && !soloProyectos ? t('todas', g) : t('noCoinciden', g)}
         </p>
       )}
     </>

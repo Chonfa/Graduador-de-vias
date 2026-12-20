@@ -42,7 +42,8 @@ export function Encabezado() {
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="-ml-1 gap-1 px-2" aria-label="Cambiar de gimnasio">
                 {nombre}
-                <ChevronDown className="text-muted-foreground" />
+                {/* La flecha apunta hacia arriba con el menú abierto. */}
+                <ChevronDown className="text-muted-foreground transition-transform duration-200 group-aria-expanded/button:rotate-180" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="min-w-56">

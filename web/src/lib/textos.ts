@@ -9,6 +9,8 @@ const TEXTOS = {
   masViejas: ['Más viejas', 'Más viejos'],
   mejorPuntuadas: ['Mejor puntuadas', 'Mejor puntuados'],
   desmontadas: ['Desmontadas', 'Desmontados'],
+  via: ['vía', 'bloque'],
+  vias: ['vías', 'bloques'],
   activa: ['vía activa', 'bloque activo'],
   activas: ['vías activas', 'bloques activos'],
   sinNombre: ['Vía sin nombre', 'Bloque sin nombre'],

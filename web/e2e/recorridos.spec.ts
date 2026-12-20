@@ -9,13 +9,29 @@ test('lista de V11: vías activas, desmontadas y sin botón de cargar (solo admi
   await expect(page.locator('main ul li a')).toContainText('La desmontada')
 })
 
-test('Realization: filtro por color y botón de cargar', async ({ page, gimnasio }) => {
+test('Realization: filtro por dificultad (varias) y botón de cargar', async ({ page, gimnasio }) => {
   await gimnasio('realization')
   await expect(page.locator('main ul li a')).toHaveCount(3)
   await expect(page.getByRole('link', { name: 'Cargar bloque' })).toBeVisible()
-  await page.getByRole('button', { name: 'Filtrar por color' }).click()
-  await page.getByRole('button', { name: /^Azul: 1$/ }).click()
+  await page.getByRole('button', { name: 'Filtrar por dificultad' }).click()
+  // El menú queda abierto: se marcan dos seguidas.
+  await page.getByRole('menuitemcheckbox', { name: /Azul/ }).click()
+  await page.getByRole('menuitemcheckbox', { name: /Rojo/ }).click()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('main ul li a')).toHaveCount(2)
+  await expect(page.getByText('Azul, Rojo')).toBeVisible()
+  await page.getByRole('button', { name: 'Limpiar' }).click()
+  await expect(page.locator('main ul li a')).toHaveCount(3)
+})
+
+test('V11: filtro por grado, solo los que tienen vías', async ({ page, gimnasio }) => {
+  await gimnasio('v11')
+  await page.getByRole('button', { name: 'Filtrar por dificultad' }).click()
+  await expect(page.getByRole('menuitemcheckbox')).toHaveCount(2)
+  await page.getByRole('menuitemcheckbox', { name: /6b\+/ }).click()
+  await page.keyboard.press('Escape')
   await expect(page.locator('main ul li a')).toHaveCount(1)
+  await expect(page.getByRole('button', { name: 'Filtrar por dificultad (1)' })).toBeVisible()
 })
 
 test('vía: opiniones y formulario de encadene', async ({ page, gimnasio, rpcs }) => {
@@ -123,6 +139,8 @@ test('cambiar de gimnasio desde una vía lleva a la lista', async ({ page, gimna
   await gimnasio('v11')
   await page.goto('#/via/v-placa')
   await page.getByRole('button', { name: 'Cambiar de gimnasio' }).click()
+  // Con el menú abierto la flecha da vuelta (el resto de la página queda oculto para lectores, por eso el selector CSS).
+  await expect(page.locator('button[aria-label="Cambiar de gimnasio"] svg')).toHaveCSS('rotate', '180deg')
   await page.getByRole('menuitem', { name: /Realization/ }).click()
   await expect(page).toHaveURL(/#\/$/)
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Bloques actuales')
