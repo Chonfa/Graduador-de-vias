@@ -1,0 +1,55 @@
+# Publica la página en GitHub Pages en cada push a main.
+# Mientras dura la migración (ver web/MIGRACION.md): la app actual va tal cual en la raíz
+# y la nueva (web/, compilada) en /beta/.
+name: Publicar
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Una publicación a la vez; si llega otra, espera a que termine la anterior.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      # Si no compila (error de TypeScript o de build), no se publica nada y queda la versión anterior.
+      - name: Compilar la app nueva
+        working-directory: web
+        run: |
+          npm ci
+          npm run lint
+          npm run build
+
+      - name: Armar el sitio
+        run: |
+          mkdir _site
+          rsync -a --exclude web --exclude .git --exclude .github --exclude _site ./ _site/
+          cp -r web/dist _site/beta
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v4

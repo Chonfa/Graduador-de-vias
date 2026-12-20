@@ -32,6 +32,8 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== self.location.origin) return;
+  // La versión nueva (web/, en /beta/) tiene su propio manejo de caché: no se toca acá.
+  if (url.pathname.includes('/beta/')) return;
   e.respondWith(
     caches.open(VERSION).then(async (cache) => {
       const guardado = await cache.match(e.request, { ignoreSearch: true });
