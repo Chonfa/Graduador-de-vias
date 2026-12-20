@@ -15,7 +15,7 @@ const TEXTOS = {
   noHay: ['Todavía no hay vías cargadas.', 'Todavía no hay bloques cargados.'],
   noCoinciden: ['No hay vías que coincidan.', 'No hay bloques que coincidan.'],
   todas: ['¡Las encadenaste todas!', '¡Ya los hiciste todos!'],
-  encadenada: ['Encadenada', 'Hecho'],
+  encadenada: ['Encadenada', 'Hice top'],
   sinEncadenar: ['Sin encadenar', 'Sin hacer'],
   nueva: ['Nueva', 'Nuevo'],
   navVias: ['Vías', 'Bloques'],
