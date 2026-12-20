@@ -98,7 +98,7 @@ test('vía ya encadenada: muestra lo tuyo y se edita con tus datos', async ({ pa
   await gimnasio('v11')
   await page.evaluate(() => localStorage.setItem('escalador', 'Ana'))
   await page.goto('#/via/v-placa')
-  await expect(page.getByText('La encadenaste')).toBeVisible()
+  await expect(page.locator('#tu-encadene')).toContainText('Encadenada')
   await expect(page.getByRole('button', { name: /La encadené/ })).toHaveCount(0)
   await page.getByRole('button', { name: 'Editar' }).click()
   await expect(page.getByText('Editar tu opinión')).toBeVisible()
@@ -111,11 +111,11 @@ test('vía ya encadenada: muestra lo tuyo y se edita con tus datos', async ({ pa
   expect(rpcs[0].datos).toMatchObject({ via_id: 'v-placa', escalador: 'Ana', estilo: 'primero', grado_sugerido: '6b', estrellas: 4, comentario: 'Linda' })
 })
 
-test('Realization: bloque ya hecho dice «Le hiciste top»', async ({ page, gimnasio }) => {
+test('Realization: bloque ya hecho dice «Hice top»', async ({ page, gimnasio }) => {
   await gimnasio('realization')
   await page.evaluate(() => localStorage.setItem('escalador', 'Dani'))
   await page.goto('#/via/b-azul')
-  await expect(page.getByText('Le hiciste top')).toBeVisible()
+  await expect(page.locator('#tu-encadene')).toContainText('Hice top')
   await expect(page.getByRole('button', { name: /Hice top/ })).toHaveCount(0)
 })
 

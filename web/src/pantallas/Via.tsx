@@ -148,7 +148,7 @@ function TuEncadene({ e, g, alEditar, alCompartir }: { e: Encadene; g?: Gimnasio
       <CardContent className="space-y-2.5">
         <p className="flex items-center gap-2">
           <CircleCheck className="size-5 text-ok" strokeWidth={2.5} aria-hidden="true" />
-          <b className="font-semibold">{t('laEncadenaste', g)}</b>
+          <b className="font-semibold">{t('encadenada', g)}</b>
           <span className="ml-auto text-xs text-muted-foreground">{hace(e.fecha)}</span>
         </p>
         {(e.estilo || Number(e.estrellas) > 0 || e.grado_sugerido) && (
