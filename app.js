@@ -28,6 +28,10 @@ const COLORES_EXTRA = [
   ['Marmolado', 'marmol', '#9ea3a9',
     'radial-gradient(circle at 70% 30%, #e3e5e8 0 14%, transparent 15%), linear-gradient(135deg, #6b7076 0 30%, #c8ccd0 30% 48%, #80858b 48% 68%, #d4d7da 68%)'],
   ['Fucsia', 'fucsi', '#e6007e'],
+  // Tenaci: verde agua granulado con el símbolo de la marca (dos triángulos blancos).
+  ['Tenaci', 'tenaci', '#0aa284',
+    // Comillas simples: el dibujo va adentro de un atributo style="…".
+    `url('data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#fff" d="M10 4l5.5 7.2-8 1.3zM10.5 14.2l6-1.2-3.4 6.8z"/></svg>')}') center / 58% no-repeat, radial-gradient(circle at 30% 30%, rgb(255 255 255 / .35) 0 1px, transparent 1.5px) 0 0 / 5px 5px, #0aa284`],
   // Arrampicata: naranja flúo, tirando a rojo.
   ['Arrampicata', 'arrampicat', '#ff4a1c'],
   // Blocar: casco (negro o blanco) arriba y madera laminada (vetas) abajo.
@@ -387,6 +391,14 @@ function estiloGrado(v) {
   return ` style="background:${hex};color:${claro ? '#1d1b18' : '#fff'}"`;
 }
 
+// La dificultad sobre la foto de la lista. Si es un color, va como un triángulo de ese color en la
+// esquina (escrito, «Amarillo» sobre una foto amarilla no se leía); el nombre queda para lectores de pantalla.
+function gradoEnFoto(v) {
+  const hex = gimnasio(v.gimnasio_id)?.config?.colores?.[v.grado];
+  if (!hex) return `<span class="grado">${esc(v.grado)}</span>`;
+  return `<span class="grado-esquina" style="--c:${esc(hex)}" title="${esc(v.grado)}"><span class="solo-lector">${esc(v.grado)}</span></span>`;
+}
+
 // "6b", o en boulder "bloque negro" (para "Mi primer …").
 function nombreGrado(v) {
   return gimnasio(v.gimnasio_id)?.tipo === 'boulder' ? `bloque ${v.grado.toLowerCase()}` : v.grado;
@@ -631,7 +643,7 @@ async function vistaLista() {
       <li><a href="#/via/${esc(v.id)}" class="tarjeta">
         <div class="tarjeta-foto"${estiloPresa(v.color)}>
           ${v.foto ? `<img src="${esc(urlFoto(v.foto, 320))}" alt="" loading="lazy">` : `<div class="placeholder">${ICONO_PRESA}</div>`}
-          <span class="grado"${estiloGrado(v)}>${esc(v.grado)}</span>
+          ${gradoEnFoto(v)}
           ${conocido() && mias.has(v.id)
             ? `<span class="marca-via marca-hecha">${t('encadenada')}</span>`
             : proyectos.has(v.id) ? '<span class="marca-via marca-proyecto">★ Proyecto</span>'

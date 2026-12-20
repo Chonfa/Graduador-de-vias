@@ -60,7 +60,7 @@ insert into gimnasios (id, nombre, tipo, grados, estilos, sectores, config, orde
   '{}',
   array['Placa', 'Desplome', 'Sala verde', 'Sala jabalina'],
   '{"opinion": "sensacion",
-    "presas_extra": ["Marmolado", "Blocar", "Blocar blanca", "Fucsia", "Arrampicata"],
+    "presas_extra": ["Marmolado", "Blocar", "Blocar blanca", "Fucsia", "Arrampicata", "Tenaci"],
     "colores": {"Gris": "#868e96", "Verde": "#2f9e44", "Amarillo": "#fcc419",
                 "Azul": "#1c7ed6", "Rojo": "#e03131", "Negro": "#212529"}}',
   2
@@ -71,7 +71,7 @@ insert into gimnasios (id, nombre, tipo, grados, estilos, sectores, config, orde
 update gimnasios
    set config = jsonb_set(config, '{presas_extra}', coalesce(config->'presas_extra', '[]') || (
          select coalesce(jsonb_agg(p.nombre order by p.n), '[]')
-           from unnest(array['Blocar', 'Blocar blanca', 'Fucsia', 'Arrampicata']) with ordinality as p(nombre, n)
+           from unnest(array['Blocar', 'Blocar blanca', 'Fucsia', 'Arrampicata', 'Tenaci']) with ordinality as p(nombre, n)
           where not coalesce(config->'presas_extra', '[]') ? p.nombre))
  where id = 'realization';
 
