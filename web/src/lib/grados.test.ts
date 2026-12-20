@@ -88,3 +88,13 @@ describe('quién es quién', () => {
     expect(esPrimeroDelGrado(v, repetido, { ...D, encadenes: [...D.encadenes, repetido] })).toBe(false)
   })
 })
+
+describe('colores al cargar', () => {
+  it('Fucsia va al lado de Rosa y el resto de los extras al final', async () => {
+    const { coloresDelGimnasio } = await import('./colores')
+    const nombres = coloresDelGimnasio(['Fucsia', 'Tenaci']).map(([n]) => n)
+    expect(nombres.indexOf('Fucsia')).toBe(nombres.indexOf('Rosa') + 1)
+    expect(nombres.at(-1)).toBe('Tenaci')
+    expect(coloresDelGimnasio().map(([n]) => n)).not.toContain('Fucsia')
+  })
+})

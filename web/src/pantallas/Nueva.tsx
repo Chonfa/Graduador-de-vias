@@ -10,7 +10,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Logo } from '@/components/Encabezado'
 import { useDatos, useRefrescar } from '@/lib/datos'
 import { gimnasioActual, useGimnasioId } from '@/lib/gimnasio'
-import { COLORES, COLORES_EXTRA, estiloPresa } from '@/lib/colores'
+import { coloresDelGimnasio, estiloPresa } from '@/lib/colores'
 import { colorGrado } from '@/lib/grados'
 import { comprimirFoto, subirFoto } from '@/lib/fotos'
 import { guardar, leer } from '@/lib/almacen'
@@ -51,7 +51,7 @@ export default function Nueva() {
     )
   }
 
-  const extra = COLORES_EXTRA.filter(([n]) => (g.config?.presas_extra || []).includes(n))
+  const colores = coloresDelGimnasio(g.config?.presas_extra)
   const armadores = [...new Set((data?.vias || []).filter((v) => v.gimnasio_id === g.id).map((v) => v.armador).filter(Boolean))].sort()
 
   // Dos entradas: una abre la cámara y la otra la galería. Cualquiera reemplaza la foto elegida antes.
@@ -124,7 +124,7 @@ export default function Nueva() {
         <div className="grid gap-2">
           <Label>Color de presas</Label>
           <div className="flex flex-wrap gap-2.5" role="group" aria-label="Color de presas">
-            {[...COLORES, ...extra].map(([n]) => {
+            {colores.map(([n]) => {
               const elegido = normalizar(n) === normalizar(color)
               return (
                 <button key={n} type="button" title={n} aria-label={n} aria-pressed={elegido} onClick={() => setColor(n)}

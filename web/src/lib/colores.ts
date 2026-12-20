@@ -41,6 +41,21 @@ export const COLORES_EXTRA: Presa[] = [
 ];
 export const TODOS_LOS_COLORES = [...COLORES, ...COLORES_EXTRA]
 
+// Algunos colores propios de un gimnasio van al lado de su pariente en vez de al final.
+const JUNTO_A: Record<string, string> = { Fucsia: 'Rosa' }
+
+/** Los colores que se ofrecen al cargar en un gimnasio, con sus extras en su lugar. */
+export function coloresDelGimnasio(extras: string[] = []) {
+  const propios = COLORES_EXTRA.filter(([n]) => extras.includes(n))
+  const lista = [...COLORES]
+  for (const presa of propios) {
+    const i = lista.findIndex(([n]) => n === JUNTO_A[presa[0]])
+    if (i >= 0) lista.splice(i + 1, 0, presa)
+    else lista.push(presa)
+  }
+  return lista
+}
+
 export function datosPresa(nombre: string | null | undefined): Presa | null {
   const n = normalizar(nombre)
   return (n && TODOS_LOS_COLORES.find(([, raiz]) => n.startsWith(raiz))) || null
