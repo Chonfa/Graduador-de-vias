@@ -12,6 +12,7 @@ export function usarToken(fn: () => Promise<string | null>) {
 export async function supabase<T>(ruta: string, opciones: RequestInit = {}): Promise<T> {
   // Con cuenta se manda también el token: la base lo usa para saber quién es (auth.uid()).
   const token = await obtenerToken()
+  // fetch solo falla si no hubo conexión, y su mensaje viene en inglés («Failed to fetch»).
   const res = await fetch(`${SUPABASE_URL}${ruta}`, {
     ...opciones,
     headers: {
@@ -19,7 +20,7 @@ export async function supabase<T>(ruta: string, opciones: RequestInit = {}): Pro
       ...(token && { Authorization: `Bearer ${token}` }),
       ...opciones.headers,
     },
-  })
+  }).catch(() => { throw new Error('No hay conexión. Revisá la señal y probá de nuevo.') })
   const texto = await res.text()
   const data = texto ? JSON.parse(texto) : null
   if (!res.ok) throw new Error(data?.message || data?.error || `Error ${res.status}`)

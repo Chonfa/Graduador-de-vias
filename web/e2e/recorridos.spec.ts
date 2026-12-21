@@ -80,7 +80,7 @@ test('cargar bloque: validaciones y datos que se mandan', async ({ page, gimnasi
   await expect(page.getByRole('alert')).toHaveText('Elegí el sector')
   await page.getByRole('combobox', { name: 'Sector' }).click()
   await page.getByRole('option', { name: 'Placa' }).click()
-  await page.getByRole('combobox', { name: 'Grado marcado' }).click()
+  await page.getByRole('combobox', { name: 'Dificultad' }).click()
   await page.getByRole('option', { name: 'Verde' }).click()
   await guardar.click()
   await expect(page).toHaveURL(/#\/via\/nueva$/)
@@ -192,4 +192,71 @@ test('Realization en galería: el color de la dificultad queda en la esquina de 
   await page.getByRole('button', { name: 'Ver en galería' }).click()
   await expect(page.locator('main ul.grid li a')).toHaveCount(3)
   await expect(page.locator('main ul.grid li a .grado-esquina')).toHaveCount(3)
+})
+
+test('volver de una vía deja la lista donde estaba; tocar la sección sube al principio', async ({ page, gimnasio }) => {
+  await page.setViewportSize({ width: 390, height: 360 })
+  await gimnasio('v11')
+  await page.evaluate(() => window.scrollTo(0, 90))
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(90)
+  await page.waitForTimeout(100)
+  await page.evaluate(() => document.querySelector<HTMLElement>('main ul li a')!.click())
+  await expect(page.locator('article')).toBeVisible()
+  expect(await page.evaluate(() => scrollY)).toBe(0)
+  await page.getByRole('link', { name: 'Volver' }).click()
+  await expect(page.locator('main ul li a')).toHaveCount(2)
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(90)
+  await page.getByRole('navigation').getByRole('link', { name: 'Vías' }).click()
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
+})
+
+test('Volver va a la pantalla anterior y, con un link directo, a la lista', async ({ page, gimnasio }) => {
+  await page.goto('#/via/v-placa')
+  await page.getByRole('link', { name: 'Volver' }).click()
+  await expect(page).toHaveURL(/#\/$/)
+  await gimnasio('v11')
+  await page.getByRole('navigation').getByRole('link', { name: 'Mi escalada' }).click()
+  await page.getByRole('link', { name: 'Mandar una sugerencia' }).click()
+  await page.getByRole('link', { name: 'Volver' }).click()
+  await expect(page).toHaveURL(/#\/cuenta$/)
+})
+
+test('sin conexión: avisa en español y deja reintentar', async ({ page, rpcs }) => {
+  void rpcs
+  const cortar = (r: import('@playwright/test').Route) => r.abort()
+  await page.route('**/rest/v1/**', cortar)
+  await page.goto('#/via/v-placa')
+  await expect(page.getByText('No pudimos cargar los datos')).toBeVisible()
+  await page.unroute('**/rest/v1/**', cortar)
+  await page.getByRole('button', { name: 'Reintentar' }).click()
+  await expect(page.locator('article')).toBeVisible()
+  await page.getByRole('button', { name: 'La encadené' }).click()
+  await page.getByLabel('Tu nombre').fill('Zoe')
+  await page.getByRole('button', { name: 'De top' }).click()
+  await page.route('**/rpc/**', cortar)
+  await page.getByRole('button', { name: 'Enviar opinión' }).click()
+  await expect(page.getByRole('alert')).toHaveText(/No hay conexión/)
+  await expect(page.getByLabel('Tu nombre')).toHaveValue('Zoe')
+})
+
+test('desmontar se puede deshacer', async ({ page, gimnasio, rpcs }) => {
+  await gimnasio('realization')
+  await page.goto('#/via/b-azul')
+  await page.getByRole('button', { name: 'Marcar como desmontado' }).click()
+  await page.getByRole('button', { name: 'Deshacer' }).click()
+  await expect.poll(() => rpcs.map((x) => x.datos)).toEqual([{ via_id: 'b-azul', activa: false }, { via_id: 'b-azul', activa: true }])
+})
+
+test('filtros: el título cuenta lo que se ve, una línea los muestra y se limpian todos juntos', async ({ page, gimnasio }) => {
+  await gimnasio('v11')
+  await page.getByRole('button', { name: 'Desmontadas' }).click()
+  await expect(page.locator('main h1')).toHaveText(/desmontadas\s*1/i, { useInnerText: true })
+  for (const s of ['Placa izquierda', 'Placa derecha', 'Desplome izquierdo', 'Desplome derecho']) {
+    await page.getByRole('button', { name: s }).click()
+    if (await page.locator('main ul li a').count() === 0) break
+  }
+  await expect(page.getByText('No hay vías que coincidan')).toBeVisible()
+  await page.getByRole('button', { name: 'Limpiar filtros' }).click()
+  await expect(page.locator('main ul li a')).toHaveCount(2)
+  await expect(page.getByRole('button', { name: /Limpiar/ })).toHaveCount(0)
 })

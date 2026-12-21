@@ -146,7 +146,7 @@ export function FormEncadene({ v, g, inicial, alCerrar, alCompartir }: {
                 // Tocar la misma estrella otra vez borra el puntaje.
                 <button key={n} type="button" aria-label={plural(n, 'estrella', 'estrellas')} aria-pressed={n === estrellas}
                   onClick={() => setEstrellas(estrellas === n ? 0 : n)}
-                  className={cn('min-w-11 text-4xl leading-none transition-colors', n <= estrellas ? 'text-estrella' : 'text-muted-foreground/25')}>★</button>
+                  className={cn('size-11 text-4xl leading-none transition-colors', n <= estrellas ? 'text-estrella' : 'text-muted-foreground/25')}>★</button>
               ))}
             </div>
           </div>

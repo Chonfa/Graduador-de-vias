@@ -3,6 +3,7 @@ import { NavLink, useLocation } from 'react-router'
 import { cn } from '@/lib/utils'
 import { useDatos } from '@/lib/datos'
 import { gimnasioActual, useGimnasioId } from '@/lib/gimnasio'
+import { subir } from '@/lib/navegacion'
 import { t } from '@/lib/textos'
 import { usePuedeCargar } from '@/lib/permisos'
 
@@ -20,7 +21,7 @@ export function NavAbajo() {
   return (
     <nav aria-label="Secciones" className="fixed inset-x-0 bottom-0 z-20 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
       <div className="mx-auto flex h-16 max-w-2xl">
-        <NavLink to="/" className={cn(item, enLista && 'text-foreground')} aria-current={enLista ? 'page' : undefined}>
+        <NavLink to="/" onClick={() => pathname === '/' && subir()} className={cn(item, enLista && 'text-foreground')} aria-current={enLista ? 'page' : undefined}>
           <Mountain className={cn('size-5', enLista && 'text-primary')} />{t('navVias', g)}
         </NavLink>
         {puedeCargar && pathname !== '/nueva' && (
@@ -31,7 +32,7 @@ export function NavAbajo() {
             <span className="sr-only">Cargar</span>
           </NavLink>
         )}
-        <NavLink to="/cuenta" className={cn(item, enCuenta && 'text-foreground')} aria-current={enCuenta ? 'page' : undefined}>
+        <NavLink to="/cuenta" onClick={() => pathname === '/cuenta' && subir()} className={cn(item, enCuenta && 'text-foreground')} aria-current={enCuenta ? 'page' : undefined}>
           <ChartColumn className={cn('size-5', enCuenta && 'text-primary')} />Mi escalada
         </NavLink>
       </div>

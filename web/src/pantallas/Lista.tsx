@@ -7,6 +7,7 @@ import {
   DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem,
   DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { Aviso } from '@/components/Aviso'
 import { CeldaVia, TarjetaVia } from '@/components/TarjetaVia'
 import { useDatos } from '@/lib/datos'
 import { cambiarFiltros, useFiltros } from '@/lib/filtros'
@@ -49,7 +50,6 @@ export function Lista() {
     return <div className={grilla}>{Array.from({ length: galeria ? 6 : 4 }, (_, i) => <Skeleton key={i} className={cn('rounded-xl', galeria ? 'aspect-square' : 'h-[84px]')} />)}</div>
   }
 
-  const activas = vias.filter((v) => v.activa)
   // Los sectores del gimnasio, más cualquier otro que haya quedado cargado a mano antes.
   const sectores = [...g.sectores, ...[...new Set(vias.map((v) => v.sector).filter((s) => s && !g.sectores.includes(s)))].sort()]
   // «Mis proyectos» aparece solo si hay alguno en este gimnasio.
@@ -64,6 +64,12 @@ export function Lista() {
       (!soloProyectos || proyectos.has(v.id)) &&
       (!elegidos.length || elegidos.includes(v.grado)))
     .sort(ORDENES[filtro.orden])
+  // Todo lo que está filtrando, en una línea: aunque un filtro quede fuera de la vista, se sabe que está puesto.
+  const activos = [
+    soloProyectos && 'Mis proyectos', filtro.sinEncadenar && conocido && t('sinEncadenar', g), filtro.sector,
+    ...g.grados.filter((x) => elegidos.includes(x)), filtro.desmontadas && t('desmontadas', g),
+  ].filter(Boolean)
+  const limpiar = () => cambiarFiltros({ grados: [], sector: '', proyectos: false, sinEncadenar: false, desmontadas: false })
   const cuantos = (x: string) => vias.filter((v) => v.activa === !filtro.desmontadas && v.grado === x).length
   // En el menú, las dificultades que tienen alguna vía (y las ya marcadas, aunque no queden).
   const conVias = g.grados.filter((x) => cuantos(x) > 0 || elegidos.includes(x))
@@ -78,10 +84,10 @@ export function Lista() {
         {/* Con tres botones al lado, en celulares angostos el título completo no entra: queda «Vías» / «Bloques» (la cantidad sigue al lado). */}
         <h1 className="@container flex min-w-0 flex-1 items-center gap-2 font-heading text-3xl font-extrabold uppercase">
           <span className="truncate">
-            <span className={cn('hidden', g.tipo === 'boulder' ? '@[16rem]:inline' : '@[13rem]:inline')}>{t('actuales', g)}</span>
-            <span className={g.tipo === 'boulder' ? '@[16rem]:hidden' : '@[13rem]:hidden'}>{t('vias', g)}</span>
+            <span className={cn('hidden', filtro.desmontadas ? '@[12.25rem]:inline' : g.tipo === 'boulder' ? '@[16rem]:inline' : '@[13rem]:inline')}>{t(filtro.desmontadas ? 'desmontadas' : 'actuales', g)}</span>
+            <span className={filtro.desmontadas ? '@[12.25rem]:hidden' : g.tipo === 'boulder' ? '@[16rem]:hidden' : '@[13rem]:hidden'}>{t('vias', g)}</span>
           </span>
-          <Badge title={plural(activas.length, t('activa', g), t('activas', g))}>{activas.length}</Badge>
+          <Badge title={plural(filtradas.length, t('via', g), t('vias', g))}>{filtradas.length}</Badge>
         </h1>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -159,13 +165,11 @@ export function Lista() {
         </Chip>
       </div>
 
-      {elegidos.length > 0 && (
-        // Con dificultades elegidas, una línea lo recuerda (y permite sacarlo) para que no queden vías ocultas sin notarlo.
+      {activos.length > 0 && (
         <div className="-mt-1 mb-2 flex items-center gap-1.5 text-xs text-muted-foreground">
           <ListFilter className="size-3.5 shrink-0" />
-          <b className="truncate font-semibold text-foreground">{g.grados.filter((x) => elegidos.includes(x)).join(', ')}</b>
-          <span className="shrink-0">· {plural(filtradas.length, t('via', g), t('vias', g))}</span>
-          <Button variant="ghost" size="xs" className="ml-auto text-foreground" onClick={() => cambiarFiltros({ grados: [] })}><X />Limpiar</Button>
+          <b className="truncate font-semibold text-foreground">{activos.join(', ')}</b>
+          {filtradas.length > 0 && <Button variant="ghost" size="xs" className="ml-auto text-foreground after:absolute after:-inset-2" onClick={limpiar}><X />Limpiar</Button>}
         </div>
       )}
 
@@ -178,9 +182,8 @@ export function Lista() {
           })}
         </ul>
       ) : (
-        <p className="py-16 text-center text-muted-foreground">
-          {!vias.length ? t('noHay', g) : filtro.sinEncadenar && !elegidos.length && !filtro.desmontadas && !soloProyectos ? t('todas', g) : t('noCoinciden', g)}
-        </p>
+        <Aviso titulo={!vias.length ? t('noHay', g) : activos.length === 1 && filtro.sinEncadenar && conocido ? t('todas', g) : t('noCoinciden', g)}
+          accion={activos.length > 0 && <Button variant="outline" onClick={limpiar}><X />Limpiar filtros</Button>} />
       )}
     </>
   )

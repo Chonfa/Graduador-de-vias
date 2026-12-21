@@ -131,7 +131,18 @@ Principios: pensado primero para el celular y para usar con una mano, con áreas
 - Se oculta lo secundario: sector y armador como subtítulo, «Nueva», el veredicto y las estrellas.
 - Se elige con un botón de ícono al lado de Ordenar (muestra la vista a la que se pasa) y se recuerda en el celular (`vista`). No cambia filtros ni orden.
 
-## 7. Usos correctos e incorrectos
+## 7. Comportamiento común
+
+Para que se sienta una sola app, estas reglas valen en todas las pantallas:
+
+- **Volver** (`useVolver`) va a la pantalla anterior; si se entró por un link directo, a la lista (o a «Mi escalada», desde Sugerencias).
+- **Posición** (`useRecordarPosicion`): la lista y «Mi escalada» quedan donde estaban al ir y volver. Las demás pantallas abren desde arriba. Tocar la sección en la que ya se está sube al principio.
+- **Nada para mostrar** (`Aviso`): sin resultados, sin conexión, no encontrado y sin permiso usan el mismo aviso: la presa atenuada, un título en Barlow Condensed y un botón con la salida.
+- **Filtros activos:** el título cuenta lo que se ve, y una línea nombra todos los filtros puestos, con «Limpiar».
+- **Deshacer:** lo que se hace en un toque y se puede revertir (desmontar) no pide confirmación; el aviso ofrece «Deshacer».
+- **Errores:** en español, diciendo qué hacer. Lo escrito en un formulario no se pierde si falla el envío.
+
+## 8. Usos correctos e incorrectos
 
 | ✓ Correcto | ✗ Incorrecto |
 |---|---|

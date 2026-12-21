@@ -11,11 +11,9 @@ const TEXTOS = {
   desmontadas: ['Desmontadas', 'Desmontados'],
   via: ['vía', 'bloque'],
   vias: ['vías', 'bloques'],
-  activa: ['vía activa', 'bloque activo'],
-  activas: ['vías activas', 'bloques activos'],
   sinNombre: ['Vía sin nombre', 'Bloque sin nombre'],
-  noHay: ['Todavía no hay vías cargadas.', 'Todavía no hay bloques cargados.'],
-  noCoinciden: ['No hay vías que coincidan.', 'No hay bloques que coincidan.'],
+  noHay: ['Todavía no hay vías cargadas', 'Todavía no hay bloques cargados'],
+  noCoinciden: ['No hay vías que coincidan', 'No hay bloques que coincidan'],
   todas: ['¡Las encadenaste todas!', '¡Ya los hiciste todos!'],
   encadenada: ['Encadenada', 'Hice top'],
   sinEncadenar: ['Sin encadenar', 'Sin hacer'],
@@ -34,6 +32,9 @@ const TEXTOS = {
   noEncontrada: ['Vía no encontrada', 'Bloque no encontrado'],
   guardar: ['Guardar vía', 'Guardar bloque'],
   cargada: ['Vía cargada', 'Bloque cargado'],
+  cargaElGimnasio: ['Las vías las carga el gimnasio', 'Los bloques los carga el gimnasio'],
+  dificultad: ['Grado marcado', 'Dificultad'],
+  faltaDificultad: ['Elegí el grado marcado', 'Elegí la dificultad'],
   quienArmo: ['Quién la armó', 'Quién lo armó'],
   graficoGrados: ['Vías encadenadas por grado', 'Bloques hechos por grado'],
   sinProyectos: ['Todavía no marcaste ninguna vía como proyecto. Hacelo desde la vía que estés probando.', 'Todavía no marcaste ningún bloque como proyecto. Hacelo desde el bloque que estés probando.'],
@@ -59,7 +60,9 @@ export function normalizar(s: string | null | undefined) {
 }
 
 export function hace(iso: string) {
-  const dias = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000)
+  // Días de calendario, no tramos de 24 horas: algo de anoche es «ayer» aunque hayan pasado 10 horas.
+  const medianoche = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+  const dias = Math.round((medianoche(new Date()) - medianoche(new Date(iso))) / 86400000)
   if (dias <= 0) return 'hoy'
   if (dias === 1) return 'ayer'
   if (dias < 7) return `hace ${dias} días`

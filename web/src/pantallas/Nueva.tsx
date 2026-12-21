@@ -7,13 +7,14 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import { Logo } from '@/components/Encabezado'
+import { Aviso } from '@/components/Aviso'
 import { useDatos, useRefrescar } from '@/lib/datos'
 import { gimnasioActual, useGimnasioId } from '@/lib/gimnasio'
 import { coloresDelGimnasio, estiloPresa } from '@/lib/colores'
 import { colorGrado } from '@/lib/grados'
 import { comprimirFoto, subirFoto } from '@/lib/fotos'
 import { guardar, leer } from '@/lib/almacen'
+import { useVolver } from '@/lib/navegacion'
 import { usePuedeCargar } from '@/lib/permisos'
 import { rpc } from '@/lib/supabase'
 import { normalizar, t } from '@/lib/textos'
@@ -27,6 +28,7 @@ export default function Nueva() {
   const puede = usePuedeCargar(g)
   const refrescar = useRefrescar()
   const navegar = useNavigate()
+  const { link } = useVolver()
   const camara = useRef<HTMLInputElement>(null)
   const galeria = useRef<HTMLInputElement>(null)
 
@@ -43,11 +45,9 @@ export default function Nueva() {
   if (!g) return null
   if (!puede) {
     return (
-      <div className="py-16 text-center">
-        <Logo className="mx-auto mb-4 size-14 opacity-30" />
-        <p className="mb-6 text-muted-foreground">En {g.nombre} las vías las carga el gimnasio.</p>
-        <Button asChild><Link to="/">Volver</Link></Button>
-      </div>
+      <Aviso titulo={t('cargaElGimnasio', g)} accion={<Button asChild><Link {...link}>Volver</Link></Button>}>
+        En {g.nombre} solo cargan los administradores.
+      </Aviso>
     )
   }
 
@@ -74,7 +74,7 @@ export default function Nueva() {
     // Sin nombre, el color es lo que permite reconocerla (el título se arma con él).
     if (!nombre.trim() && !color.trim()) return setError('Si no le ponés nombre, elegí el color de las presas')
     if (g!.sectores.length && !sector) return setError('Elegí el sector')
-    if (!grado) return setError('Elegí el grado marcado')
+    if (!grado) return setError(t('faltaDificultad', g))
     setGuardando(true)
     try {
       guardar('armador', armador.trim())
@@ -82,7 +82,8 @@ export default function Nueva() {
       const id = await rpc<string>('crear_via', { nombre, color, sector, grado, armador, descripcion, foto: ruta, gimnasio: g!.id })
       await refrescar()
       toast.success(t('cargada', g))
-      navegar(`/via/${encodeURIComponent(id)}`)
+      // Reemplaza al formulario: «Volver» desde lo recién cargado no lo abre de nuevo, vacío.
+      navegar(`/via/${encodeURIComponent(id)}`, { replace: true })
     } catch (err) {
       setError((err as Error).message)
       setGuardando(false)
@@ -92,7 +93,7 @@ export default function Nueva() {
   return (
     <>
       <Button asChild variant="ghost" className="-ml-2 mb-1 text-muted-foreground">
-        <Link to="/"><ArrowLeft />Volver</Link>
+        <Link {...link}><ArrowLeft />Volver</Link>
       </Button>
       <h1 className="mb-4 font-heading text-3xl font-extrabold uppercase">{t('cargar', g)}</h1>
 
@@ -147,9 +148,9 @@ export default function Nueva() {
         )}
 
         <div className="grid gap-2">
-          <Label>Grado marcado</Label>
+          <Label>{t('dificultad', g)}</Label>
           <Select value={grado} onValueChange={setGrado}>
-            <SelectTrigger className="w-full" aria-label="Grado marcado"><SelectValue placeholder="Elegí…" /></SelectTrigger>
+            <SelectTrigger className="w-full" aria-label={t('dificultad', g)}><SelectValue placeholder="Elegí…" /></SelectTrigger>
             <SelectContent>
               {g.grados.map((x) => (
                 <SelectItem key={x} value={x}>

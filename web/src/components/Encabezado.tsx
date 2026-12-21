@@ -1,10 +1,11 @@
 import { ChevronDown, Check } from 'lucide-react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { useDatos } from '@/lib/datos'
+import { subir } from '@/lib/navegacion'
 import { elegirGimnasio, gimnasioActual, gimnasiosActivos, useGimnasioId } from '@/lib/gimnasio'
 
 /** El logo: una presa naranja. */
@@ -24,6 +25,7 @@ export function Encabezado() {
   const g = gimnasioActual(data, id)
   const activos = gimnasiosActivos(data)
   const navegar = useNavigate()
+  const { pathname } = useLocation()
   const palabras = (g?.nombre || '').split(' ')
   const ultima = palabras.length > 1 ? palabras.pop() : ''
 
@@ -36,7 +38,7 @@ export function Encabezado() {
   return (
     <header className="sticky top-0 z-20 bg-card/95 backdrop-blur">
       <div className="mx-auto flex h-14 max-w-2xl items-center gap-2 px-4">
-        <Link to="/" aria-label="Inicio"><Logo className="size-7" /></Link>
+        <Link to="/" aria-label="Inicio" onClick={() => pathname === '/' && subir()} className="-mx-2 grid size-11 shrink-0 place-items-center rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50"><Logo className="size-7" /></Link>
         {activos.length < 2 ? nombre : (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

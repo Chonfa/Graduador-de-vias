@@ -17,9 +17,9 @@ export default defineConfig({
       injectRegister: false,
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'V11 Escalada',
-        short_name: 'V11 Escalada',
-        description: 'Opiná si las vías del gimnasio están bien graduadas.',
+        name: 'Graduador de vías',
+        short_name: 'Graduador',
+        description: 'Opiná si las vías y los bloques del gimnasio están bien graduados.',
         lang: 'es',
         start_url: './',
         scope: './',

@@ -10,25 +10,30 @@ import { Via } from '@/pantallas/Via'
 import { ElegirGimnasio } from '@/pantallas/ElegirGimnasio'
 import { useDatos } from '@/lib/datos'
 import { gimnasioActual, useGimnasioId } from '@/lib/gimnasio'
+import { useRecordarPosicion } from '@/lib/navegacion'
+import { SinConexion } from '@/components/Aviso'
 
 // Cargar se baja aparte, recién al abrirla.
 const Nueva = lazy(() => import('@/pantallas/Nueva'))
 const Cuenta = lazy(() => import('@/pantallas/Cuenta'))
 const Sugerencias = lazy(() => import('@/pantallas/Sugerencias'))
 
-const cliente = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1 } } })
+// «always»: sin señal el pedido falla (y se avisa) en vez de quedar esperando; al volver la señal se pide solo.
+const cliente = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1, networkMode: 'always', refetchOnReconnect: true } } })
 
 function Marco() {
   const { pathname } = useLocation()
-  const { data } = useDatos()
-  const g = gimnasioActual(data, useGimnasioId())
+  const { data, isError, refetch } = useDatos()
+  const id = useGimnasioId()
+  const g = gimnasioActual(data, id)
   useEffect(() => { if (g) document.title = g.nombre }, [g])
-  // Con llaves: en Chrome nuevo scrollTo devuelve una promesa, y React la tomaría como limpieza.
-  useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+  useRecordarPosicion(pathname, id)
   return (
     <>
       <Encabezado />
-      <main className="mx-auto max-w-2xl px-4 pt-4 pb-28"><Outlet /></main>
+      <main className="mx-auto max-w-2xl px-4 pt-4 pb-28">
+        {!data && isError ? <SinConexion alReintentar={() => refetch()} /> : <Outlet />}
+      </main>
       <NavAbajo />
     </>
   )

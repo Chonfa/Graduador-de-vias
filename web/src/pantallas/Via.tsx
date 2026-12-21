@@ -8,15 +8,17 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Aviso, SinConexion } from '@/components/Aviso'
 import { Consenso } from '@/components/Consenso'
 import { Estrellas } from '@/components/Estrellas'
 import { GradoOficial, Opinion } from '@/components/Etiquetas'
 import { FormEncadene } from '@/components/FormEncadene'
 import { Logo } from '@/components/Encabezado'
 import { useDatos, useRefrescar } from '@/lib/datos'
-import { elegirGimnasio } from '@/lib/gimnasio'
+import { elegirGimnasio, gimnasioActual, useGimnasioId } from '@/lib/gimnasio'
 import { conConsenso, promedio, textoEstilo, tituloVia } from '@/lib/grados'
 import { estiloPresa } from '@/lib/colores'
+import { useVolver } from '@/lib/navegacion'
 import { usePuedeCargar } from '@/lib/permisos'
 import { rpc, urlFoto } from '@/lib/supabase'
 import { hace, plural, t } from '@/lib/textos'
@@ -30,7 +32,8 @@ const Compartir = lazy(() => import('@/components/Compartir'))
 
 export function Via() {
   const { id = '' } = useParams()
-  const { data, isPending } = useDatos()
+  const elegido = useGimnasioId()
+  const { data, isFetching, isError, refetch } = useDatos()
   const via = data?.vias.find((x) => x.id === id)
   const g = data?.gimnasios.find((x) => x.id === via?.gimnasio_id)
   const v = useMemo(() => (via && data ? conConsenso(via, data.encadenes, g) : undefined), [via, data, g])
@@ -39,8 +42,10 @@ export function Via() {
   useEffect(() => { if (via) elegirGimnasio(via.gimnasio_id) }, [via])
 
   if (!v) {
-    if (isPending) return <Skeleton className="-mx-4 -mt-4 h-[420px] rounded-none" />
-    return <p className="py-16 text-center text-muted-foreground">{t('noEncontrada', g)}</p>
+    // Puede ser una vía más nueva que la copia guardada: recién se da por perdida con los datos al día.
+    if (isFetching) return <Skeleton className="-mx-4 -mt-4 h-[420px] rounded-none" />
+    if (isError) return <SinConexion alReintentar={() => refetch()} />
+    return <Aviso titulo={t('noEncontrada', gimnasioActual(data, elegido))} accion={<Button asChild><Link to="/">Ir al inicio</Link></Button>} />
   }
   return <Detalle key={v.id} v={v} g={g} />
 }
@@ -50,6 +55,7 @@ function Detalle({ v, g }: { v: ViaConDatos; g?: Gimnasio }) {
   const [verFoto, setVerFoto] = useState(false)
   const [compartiendo, setCompartiendo] = useState<Encadene | null>(null)
   const quien = useQuien()
+  const { link } = useVolver()
   // Si ya la encadenó, en vez del botón naranja se ve lo suyo (para compartirlo o editarlo).
   const mia = v.encadenes.find((e) => esMio(e, quien))
   const cuando = hace(v.creada)
@@ -69,7 +75,7 @@ function Detalle({ v, g }: { v: ViaConDatos; g?: Gimnasio }) {
           : <div className="grid h-56 place-items-center opacity-25"><Logo className="size-20" /></div>}
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-black/30" />
         <Button asChild size="icon" variant="secondary" className="absolute top-3 left-3 rounded-full bg-black/45 text-white backdrop-blur hover:bg-black/60">
-          <Link to="/" aria-label="Volver"><ArrowLeft /></Link>
+          <Link {...link} aria-label="Volver"><ArrowLeft /></Link>
         </Button>
         {v.foto && (
           <Button size="icon" variant="secondary" onClick={() => setVerFoto(true)} aria-label="Ver la foto completa"
@@ -115,7 +121,7 @@ function Detalle({ v, g }: { v: ViaConDatos; g?: Gimnasio }) {
         ? <FormEncadene v={v} g={g} alCerrar={() => setOpinando(false)} alCompartir={setCompartiendo} />
         : (
           <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom)+.75rem)] z-10 flex gap-2 pt-2">
-            <Button size="hero" className="flex-1 shadow-lg shadow-primary/30" onClick={() => setOpinando(true)}>
+            <Button size="hero" className="flex-1 max-[359px]:px-3 shadow-lg shadow-primary/30" onClick={() => setOpinando(true)}>
               <Check strokeWidth={3} />{t('laEncadene', g)}
             </Button>
             <BotonProyecto v={v} />
@@ -189,7 +195,7 @@ function BotonProyecto({ v }: { v: ViaConDatos }) {
   return (
     <Button size="hero" variant="outline" aria-pressed={es} onClick={tocar}
       title={es ? 'Sacar de mis proyectos' : 'Marcar como proyecto'}
-      className="px-4 font-sans text-[15px] font-medium tracking-normal normal-case shadow-lg shadow-foreground/10">
+      className="px-4 max-[359px]:px-3 font-sans text-[15px] font-medium tracking-normal normal-case shadow-lg shadow-foreground/10">
       <Star className={cn('size-[18px]!', es ? 'fill-estrella text-estrella' : 'text-estrella')} />Proyecto
     </Button>
   )
@@ -206,6 +212,11 @@ function Encadenes({ v, g, quien }: { v: ViaConDatos; g?: Gimnasio; quien: Quien
           {v.encadenes.map((e) => <FilaEncadene key={e.id} e={e} g={g} mio={esMio(e, quien)} />)}
         </ul></Card>
       ) : <Card><CardContent><p className="text-sm text-muted-foreground">{t('sinEncadenes', g)}</p></CardContent></Card>}
+      {v.encadenes.some((e) => e.usuario_id) && (
+        <p className="mt-2 flex items-center gap-1.5 px-1 text-xs text-muted-foreground">
+          <BadgeCheck className="size-4 text-sky-600 dark:text-sky-400" aria-hidden="true" />Opinó con su cuenta de Google
+        </p>
+      )}
     </section>
   )
 }
@@ -241,12 +252,15 @@ function Desmontar({ v, g }: { v: ViaConDatos; g?: Gimnasio }) {
   const puede = usePuedeCargar(g)
   const [enviando, setEnviando] = useState(false)
   if (!puede) return null
-  async function cambiar() {
+  // Se hace en un toque; si fue sin querer, el aviso permite deshacerlo.
+  async function cambiar(activa: boolean) {
     setEnviando(true)
     try {
-      await rpc('cambiar_activa', { via_id: v.id, activa: !v.activa })
+      await rpc('cambiar_activa', { via_id: v.id, activa })
       await refrescar()
-      toast.success(v.activa ? t('marcadaDesmontada', g) : t('activadaDeNuevo', g))
+      toast.success(activa ? t('activadaDeNuevo', g) : t('marcadaDesmontada', g), activa ? undefined : {
+        duration: 7000, action: { label: 'Deshacer', onClick: () => cambiar(true) },
+      })
     } catch (err) {
       toast.error((err as Error).message)
     } finally {
@@ -255,7 +269,7 @@ function Desmontar({ v, g }: { v: ViaConDatos; g?: Gimnasio }) {
   }
   return (
     <div className="pt-3 text-center">
-      <Button variant="ghost" className="text-muted-foreground" cargando={enviando && 'Guardando…'} onClick={cambiar}>
+      <Button variant="ghost" className="text-muted-foreground" cargando={enviando && 'Guardando…'} onClick={() => cambiar(!v.activa)}>
         <Archive />{v.activa ? t('marcarDesmontada', g) : 'Volver a activar'}
       </Button>
     </div>
