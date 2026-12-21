@@ -159,3 +159,37 @@ test('cambiar de gimnasio borra el filtro de dificultad', async ({ page, gimnasi
   }
   await expect(page.getByRole('button', { name: 'Filtrar por dificultad' })).toBeVisible()
 })
+
+test('galería: mismos resultados que la lista, se recuerda y abre la misma ficha', async ({ page, gimnasio }) => {
+  await gimnasio('v11')
+  await page.evaluate(() => localStorage.setItem('escalador', 'Ana'))
+  await page.reload()
+  await expect(page.locator('main ul li a')).toHaveCount(2)
+  await page.getByRole('button', { name: 'Ver en galería' }).click()
+  await expect(page.locator('main ul.grid li a')).toHaveCount(2)
+  // Lo tuyo sigue marcado (ícono con texto para lectores de pantalla) y el grado va sobre la foto.
+  await expect(page.locator('main ul li a[href="#/via/v-placa"]')).toContainText('Encadenada')
+  // Los filtros valen igual en las dos vistas.
+  await page.getByRole('button', { name: 'Filtrar por dificultad' }).click()
+  await page.getByRole('menuitemcheckbox', { name: /6b\+/ }).click()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('main ul.grid li a')).toHaveCount(1)
+  // La preferencia queda al volver a abrir la app.
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Ver en lista' })).toBeVisible()
+  await expect(page.locator('main ul.grid li a')).toHaveCount(2)
+  await page.locator('main ul li a[href="#/via/v-placa"]').click()
+  await expect(page).toHaveURL(/#\/via\/v-placa$/)
+  await expect(page.locator('#tu-encadene')).toBeVisible()
+  await page.goBack()
+  await page.getByRole('button', { name: 'Ver en lista' }).click()
+  await expect(page.locator('main ul.grid')).toHaveCount(0)
+  await expect(page.locator('main ul li a')).toHaveCount(2)
+})
+
+test('Realization en galería: el color de la dificultad queda en la esquina de la foto', async ({ page, gimnasio }) => {
+  await gimnasio('realization')
+  await page.getByRole('button', { name: 'Ver en galería' }).click()
+  await expect(page.locator('main ul.grid li a')).toHaveCount(3)
+  await expect(page.locator('main ul.grid li a .grado-esquina')).toHaveCount(3)
+})

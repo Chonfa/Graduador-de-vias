@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { ArrowDownUp, Check, ListFilter, SlidersHorizontal, Star, X } from 'lucide-react'
+import { ArrowDownUp, Check, LayoutGrid, List, ListFilter, SlidersHorizontal, Star, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -7,7 +7,7 @@ import {
   DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem,
   DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { TarjetaVia } from '@/components/TarjetaVia'
+import { CeldaVia, TarjetaVia } from '@/components/TarjetaVia'
 import { useDatos } from '@/lib/datos'
 import { cambiarFiltros, useFiltros } from '@/lib/filtros'
 import { gimnasioActual, useGimnasioId } from '@/lib/gimnasio'
@@ -41,8 +41,12 @@ export function Lista() {
   )
   const mias = useMemo(() => new Set(data?.encadenes.filter((e) => esMio(e, quien)).map((e) => e.via_id)), [data, quien.usuarioId, quien.nombre]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  const galeria = filtro.vista === 'galeria'
+  // Galería: 2 columnas en el celular y 3 desde 640 px (cada foto sigue midiendo unos 190 px o más).
+  const grilla = galeria ? 'grid grid-cols-2 gap-x-2 gap-y-1.5 sm:grid-cols-3' : 'space-y-2'
+
   if (isPending || !g) {
-    return <div className="space-y-2">{Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-[84px] rounded-xl" />)}</div>
+    return <div className={grilla}>{Array.from({ length: galeria ? 6 : 4 }, (_, i) => <Skeleton key={i} className={cn('rounded-xl', galeria ? 'aspect-square' : 'h-[84px]')} />)}</div>
   }
 
   const activas = vias.filter((v) => v.activa)
@@ -71,8 +75,12 @@ export function Lista() {
   return (
     <>
       <div className="mb-3 flex items-center gap-2">
-        <h1 className="mr-auto flex min-w-0 items-center gap-2 font-heading text-3xl font-extrabold uppercase">
-          <span className="truncate">{t('actuales', g)}</span>
+        {/* Con tres botones al lado, en celulares angostos el título completo no entra: queda «Vías» / «Bloques» (la cantidad sigue al lado). */}
+        <h1 className="@container flex min-w-0 flex-1 items-center gap-2 font-heading text-3xl font-extrabold uppercase">
+          <span className="truncate">
+            <span className={cn('hidden', g.tipo === 'boulder' ? '@[16rem]:inline' : '@[13rem]:inline')}>{t('actuales', g)}</span>
+            <span className={g.tipo === 'boulder' ? '@[16rem]:hidden' : '@[13rem]:hidden'}>{t('vias', g)}</span>
+          </span>
           <Badge title={plural(activas.length, t('activa', g), t('activas', g))}>{activas.length}</Badge>
         </h1>
         <DropdownMenu>
@@ -124,6 +132,11 @@ export function Lista() {
             </DropdownMenuRadioGroup>
           </DropdownMenuContent>
         </DropdownMenu>
+        {/* Un solo botón alterna la vista; el ícono muestra a cuál se pasa. */}
+        <Button variant="outline" size="icon" aria-label={galeria ? 'Ver en lista' : 'Ver en galería'} title={galeria ? 'Ver en lista' : 'Ver en galería'}
+          onClick={() => cambiarFiltros({ vista: galeria ? 'lista' : 'galeria' })}>
+          {galeria ? <List /> : <LayoutGrid />}
+        </Button>
       </div>
 
       <div role="group" aria-label="Filtrar por sector" className="-mx-4 mb-3 flex gap-1.5 overflow-x-auto px-4 py-1 [scrollbar-width:none]">
@@ -157,8 +170,12 @@ export function Lista() {
       )}
 
       {filtradas.length ? (
-        <ul className="space-y-2">
-          {filtradas.map((v) => <li key={v.id}><TarjetaVia v={v} g={g} hecha={conocido && mias.has(v.id)} proyecto={proyectos.has(v.id)} /></li>)}
+        // Mismos datos, filtros y orden en las dos vistas: solo cambia el componente de cada elemento.
+        <ul className={grilla}>
+          {filtradas.map((v) => {
+            const Item = galeria ? CeldaVia : TarjetaVia
+            return <li key={v.id} className="min-w-0"><Item v={v} g={g} hecha={conocido && mias.has(v.id)} proyecto={proyectos.has(v.id)} /></li>
+          })}
         </ul>
       ) : (
         <p className="py-16 text-center text-muted-foreground">

@@ -122,6 +122,15 @@ Principios: pensado primero para el celular y para usar con una mano, con áreas
 - **Veredicto en la lista:** versión corta, solo el ícono y la frase («↑ Parece más dura», «✓ Se siente normal»). El grado de consenso y la cantidad de opiniones se ven en la pantalla de la vía.
 - **Sector:** texto común, sin etiqueta.
 
+### Galería (vista alternativa de la lista)
+
+- Cuadrícula de fotos **cuadradas** (las fotos son casi todas verticales 3:4; el recorte cuadrado pierde poco arriba y abajo): 2 columnas en el celular, 3 desde 640 px (cada foto queda de unos 190–200 px).
+- Sin fondo de tarjeta: foto con `rounded-xl` y el nombre debajo, en una línea con `truncate` (con el punto del color de presa).
+- Sobre la foto, lo mismo que en la fila: el grado lleno abajo a la derecha (V11) o el triángulo de color en la esquina, más grande (`size-12`, Realization).
+- Lo tuyo («Encadenada» / «Hice top», «Proyecto») va como un círculo chico `bg-card/90` arriba a la izquierda, con el ícono de color y el texto solo para lectores de pantalla.
+- Se oculta lo secundario: sector y armador como subtítulo, «Nueva», el veredicto y las estrellas.
+- Se elige con un botón de ícono al lado de Ordenar (muestra la vista a la que se pasa) y se recuerda en el celular (`vista`). No cambia filtros ni orden.
+
 ## 7. Usos correctos e incorrectos
 
 | ✓ Correcto | ✗ Incorrecto |
