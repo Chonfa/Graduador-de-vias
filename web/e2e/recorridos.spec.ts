@@ -412,3 +412,59 @@ test('Realization: solo avisa si el bloque no parece normal', async ({ page, gim
   await expect(page.locator('a[href*="b-azul"]')).not.toContainText(/para ser|Sin opiniones/)
   await expect(page.locator('a[href*="b-verde"]')).toContainText('Sin opiniones')
 })
+
+// La medición solo se prende en la dirección publicada: se la simula con los archivos locales.
+async function publicada(page: Page) {
+  const envios: { crudo: string; payload: Record<string, unknown> }[] = []
+  await page.route('https://chonfa.github.io/Graduador-de-vias/**', async (r) => {
+    const ruta = new URL(r.request().url()).pathname.replace('/Graduador-de-vias', '')
+    await r.fulfill({ response: await page.request.get(`http://localhost:4174${ruta}`) })
+  })
+  await page.route('https://gateway.umami.is/**', (r) => {
+    const crudo = r.request().postData()!
+    envios.push({ crudo, payload: JSON.parse(crudo).payload })
+    return r.fulfill({ json: { cache: 'visita' }, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' } })
+  })
+  return envios
+}
+const SITIO = 'https://chonfa.github.io/Graduador-de-vias/'
+
+test('medición: pantallas y acciones, sin datos personales', async ({ page, rpcs }) => {
+  const envios = await publicada(page)
+  await page.goto(`${SITIO}#/gimnasio/realization`)
+  await expect.poll(() => envios.map((e) => e.payload.url)).toEqual(['/realization/lista?utm_source=cartel'])
+  await page.locator('a[href*="b-verde"]').click()
+  await expect.poll(() => envios.at(-1)!.payload.url).toBe('/realization/via/b-verde')
+  await page.getByRole('button', { name: /Hice top/ }).click()
+  await page.getByLabel('Tu nombre').fill('Nombre Secreto')
+  await page.getByLabel('Comentario').fill('comentario secreto')
+  await page.getByRole('button', { name: 'Enviar opinión' }).click()
+  await expect.poll(() => rpcs.length).toBe(1)
+  await expect.poll(() => envios.map((e) => e.payload.name).filter(Boolean)).toEqual(['Empezó a opinar', 'Envió su opinión'])
+  expect(envios.at(-1)!.payload).toMatchObject({ url: '/realization/via/b-verde', data: { gimnasio: 'realization', cuenta: 'no' } })
+  expect(envios).toHaveLength(4)
+  expect(envios.map((e) => e.crudo).join()).not.toMatch(/secreto/i)
+})
+
+test('medición: al volver del login no sale el código, y un link compartido se reconoce', async ({ page, rpcs }) => {
+  void rpcs
+  await page.route('**/auth/v1/**', (r) => r.fulfill({ status: 400, json: { error: 'x' } }))
+  const envios = await publicada(page)
+  await page.goto(`${SITIO}?code=codigo-secreto#/via/b-azul`)
+  await expect.poll(() => envios.length).toBeGreaterThan(0)
+  expect(envios.map((e) => e.crudo).join()).not.toContain('codigo-secreto')
+  await page.goto('about:blank')
+  envios.length = 0
+  await page.goto(`${SITIO}#/via/v-placa?de=compartir`)
+  await expect.poll(() => envios.map((e) => e.payload.url)).toEqual(['/v11/via/v-placa?utm_source=compartido'])
+})
+
+test('medición: apagada fuera de la dirección publicada', async ({ page, gimnasio }) => {
+  let envios = 0
+  await page.route('https://gateway.umami.is/**', (r) => { envios++; return r.abort() })
+  await gimnasio('v11')
+  await page.goto('#/via/v-placa')
+  await page.getByRole('button', { name: /La encadené/ }).click()
+  await page.waitForTimeout(600)
+  expect(envios).toBe(0)
+})

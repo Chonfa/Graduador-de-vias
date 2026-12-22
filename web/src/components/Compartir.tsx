@@ -7,6 +7,7 @@ import { useDatos } from '@/lib/datos'
 import { FORMATOS, baseApp, esPrimeroDelGrado, imagenHistoria, nombreCitado, type Formato } from '@/lib/historia'
 import { nombreGrado, textoEstilo } from '@/lib/grados'
 import { guardar, leer } from '@/lib/almacen'
+import { medir } from '@/lib/medir'
 import { cn } from '@/lib/utils'
 import type { Encadene, Gimnasio, ViaConDatos } from '@/lib/tipos'
 
@@ -43,7 +44,7 @@ export default function Compartir({ v, g, e, alCerrar }: { v: ViaConDatos; g?: G
         texto: TEXTOS[g?.tipo === 'boulder' ? 1 : 0][primero ? 0 : 1]
           .replace('{via}', nombreCitado(v, g)).replace('{grado}', nombreGrado(v, g))
           .replace('{estilo}', estilo).replace('{lugar}', g?.nombre || ''),
-        url: `${location.origin}${baseApp()}#/via/${v.id}`,
+        url: `${location.origin}${baseApp()}#/via/${v.id}?de=compartir`,
         vista: URL.createObjectURL(blob),
       })
     }).catch((err) => vigente && setError(err.message))
@@ -69,6 +70,7 @@ export default function Compartir({ v, g, e, alCerrar }: { v: ViaConDatos; g?: G
         await navigator.clipboard?.writeText(`${texto} ${url}`).catch(() => {})
         toast.success('Imagen descargada y texto copiado')
       }
+      medir('Compartió', g?.id, !!e.usuario_id)
       alCerrar()
     } catch (err) {
       if ((err as Error).name !== 'AbortError') setError((err as Error).message)

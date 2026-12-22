@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { CLAVE_DATOS, useRefrescar } from '@/lib/datos'
 import { SENSACIONES, nombreGrado, textoEstilo, textoOpinion } from '@/lib/grados'
 import { guardar } from '@/lib/almacen'
+import { medir } from '@/lib/medir'
 import { rpc } from '@/lib/supabase'
 import { hace, plural, t } from '@/lib/textos'
 import { ajenas, claveCelular, nombreGuardado, propias } from '@/lib/yo'
@@ -124,6 +125,7 @@ export function FormEncadene({ v, g, inicial, alCerrar, alCompartir, alDescartar
         clave: claveCelular(), reemplazar: !!confirmada,
       })
       if (id && !sesion) propias.anotar(id)
+      if (!inicial) medir('Envió su opinión', g?.id, !!sesion)
       sacarProyecto(v.id) // la base ya la sacó de los proyectos
       await refrescar()
       // Recién opinó: el aviso ofrece compartirlo, sin interrumpir.

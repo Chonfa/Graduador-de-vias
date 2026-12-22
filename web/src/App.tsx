@@ -11,6 +11,7 @@ import { ElegirGimnasio } from '@/pantallas/ElegirGimnasio'
 import { useDatos } from '@/lib/datos'
 import { gimnasioActual, useGimnasioId } from '@/lib/gimnasio'
 import { useRecordarPosicion } from '@/lib/navegacion'
+import { useMedirPantallas } from '@/lib/medir'
 import { SinConexion } from '@/components/Aviso'
 
 // Cargar se baja aparte, recién al abrirla.
@@ -29,6 +30,7 @@ function Marco() {
   const g = gimnasioActual(data, id)
   useEffect(() => { if (g) document.title = g.nombre }, [g])
   useRecordarPosicion(pathname, id)
+  useMedirPantallas(data, g)
   return (
     <>
       <Encabezado />

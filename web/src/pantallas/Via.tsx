@@ -18,6 +18,7 @@ import { useDatos, useRefrescar } from '@/lib/datos'
 import { elegirGimnasio, gimnasioActual, useGimnasioId } from '@/lib/gimnasio'
 import { conConsenso, promedio, textoEstilo, tituloVia } from '@/lib/grados'
 import { estiloPresa } from '@/lib/colores'
+import { medir } from '@/lib/medir'
 import { useVolver } from '@/lib/navegacion'
 import { useEsAdmin, usePuedeCargar } from '@/lib/permisos'
 import { rpc, urlFoto } from '@/lib/supabase'
@@ -122,7 +123,7 @@ function Detalle({ v, g }: { v: ViaConDatos; g?: Gimnasio }) {
         ? <FormEncadene v={v} g={g} alCerrar={() => setOpinando(false)} alCompartir={setCompartiendo} />
         : (
           <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom)+.75rem)] z-10 flex gap-2 pt-2">
-            <Button size="hero" className="flex-1 max-[359px]:px-3 ring-4 ring-background" onClick={() => setOpinando(true)}>
+            <Button size="hero" className="flex-1 max-[359px]:px-3 ring-4 ring-background" onClick={() => { medir('Empezó a opinar', g?.id, !!quien.usuarioId); setOpinando(true) }}>
               <Check strokeWidth={3} />{t('laEncadene', g)}
             </Button>
             <BotonProyecto v={v} />
@@ -189,6 +190,7 @@ function BotonProyecto({ v }: { v: ViaConDatos }) {
     }
     try {
       await proyectar(v.id, !es)
+      if (!es) medir('Agregó un proyecto', v.gimnasio_id, true)
     } catch (err) {
       toast.error(`No se pudo ${es ? 'sacar de' : 'agregar a'} tus proyectos: ${(err as Error).message}`)
     }

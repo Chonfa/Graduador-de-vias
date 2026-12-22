@@ -54,6 +54,8 @@ Sin cuenta se puede usar todo igual. Quien entra con Google elige un nombre que 
 
 ## Mantenimiento
 
+- **Ver cuánta gente entra:** en [Umami](https://cloud.umami.is). La app manda solo lo que está en `web/src/lib/medir.ts` (sin nombres ni mails);
+  si se mide algo nuevo, contarlo también en `privacidad.html`. Para distinguir un link propio (Instagram, WhatsApp), agregarle `?utm_source=instagram` antes del `#`.
 - **Ver y corregir datos:** en Supabase, **Table Editor**. Si borrás una vía, se borran solas sus opiniones.
 - **Leer las sugerencias:** **Table Editor → sugerencias**.
 - **Cuentas:** los nombres elegidos están en **Table Editor → perfiles** y los usuarios en **Authentication → Users**.
