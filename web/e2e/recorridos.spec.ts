@@ -1,4 +1,5 @@
 import { expect, test, type Page } from './base'
+import datos from './datos.json' with { type: 'json' }
 
 test('lista de V11: vías activas, desmontadas y sin botón de cargar (solo admins)', async ({ page, gimnasio }) => {
   await gimnasio('v11')
@@ -346,6 +347,38 @@ test('tocayo: si dice que la opinión no es suya, puede cargar la propia', async
   await expect(page.getByLabel('Comentario')).toHaveValue('')
   await expect(page.getByText('Otra persona ya opinó como Ana')).toBeVisible()
   await expect(page.locator('#tu-encadene')).toHaveCount(0)
+})
+
+test('borrar mi opinión: pregunta antes, manda la clave y vuelve al botón de encadenar', async ({ page, gimnasio, rpcs }) => {
+  await gimnasio('v11')
+  const id = datos.encadenes.find((e) => e.via_id === 'v-placa' && e.escalador === 'Ana')!.id
+  await page.evaluate((id) => {
+    localStorage.setItem('escalador', 'Ana')
+    localStorage.setItem('opiniones-propias', JSON.stringify([id]))
+  }, id)
+  await page.goto('#/via/v-placa')
+  await page.reload()
+  await page.getByRole('button', { name: 'Editar' }).click()
+  await page.getByRole('button', { name: 'Borrar mi opinión' }).click()
+  const dialogo = page.getByRole('dialog')
+  await dialogo.getByRole('button', { name: 'Cancelar' }).click()
+  expect(rpcs).toHaveLength(0)
+  await page.getByRole('button', { name: 'Borrar mi opinión' }).click()
+  await page.route('**/rest/v1/encadenes*', (r) => r.fulfill({ json: datos.encadenes.filter((e) => e.id !== id) }))
+  await dialogo.getByRole('button', { name: 'Sí, borrar' }).click()
+  await expect(page.getByText('Listo, borramos tu opinión')).toBeVisible()
+  await expect(page.getByRole('button', { name: /La encadené/ })).toBeVisible()
+  await expect(dialogo).toHaveCount(0)
+  expect(rpcs).toEqual([{ funcion: 'borrar_encadene', datos: { encadene_id: id, clave: expect.stringMatching(/^.{20,}$/) } }])
+})
+
+test('una opinión de antes de las claves no se puede borrar sin guardarla antes como propia', async ({ page, gimnasio }) => {
+  await gimnasio('v11')
+  await page.evaluate(() => localStorage.setItem('escalador', 'Ana'))
+  await page.goto('#/via/v-placa')
+  await page.getByRole('button', { name: 'Editar' }).click()
+  await expect(page.getByText('Editar tu opinión')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Borrar mi opinión' })).toHaveCount(0)
 })
 
 test('editar en un celular de 320 px: el formulario entra en la tarjeta', async ({ page, gimnasio }) => {

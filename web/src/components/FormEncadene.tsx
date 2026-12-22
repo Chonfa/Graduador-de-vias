@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { BorrarOpinion } from '@/components/BorrarOpinion'
 import { GradoOficial } from '@/components/Etiquetas'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -224,6 +225,8 @@ export function FormEncadene({ v, g, inicial, alCerrar, alCompartir, alDescartar
             <Button type="submit" className="flex-1 max-[359px]:px-2" cargando={enviando && (inicial ? 'Guardando…' : 'Enviando…')}>{inicial ? 'Guardar cambios' : 'Enviar opinión'}</Button>
           </div>
         </form>
+        {/* Las de antes de las claves no se sabe de quién son: se pueden borrar después de guardarlas como propias. */}
+        {inicial && (inicial.usuario_id || propias.ids.has(inicial.id)) && <BorrarOpinion e={inicial} alBorrar={alCerrar} />}
       </CardContent>
     </Card>
   )

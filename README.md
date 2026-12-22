@@ -5,7 +5,7 @@ App web para que la gente del gimnasio opine si las vías están bien graduadas.
 - Cargar una vía: nombre, sector, color de presas, grado marcado, descripción y foto del inicio.
 - Marcarla como encadenada (de top o de primero) y decir qué grado te pareció.
 - Cada vía muestra el grado promedio que le da la gente, si parece más blanda / justa / dura, y un histograma de votos.
-- Una opinión por persona y vía (si volvés a opinar, se actualiza).
+- Una opinión por persona y vía (si volvés a opinar, se actualiza). Cada uno puede borrar la suya desde «Editar».
 - Las vías se pueden marcar como desmontadas cuando se cambian.
 - Puntaje de 1 a 5 estrellas, quién la armó, y un formulario de sugerencias sobre la app.
 - Con cuenta: «Mi escalada» con estadísticas, y proyectos (vías que estás probando, privados).

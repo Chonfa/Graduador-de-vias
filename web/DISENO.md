@@ -143,6 +143,7 @@ Para que se sienta una sola app, estas reglas valen en todas las pantallas:
 - **Deshacer:** lo que se hace en un toque y se puede revertir (desmontar) no pide confirmación; el aviso ofrece «Deshacer».
 - **Editar** lo cargado usa el mismo formulario que cargar, ya completo. El botón (sin fondo, con lápiz) va al pie de la vía, al lado de desmontar, y solo lo ven los administradores del gimnasio.
 - **Nombre repetido** (sin cuenta): un aviso gris debajo del nombre, sin rojo ni íconos. Si no se sabe de quién es la opinión, pregunta «¿La hiciste vos?»; si es de otra persona, sugiere cómo distinguirse. Aparece al dejar de escribir, no con cada letra.
+- **Borrar mi opinión** va al pie de «Editar tu opinión» (sin fondo, con tacho). Como no se puede deshacer, pregunta antes en un diálogo: «Cancelar» gris y «Sí, borrar» con borde y texto rojo.
 - **Errores:** en español, diciendo qué hacer. Lo escrito en un formulario no se pierde si falla el envío.
 
 ## 8. Usos correctos e incorrectos

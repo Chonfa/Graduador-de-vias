@@ -374,6 +374,21 @@ exception when unique_violation then
   raise exception 'Alguien acaba de opinar con ese nombre. Probá de nuevo.';
 end $$;
 
+-- Borra una opinión propia: con cuenta, las de la cuenta; sin cuenta, las hechas desde este celular (misma clave).
+-- Las de antes de las claves no se sabe de quién son: primero hay que editarla diciendo que es suya.
+create or replace function borrar_encadene(encadene_id text, clave text default null) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  delete from encadenes e
+   where e.id = borrar_encadene.encadene_id
+     and case when e.usuario_id is not null then e.usuario_id = auth.uid()
+              else exists (select 1 from encadenes_claves c where c.encadene_id = e.id
+                            and c.huella = encode(sha256(convert_to(borrar_encadene.clave, 'UTF8')), 'hex')) end;
+  if not found then
+    raise exception 'Esta opinión no se puede borrar desde este celular';
+  end if;
+end $$;
+
 -- Crea o cambia el nombre de la cuenta, y lo actualiza en todas sus opiniones.
 create or replace function guardar_perfil(nombre text) returns void
 language plpgsql security definer set search_path = public as $$
@@ -487,9 +502,9 @@ begin
   end if;
 end $$;
 
-revoke execute on function crear_via, editar_via, encadenar, cambiar_activa, sugerir, guardar_perfil, proyectar, puede_cargar from public;
+revoke execute on function crear_via, editar_via, encadenar, borrar_encadene, cambiar_activa, sugerir, guardar_perfil, proyectar, puede_cargar from public;
 revoke execute on function puede_cargar from anon, authenticated;
-grant execute on function crear_via, encadenar, cambiar_activa, sugerir, guardar_perfil, proyectar to anon, authenticated;
+grant execute on function crear_via, encadenar, borrar_encadene, cambiar_activa, sugerir, guardar_perfil, proyectar to anon, authenticated;
 revoke execute on function editar_via from anon;
 grant execute on function editar_via to authenticated;
 
