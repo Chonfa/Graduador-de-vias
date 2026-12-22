@@ -4,7 +4,7 @@ import { Badge } from '@/components/ui/badge'
 import { Logo } from '@/components/Encabezado'
 import { GradoOficial, Personal } from '@/components/Etiquetas'
 import { Veredicto } from '@/components/Veredicto'
-import { colorGrado, esNueva, tituloVia } from '@/lib/grados'
+import { esNueva, tituloVia } from '@/lib/grados'
 import { cn } from '@/lib/utils'
 import { estiloPresa } from '@/lib/colores'
 import { urlFoto } from '@/lib/supabase'
@@ -66,20 +66,14 @@ export function CeldaVia({ v, g, hecha, proyecto }: PropsVia) {
   )
 }
 
-/** La foto (o el logo si no hay) con el grado encima: lleno abajo a la derecha o, por color, el triángulo en la esquina. */
+/** La foto (o el logo si no hay) con el grado encima, abajo a la derecha. */
 function FotoVia({ v, g, ancho, grande }: { v: ViaConDatos; g?: Gimnasio; ancho: number; grande?: boolean }) {
-  const color = colorGrado(g, v.grado)
   return (
     <>
       {v.foto
         ? <img src={urlFoto(v.foto, ancho)} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
         : <div className="absolute inset-0 grid place-items-center opacity-30"><Logo className={grande ? 'size-12' : 'size-8'} /></div>}
-      {color
-        // Dificultad por color: triángulo en la esquina (el nombre, para lectores de pantalla).
-        ? <span className={cn('grado-esquina absolute right-0 bottom-0', grande ? 'size-12' : 'size-9')} style={{ '--c': color } as React.CSSProperties} title={v.grado}>
-            <span className="sr-only">{v.grado}</span>
-          </span>
-        : <GradoOficial g={g} grado={v.grado} tam="m" sobreFoto className={cn('absolute', grande ? 'right-2 bottom-2' : 'right-1.5 bottom-1.5')} />}
+      <GradoOficial g={g} grado={v.grado} tam="m" sobreFoto className={cn('absolute', grande ? 'right-2 bottom-2' : 'right-1.5 bottom-1.5')} />
     </>
   )
 }

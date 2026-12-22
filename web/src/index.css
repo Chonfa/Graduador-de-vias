@@ -144,7 +144,3 @@
     @apply font-sans;
     }
 }
-/* Dificultad por color sobre la foto: triángulo en la esquina con un filo blanco. */
-.grado-esquina {
-  background: linear-gradient(135deg, transparent 0 50%, rgb(255 255 255 / .9) 50% calc(50% + 2.5px), var(--c) 0);
-}

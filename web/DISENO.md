@@ -92,7 +92,7 @@ Principios: pensado primero para el celular y para usar con una mano, con áreas
 
 | Tipo | Regla |
 |---|---|
-| Tarjeta con foto (vía de la lista) | Foto de 84 px a la izquierda. Sobre la foto, solo el grado: pastilla mediana en V11, triángulo en la esquina en Realization. El estado y el veredicto van en la columna de texto. Toda la tarjeta se toca y al apretarla se hunde. Sin flechita |
+| Tarjeta con foto (vía de la lista) | Foto de 84 px a la izquierda. Sobre la foto, solo el grado: la pastilla mediana (en Realization, con el nombre y el color de la dificultad, para no confundirla con el color de presa del título). El estado y el veredicto van en la columna de texto. Toda la tarjeta se toca y al apretarla se hunde. Sin flechita |
 | Tarjeta informativa (Sobre la vía, La gente dice, formulario) | Fondo `superficie`, margen de 12, sin borde ni sombra |
 | Tarjeta principal | Igual que las demás. Se destaca con el número grande (Barlow Condensed) y la etiqueta del veredicto con ícono y texto. Sin fondo de color ni franja lateral. En el histograma, la barra del consenso va en `texto` |
 | Totales (Mi escalada) | Tres iguales, en `superficie`, con el número en Barlow Condensed grande. El máximo grado va en su pastilla. Ninguno relleno de naranja |
@@ -105,7 +105,7 @@ Principios: pensado primero para el celular y para usar con una mano, con áreas
 
 | | V11 | Realization |
 |---|---|---|
-| Oficial | Pastilla llena `elegido` (negra en claro, crema en oscuro) | Pastilla llena del color del grado. En la lista, el triángulo |
+| Oficial | Pastilla llena `elegido` (negra en claro, crema en oscuro) | Pastilla llena del color del grado, con su nombre, también en la lista |
 | Opinión de una persona | La misma pastilla, solo con borde de 1,5 px en `texto` | Borde, con flecha y sensación: «↑ Duro», «– Normal», «↓ Suave» |
 
 - **Tamaños:** chico de 20 px (filas, proyectos), mediano de 24 (foto de la lista) y grande de 36 (foto de la vía).
@@ -127,7 +127,7 @@ Principios: pensado primero para el celular y para usar con una mano, con áreas
 
 - Cuadrícula de fotos **cuadradas** (las fotos son casi todas verticales 3:4; el recorte cuadrado pierde poco arriba y abajo): 2 columnas en el celular, 3 desde 640 px (cada foto queda de unos 190–200 px).
 - Sin fondo de tarjeta: foto con `rounded-xl` y el nombre debajo, en una línea con `truncate` (con el punto del color de presa).
-- Sobre la foto, lo mismo que en la fila: el grado lleno abajo a la derecha (V11) o el triángulo de color en la esquina, más grande (`size-12`, Realization).
+- Sobre la foto, lo mismo que en la fila: la pastilla del grado abajo a la derecha.
 - Lo tuyo («Encadenada» / «Hice top», «Proyecto») va como un círculo chico `bg-card/90` arriba a la izquierda, con el ícono de color y el texto solo para lectores de pantalla.
 - Se oculta lo secundario: sector y armador como subtítulo, «Nueva», el veredicto y las estrellas.
 - Se elige con un botón de ícono al lado de Ordenar (muestra la vista a la que se pasa) y se recuerda en el celular (`vista`). No cambia filtros ni orden.

@@ -188,11 +188,13 @@ test('galería: mismos resultados que la lista, se recuerda y abre la misma fich
   await expect(page.locator('main ul li a')).toHaveCount(2)
 })
 
-test('Realization en galería: el color de la dificultad queda en la esquina de la foto', async ({ page, gimnasio }) => {
+test('Realization: la dificultad se lee sobre la foto, en la lista y en la galería', async ({ page, gimnasio }) => {
   await gimnasio('realization')
+  const dificultad = page.locator('main ul li a > div:first-child').getByText(/^(Gris|Verde|Amarillo|Azul|Rojo|Negro)$/)
+  await expect(dificultad).toHaveCount(3)
   await page.getByRole('button', { name: 'Ver en galería' }).click()
   await expect(page.locator('main ul.grid li a')).toHaveCount(3)
-  await expect(page.locator('main ul.grid li a .grado-esquina')).toHaveCount(3)
+  await expect(dificultad).toHaveCount(3)
 })
 
 test('volver de una vía deja la lista donde estaba; tocar la sección sube al principio', async ({ page, gimnasio }) => {
