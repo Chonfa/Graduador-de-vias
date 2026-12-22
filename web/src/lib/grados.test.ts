@@ -76,6 +76,12 @@ describe('quién es quién', () => {
     // Una opinión hecha con cuenta no es "mía" aunque coincida el nombre.
     expect(esMio(e({ escalador: 'Ana', usuario_id: 'u1' }), { usuarioId: null, nombre: 'Ana' })).toBe(false)
   })
+  it('sin cuenta, las que tienen clave solo desde el celular que las hizo', () => {
+    const x = e({ id: 'e1', escalador: 'Ana', usuario_id: null, con_clave: true })
+    expect(esMio(x, { usuarioId: null, nombre: 'Ana' })).toBe(false)
+    expect(esMio(x, { usuarioId: null, nombre: 'Ana G.', propias: new Set(['e1']) })).toBe(true)
+    expect(esMio({ ...x, con_clave: false }, { usuarioId: null, nombre: 'Ana', ajenas: new Set(['e1']) })).toBe(false)
+  })
   it('con cuenta, por el usuario', () => {
     expect(esMio(e({ usuario_id: 'u1' }), { usuarioId: 'u1', nombre: null })).toBe(true)
     expect(esMio(e({ usuario_id: null, escalador: 'Ana' }), { usuarioId: 'u1', nombre: 'Ana' })).toBe(false)

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useReducer, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Archive, ArrowLeft, BadgeCheck, Check, CircleCheck, Maximize2, Pencil, Share, Star } from 'lucide-react'
 import { toast } from 'sonner'
@@ -54,6 +54,7 @@ function Detalle({ v, g }: { v: ViaConDatos; g?: Gimnasio }) {
   const [opinando, setOpinando] = useState(false)
   const [verFoto, setVerFoto] = useState(false)
   const [compartiendo, setCompartiendo] = useState<Encadene | null>(null)
+  const [, redibujar] = useReducer((n: number) => n + 1, 0)
   const quien = useQuien()
   const { link } = useVolver()
   // Si ya la encadenó, en vez del botón naranja se ve lo suyo (para compartirlo o editarlo).
@@ -105,7 +106,7 @@ function Detalle({ v, g }: { v: ViaConDatos; g?: Gimnasio }) {
       )}
 
       {mia && (opinando
-        ? <FormEncadene v={v} g={g} inicial={mia} alCerrar={() => setOpinando(false)} alCompartir={setCompartiendo} />
+        ? <FormEncadene v={v} g={g} inicial={mia} alCerrar={() => setOpinando(false)} alCompartir={setCompartiendo} alDescartar={redibujar} />
         : <TuEncadene e={mia} g={g} alEditar={() => setOpinando(true)} alCompartir={() => setCompartiendo(mia)} />)}
 
       <Consenso v={v} g={g} />

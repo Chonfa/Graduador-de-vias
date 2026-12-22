@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useReducer, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -11,8 +11,8 @@ import { CLAVE_DATOS, useRefrescar } from '@/lib/datos'
 import { SENSACIONES, nombreGrado, textoEstilo, textoOpinion } from '@/lib/grados'
 import { guardar } from '@/lib/almacen'
 import { rpc } from '@/lib/supabase'
-import { normalizar, plural, t } from '@/lib/textos'
-import { nombreGuardado } from '@/lib/yo'
+import { hace, plural, t } from '@/lib/textos'
+import { ajenas, claveCelular, nombreGuardado, propias } from '@/lib/yo'
 import { sacarProyecto, useCuenta } from '@/lib/cuenta'
 import { Link } from 'react-router'
 import { cn } from '@/lib/utils'
@@ -30,15 +30,42 @@ function Opcion({ activo, onClick, children, className }: { activo: boolean; onC
   )
 }
 
+/** Aviso debajo del nombre cuando alguien ya opinó con el mismo. */
+function NombreRepetido({ e, tipo, alConfirmar, alNegar }: { e: Encadene; tipo: 'vieja' | 'otra'; alConfirmar: () => void; alNegar: () => void }) {
+  return (
+    <div role="status" className="rounded-lg bg-secondary p-3 text-sm">
+      <p className="font-semibold">{tipo === 'vieja' ? `Ya hay una opinión de ${e.escalador}` : `Otra persona ya opinó como ${e.escalador}`}</p>
+      <p className="text-muted-foreground">
+        {tipo === 'vieja' ? `Es ${/^\d/.test(hace(e.fecha)) ? 'del' : 'de'} ${hace(e.fecha)}. ¿La hiciste vos?` : `Agregale algo a tu nombre para distinguirte. Por ejemplo, «${e.escalador} G.»`}
+      </p>
+      {tipo === 'vieja' && (
+        <div className="mt-3 flex gap-2">
+          <Button type="button" variant="outline" className="flex-1 px-2" onClick={alConfirmar}>Sí, cambiarla</Button>
+          <Button type="button" variant="outline" className="flex-1 px-2" onClick={alNegar}>No es mía</Button>
+        </div>
+      )}
+    </div>
+  )
+}
+
 // Con «inicial» edita lo que ya cargó: arranca con sus datos y el nombre no se cambia
 // (la base reemplaza la opinión de ese nombre en esta vía).
-export function FormEncadene({ v, g, inicial, alCerrar, alCompartir }: {
-  v: ViaConDatos; g?: Gimnasio; inicial?: Encadene; alCerrar: () => void; alCompartir: (e: Encadene) => void
+export function FormEncadene({ v, g, inicial, alCerrar, alCompartir, alDescartar }: {
+  v: ViaConDatos; g?: Gimnasio; inicial?: Encadene; alCerrar: () => void; alCompartir: (e: Encadene) => void; alDescartar?: () => void
 }) {
   const refrescar = useRefrescar()
   const cliente = useQueryClient()
   const { listo, sesion, perfil } = useCuenta()
   const [nombre, setNombre] = useState(inicial?.escalador || nombreGuardado() || '')
+  // El nombre se compara al dejar de escribir, no con cada letra («Lau» de camino a «Laura»). No al salir
+  // del campo: el aviso correría el formulario justo al tocar un botón, y el toque se perdería.
+  const [nombreVisto, setNombreVisto] = useState(nombre)
+  useEffect(() => {
+    const espera = setTimeout(() => setNombreVisto(nombre), 600)
+    return () => clearTimeout(espera)
+  }, [nombre])
+  const [, redibujar] = useReducer((n: number) => n + 1, 0)
+  const [confirmada, setConfirmada] = useState('')
   const [estilo, setEstilo] = useState(inicial?.estilo || '')
   const [grado, setGrado] = useState(inicial?.grado_sugerido || '')
   const [estrellas, setEstrellas] = useState(Number(inicial?.estrellas) || 0)
@@ -55,6 +82,26 @@ export function FormEncadene({ v, g, inicial, alCerrar, alCompartir }: {
   const cercanos = v.sensacion ? Object.keys(SENSACIONES) : grados.slice(desde, desde + 7)
   const otros = v.sensacion ? [] : grados.filter((x) => !cercanos.includes(x))
 
+  // ¿Ya hay en esta vía una opinión sin cuenta con el mismo nombre, que no se sabe si es de este celular?
+  // «vieja»: de antes de las claves, se pregunta. «otra»: es de otra persona, hay que usar otro nombre.
+  // Con cuenta, las de otra persona no molestan: quedan las dos.
+  function repetida(como: string) {
+    const igual = (x: string) => x.trim().toLowerCase() === como.trim().toLowerCase()
+    const e = inicial?.usuario_id ? undefined : v.encadenes.find((x) => !x.usuario_id && igual(x.escalador))
+    if (!e || propias.ids.has(e.id) || confirmada === e.id) return null
+    if (e.con_clave || ajenas.ids.has(e.id)) return sesion ? null : { e, tipo: 'otra' as const }
+    return { e, tipo: 'vieja' as const }
+  }
+  const choque = repetida(perfil?.nombre || nombreVisto)
+
+  function noEsMia(e: Encadene) {
+    ajenas.anotar(e.id)
+    setError('')
+    if (inicial) return alDescartar?.() // sigue como opinión nueva
+    redibujar()
+    if (!sesion) document.getElementById('escalador')?.focus()
+  }
+
   async function enviar(e: React.FormEvent) {
     e.preventDefault()
     setError('')
@@ -62,25 +109,32 @@ export function FormEncadene({ v, g, inicial, alCerrar, alCompartir }: {
     if (sesion && !perfil) return setError('Para opinar con tu cuenta, primero elegí tu nombre')
     const escalador = perfil?.nombre || nombre.trim()
     if (!escalador) return setError('Falta tu nombre')
+    setNombreVisto(nombre)
+    const r = repetida(escalador)
+    if (r?.tipo === 'vieja') return setError(`Antes de enviar, contanos si la opinión de ${r.e.escalador} es tuya`)
+    if (r && ajenas.ids.has(r.e.id)) return setError('Agregale algo a tu nombre para distinguirte')
     if (estilos.length && !estilo) return setError(`Elegí ${t('comoEncadenaste', g).slice(1, -1).toLowerCase()}`)
     setEnviando(true)
     try {
       if (!sesion) guardar('escalador', escalador)
-      await rpc('encadenar', {
+      const id = await rpc<string | null>('encadenar', {
         via_id: v.id, escalador, estilo: estilo || null,
         grado_sugerido: grado, estrellas: estrellas || null, comentario,
+        clave: claveCelular(), reemplazar: !!confirmada,
       })
+      if (id && !sesion) propias.anotar(id)
       sacarProyecto(v.id) // la base ya la sacó de los proyectos
       await refrescar()
       // Recién opinó: el aviso ofrece compartirlo, sin interrumpir.
       const datos = cliente.getQueryData<Datos>(CLAVE_DATOS)
-      const mia = datos?.encadenes.find((x) => x.via_id === v.id && (sesion ? x.usuario_id === sesion.user.id : normalizar(x.escalador) === normalizar(escalador)))
+      const mia = datos?.encadenes.find((x) => x.id === id)
       toast.success(inicial ? 'Listo, tu opinión quedó actualizada' : '¡Gracias! Tu opinión quedó guardada', mia && !inicial ? {
         duration: 7000, action: { label: 'Compartir', onClick: () => alCompartir(mia) },
       } : undefined)
       alCerrar()
     } catch (err) {
       setError((err as Error).message)
+      refrescar() // por si alguien opinó mientras tanto con el mismo nombre
       setEnviando(false)
     }
   }
@@ -104,6 +158,7 @@ export function FormEncadene({ v, g, inicial, alCerrar, alCompartir }: {
             <div className="grid gap-2">
               <Label htmlFor="escalador">Tu nombre</Label>
               <Input id="escalador" value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={60} autoComplete="nickname" autoFocus={!nombre} />
+              {choque && <NombreRepetido {...choque} alConfirmar={() => { setConfirmada(choque.e.id); setError('') }} alNegar={() => noEsMia(choque.e)} />}
               {listo && (
                 <p className="text-xs text-muted-foreground">
                   ¿Querés que nadie más pueda usar tu nombre? <Link to="/cuenta" className="text-enlace underline-offset-4 hover:underline">Entrá con Google</Link> (es opcional).
@@ -111,6 +166,8 @@ export function FormEncadene({ v, g, inicial, alCerrar, alCompartir }: {
               )}
             </div>
           )}
+
+          {choque && (inicial || sesion) && <NombreRepetido {...choque} alConfirmar={() => { setConfirmada(choque.e.id); setError('') }} alNegar={() => noEsMia(choque.e)} />}
 
           {estilos.length > 0 && (
             <div className="grid gap-2">

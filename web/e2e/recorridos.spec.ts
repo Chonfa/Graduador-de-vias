@@ -52,9 +52,12 @@ test('vía: opiniones y formulario de encadene', async ({ page, gimnasio, rpcs }
   await expect.poll(() => rpcs.length).toBe(1)
   expect(rpcs[0]).toEqual({
     funcion: 'encadenar',
-    datos: { via_id: 'v-placa', escalador: 'Fede', estilo: 'primero', grado_sugerido: '6a+', estrellas: 4, comentario: '' },
+    datos: { via_id: 'v-placa', escalador: 'Fede', estilo: 'primero', grado_sugerido: '6a+', estrellas: 4, comentario: '', clave: expect.stringMatching(/^[0-9a-f-]{36}$/), reemplazar: false },
   })
   expect(await page.evaluate(() => localStorage.getItem('escalador'))).toBe('Fede')
+  // La clave es siempre la misma en este celular, y se anota que esa opinión es de acá.
+  expect(await page.evaluate(() => localStorage.getItem('clave-celular'))).toBe(rpcs[0].datos.clave)
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('opiniones-propias'))).toBe('["op-nueva"]')
 })
 
 test('Realization: la sensación es opcional y se desmarca', async ({ page, gimnasio, rpcs }) => {
@@ -123,8 +126,13 @@ test('vía ya encadenada: muestra lo tuyo y se edita con tus datos', async ({ pa
   await expect(page.getByLabel('Comentario')).toHaveValue('Linda')
   await expect(page.getByText('Está marcada como')).toBeVisible()
   await page.getByRole('button', { name: '6b', exact: true }).click()
+  // Es de antes de las claves: hay que decir que es propia.
+  await page.getByRole('button', { name: 'Guardar cambios' }).click()
+  await expect(page.getByRole('alert')).toContainText('es tuya')
+  await page.getByRole('button', { name: 'Sí, cambiarla' }).click()
   await page.getByRole('button', { name: 'Guardar cambios' }).click()
   await expect.poll(() => rpcs.length).toBe(1)
+  expect(rpcs[0].datos.reemplazar).toBe(true)
   expect(rpcs[0].datos).toMatchObject({ via_id: 'v-placa', escalador: 'Ana', estilo: 'primero', grado_sugerido: '6b', estrellas: 4, comentario: 'Linda' })
 })
 
@@ -308,4 +316,34 @@ test('editar es solo para admins de ese gimnasio, aunque cargar pueda cualquiera
   await expect(page.getByRole('link', { name: 'Editar bloque' })).toHaveCount(0)
   await page.goto('#/via/b-azul/editar')
   await expect(page.getByText('Solo para administradores')).toBeVisible()
+})
+
+test('nombre repetido: «No es mía» pide otro nombre y no pisa la opinión', async ({ page, gimnasio, rpcs }) => {
+  await gimnasio('v11')
+  await page.goto('#/via/v-placa')
+  await page.getByRole('button', { name: /La encadené/ }).click()
+  await page.getByLabel('Tu nombre').fill('beto')
+  await expect(page.getByText('Ya hay una opinión de Beto')).toBeVisible()
+  await page.getByRole('radiogroup').getByRole('button', { name: 'De top' }).click()
+  await page.getByRole('button', { name: 'No es mía' }).click()
+  await expect(page.getByText('Otra persona ya opinó como Beto')).toBeVisible()
+  await page.getByRole('button', { name: 'Enviar opinión' }).click()
+  await expect(page.getByRole('alert')).toContainText('distinguirte')
+  expect(rpcs).toHaveLength(0)
+  await page.getByLabel('Tu nombre').fill('Beto G.')
+  await page.getByRole('button', { name: 'Enviar opinión' }).click()
+  await expect.poll(() => rpcs.length).toBe(1)
+  expect(rpcs[0].datos).toMatchObject({ escalador: 'Beto G.', reemplazar: false })
+})
+
+test('tocayo: si dice que la opinión no es suya, puede cargar la propia', async ({ page, gimnasio }) => {
+  await gimnasio('v11')
+  await page.evaluate(() => localStorage.setItem('escalador', 'Ana'))
+  await page.goto('#/via/v-placa')
+  await page.getByRole('button', { name: 'Editar' }).click()
+  await page.getByRole('button', { name: 'No es mía' }).click()
+  await expect(page.getByText('¡Bien ahí! Contanos')).toBeVisible()
+  await expect(page.getByLabel('Comentario')).toHaveValue('')
+  await expect(page.getByText('Otra persona ya opinó como Ana')).toBeVisible()
+  await expect(page.locator('#tu-encadene')).toHaveCount(0)
 })

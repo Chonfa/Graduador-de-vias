@@ -12,7 +12,7 @@ export const test = base.extend<{ rpcs: Llamada[]; gimnasio: (id: string) => Pro
       const tabla = url.pathname.split('/').pop()!
       if (url.pathname.includes('/rpc/')) {
         rpcs.push({ funcion: tabla, datos: r.request().postDataJSON() })
-        return r.fulfill({ json: tabla === 'crear_via' ? 'nueva' : null })
+        return r.fulfill({ json: tabla === 'crear_via' ? 'nueva' : tabla === 'encadenar' ? 'op-nueva' : null })
       }
       return r.fulfill({ json: (datos as Record<string, unknown>)[tabla] ?? [] })
     })

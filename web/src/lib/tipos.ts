@@ -50,6 +50,8 @@ export interface Encadene {
   fecha: string
   estrellas: number | null
   usuario_id: string | null
+  /** Hecha sin cuenta desde un celular con clave: solo se cambia desde ahí. */
+  con_clave?: boolean
 }
 
 export interface Datos {
