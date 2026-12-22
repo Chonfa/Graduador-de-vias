@@ -459,6 +459,13 @@ test('medición: al volver del login no sale el código, y un link compartido se
   await expect.poll(() => envios.map((e) => e.payload.url)).toEqual(['/v11/via/v-placa?utm_source=compartido'])
 })
 
+test('medición: un link propio a un gimnasio no se cuenta como cartel', async ({ page, rpcs }) => {
+  void rpcs
+  const envios = await publicada(page)
+  await page.goto(`${SITIO}?utm_source=instagram#/gimnasio/realization`)
+  await expect.poll(() => envios.map((e) => e.payload.url)).toEqual(['/realization/lista?utm_source=instagram'])
+})
+
 test('medición: apagada fuera de la dirección publicada', async ({ page, gimnasio }) => {
   let envios = 0
   await page.route('https://gateway.umami.is/**', (r) => { envios++; return r.abort() })

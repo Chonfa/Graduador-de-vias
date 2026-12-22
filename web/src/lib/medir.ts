@@ -38,9 +38,9 @@ export function medir(accion: Accion, gimnasio: string | undefined, conCuenta: b
 const parametros = new URLSearchParams(location.search)
 const volviendo = parametros.has('code')
 let origen: string | null = volviendo ? null
-  : location.hash.startsWith('#/gimnasio/') ? 'cartel'
-  : /[?&]de=compartir\b/.test(location.hash) ? 'compartido'
-  : parametros.get('utm_source')
+  : parametros.get('utm_source') || ( // primero: un link propio puede llevar al mismo lugar que el cartel
+    location.hash.startsWith('#/gimnasio/') ? 'cartel'
+    : /[?&]de=compartir\b/.test(location.hash) ? 'compartido' : null)
 let desde = ''
 try {
   const u = new URL(document.referrer)
