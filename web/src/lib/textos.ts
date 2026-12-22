@@ -33,6 +33,7 @@ const TEXTOS = {
   guardar: ['Guardar vía', 'Guardar bloque'],
   cargada: ['Vía cargada', 'Bloque cargado'],
   cargaElGimnasio: ['Las vías las carga el gimnasio', 'Los bloques los carga el gimnasio'],
+  estaMarcada: ['Está marcada como', 'Está marcado como'],
   dificultad: ['Grado marcado', 'Dificultad'],
   faltaDificultad: ['Elegí el grado marcado', 'Elegí la dificultad'],
   quienArmo: ['Quién la armó', 'Quién lo armó'],

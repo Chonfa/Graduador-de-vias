@@ -26,7 +26,7 @@ export function NavAbajo() {
         </NavLink>
         {puedeCargar && pathname !== '/nueva' && (
           <NavLink to="/nueva" className={item} aria-label={t('cargar', g)}>
-            <span className="grid size-11 place-items-center rounded-full bg-primary text-primary-foreground shadow-md shadow-primary/30 transition active:translate-y-px active:brightness-95">
+            <span className="grid size-11 place-items-center rounded-full bg-primary text-primary-foreground transition active:translate-y-px active:brightness-95">
               <Plus className="size-5" />
             </span>
             <span className="sr-only">Cargar</span>

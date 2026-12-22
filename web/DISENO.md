@@ -17,20 +17,21 @@ Principios: pensado primero para el celular y para usar con una mano, con áreas
 | `separador` | `#ebe6df` | `#2e2a25` | Líneas entre filas de un bloque |
 | `acento` | `#ea580d` | `#ea580d` | Solo acciones principales. Mismo valor en los dos modos (blanco encima: 3,6:1, solo para texto grande o en negrita) |
 | `elegido` | `#1d1b18` | `#f3f0eb` | Opción elegida (relleno invertido, texto en `superficie`) |
+| `enlace` | `#c2410c` | `#fb8a4a` | Links dentro de un texto (5,2:1 · 6,7:1). El `acento` no se usa en letra chica |
 | `ok` | `#2b8a3e` | `#40a957` | Tilde de «Hice top» / «Encadenada» (solo ícono) |
 | `estrella` | `#b87f00` | `#d39a1c` | Estrella de Proyecto y puntaje (3,5:1 sobre blanco) |
 
 - Todos los grises son cálidos. No se usan los neutros fríos de shadcn.
-- Sin sombras en ninguno de los dos modos. Las superficies se separan por contraste con el fondo.
+- Sin sombras en ninguno de los dos modos. Las superficies se separan por contraste con el fondo; los botones que flotan sobre el contenido (héroe y Proyecto) llevan un anillo de 4 px del color del `fondo`. Los menús desplegables son la excepción.
 - Los colores de los grados de Realization salen de `config.colores` de cada gimnasio. Ninguna otra etiqueta usa rojo, verde, azul o amarillo de fondo, para no confundirse con un grado.
 
 ## 2. Tipografía
 
 | Rol | Fuente |
 |---|---|
-| Títulos, botón héroe | Barlow Condensed 800 en mayúscula |
+| Títulos, botón héroe y todo botón naranja con texto | Barlow Condensed 800 en mayúscula (20 px en los botones) |
 | Grado | Barlow Condensed 800, sin mayúscula forzada («6b») |
-| Botones de 44 px | Geist 500, 15 px |
+| Los demás botones de 44 px | Geist 500, 15 px |
 | Etiquetas | Geist 500, 11 px, en minúscula normal |
 | Texto de tarjetas | Geist 400, 14 px. Secundario de 12 px en `texto-suave` |
 
@@ -73,7 +74,7 @@ Principios: pensado primero para el celular y para usar con una mano, con áreas
 - **Elegido:** relleno `elegido` con texto invertido, sin tilde. El naranja nunca marca selección. «Mis proyectos» conserva la estrella y deja de usar el ámbar como relleno.
 - **Ordenar:** botón con borde y un punto naranja cuando no está en el orden por defecto.
 - **Selector de formato al compartir:** sigue siendo un control segmentado.
-- **Grados del formulario:** el grado oficial lleva borde `acento` y el elegido va en `elegido`.
+- **Grados del formulario:** ninguno viene resaltado; arriba dice «Está marcada como» con la pastilla del grado oficial. El elegido va en `elegido`.
 - **Cargando:** mantiene el color pleno, suma una ruedita y cambia el texto («Guardando…», «Enviando…», «Armando imagen…»). Bloquea un segundo toque.
 - **Deshabilitado:** casi nunca. El botón queda activo y al tocarlo avisa qué falta.
 - **Proyecto:** cambia al instante (optimista) y nunca muestra «Guardando». Si la base falla, vuelve atrás y avisa con un toast.

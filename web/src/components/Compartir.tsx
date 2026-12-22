@@ -85,7 +85,7 @@ export default function Compartir({ v, g, e, alCerrar }: { v: ViaConDatos; g?: G
           {FORMATOS.map((f) => (
             <button key={f} type="button" aria-pressed={f === formato}
               onClick={() => { setFormato(f); guardar('formato-historia', f) }}
-              className={cn('h-9 rounded-md text-sm font-medium text-muted-foreground', f === formato && 'bg-card text-foreground shadow-sm')}>
+              className={cn('h-9 rounded-md text-sm font-medium text-muted-foreground', f === formato && 'bg-card text-foreground')}>
               {NOMBRES[f]}
             </button>
           ))}

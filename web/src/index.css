@@ -25,6 +25,7 @@
     --color-chart-1: var(--chart-1);
     --color-ring: var(--ring);
     --color-ok: var(--ok);
+    --color-enlace: var(--enlace);
     --color-estrella: var(--estrella);
     --color-input: var(--input);
     --color-border: var(--border);
@@ -73,6 +74,7 @@
     --input: #d9d4cc;
     --ring: #ea580d;
     --ok: #2b8a3e;
+    --enlace: #c2410c;
     --estrella: #b87f00;
     --chart-1: oklch(0.87 0 0);
     --chart-2: oklch(0.556 0 0);
@@ -111,6 +113,7 @@
     --input: #3a3630;
     --ring: #ea580d;
     --ok: #40a957;
+    --enlace: #fb8a4a;
     --estrella: #d39a1c;
     --chart-1: oklch(0.87 0 0);
     --chart-2: oklch(0.556 0 0);

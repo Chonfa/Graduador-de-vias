@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { GradoOficial } from '@/components/Etiquetas'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -93,11 +94,11 @@ export function FormEncadene({ v, g, inicial, alCerrar, alCompartir }: {
             <p className="text-sm text-muted-foreground">Opinás como <b className="text-foreground">{inicial.escalador}</b></p>
           ) : perfil ? (
             <p className="text-sm text-muted-foreground">
-              Opinás como <b className="text-foreground">{perfil.nombre}</b> · <Link to="/cuenta" className="text-primary underline-offset-4 hover:underline">cambiar</Link>
+              Opinás como <b className="text-foreground">{perfil.nombre}</b> · <Link to="/cuenta" className="text-enlace underline-offset-4 hover:underline">cambiar</Link>
             </p>
           ) : sesion ? (
             <p className="text-sm text-muted-foreground">
-              Para opinar con tu cuenta, primero <Link to="/cuenta" className="text-primary underline-offset-4 hover:underline">elegí tu nombre</Link>.
+              Para opinar con tu cuenta, primero <Link to="/cuenta" className="text-enlace underline-offset-4 hover:underline">elegí tu nombre</Link>.
             </p>
           ) : (
             <div className="grid gap-2">
@@ -105,7 +106,7 @@ export function FormEncadene({ v, g, inicial, alCerrar, alCompartir }: {
               <Input id="escalador" value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={60} autoComplete="nickname" autoFocus={!nombre} />
               {listo && (
                 <p className="text-xs text-muted-foreground">
-                  ¿Querés que nadie más pueda usar tu nombre? <Link to="/cuenta" className="text-primary underline-offset-4 hover:underline">Entrá con Google</Link> (es opcional).
+                  ¿Querés que nadie más pueda usar tu nombre? <Link to="/cuenta" className="text-enlace underline-offset-4 hover:underline">Entrá con Google</Link> (es opcional).
                 </p>
               )}
             </div>
@@ -122,11 +123,14 @@ export function FormEncadene({ v, g, inicial, alCerrar, alCompartir }: {
 
           <div className="grid gap-2">
             <Label>{v.sensacion ? `¿Cómo te pareció para ser un ${nombreGrado(v, g)}?` : '¿Qué grado pensás que es?'} <Opcional /></Label>
+            {!v.sensacion && (
+              <p className="flex items-center gap-1.5 text-sm text-muted-foreground">{t('estaMarcada', g)} <GradoOficial g={g} grado={v.grado} /></p>
+            )}
             <div className={cn('grid gap-2', v.sensacion ? 'grid-cols-3' : 'grid-cols-4')}>
               {cercanos.map((x) => (
                 // Tocar otra vez el elegido lo borra (es opcional).
                 <Opcion key={x} activo={grado === x} onClick={() => setGrado(grado === x ? '' : x)}
-                  className={cn('font-heading text-lg font-extrabold', x === v.grado && !v.sensacion && 'border-2 border-primary')}>
+                  className="font-heading text-lg font-extrabold">
                   {textoOpinion(g, x)}
                 </Opcion>
               ))}

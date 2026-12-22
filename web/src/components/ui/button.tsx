@@ -23,7 +23,7 @@ const buttonVariants = cva(
           "hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50",
         destructive:
           "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
-        link: "text-primary underline-offset-4 hover:underline",
+        link: "text-enlace underline-offset-4 hover:underline",
       },
       size: {
         // 44 px: el mínimo para tocar con el pulgar.
@@ -40,6 +40,10 @@ const buttonVariants = cva(
         "icon-xs": "size-7 rounded-md [&_svg:not([class*='size-'])]:size-3.5",
       },
     },
+    // El naranja con texto blanco necesita letra grande y pesada para leerse bien (3,6:1).
+    compoundVariants: [
+      { variant: "default", size: ["default", "lg"], className: "font-heading text-xl font-extrabold tracking-wide uppercase" },
+    ],
     defaultVariants: {
       variant: "default",
       size: "default",

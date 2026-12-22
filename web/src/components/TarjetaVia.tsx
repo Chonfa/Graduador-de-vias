@@ -52,7 +52,7 @@ export function CeldaVia({ v, g, hecha, proyecto }: PropsVia) {
       <div className="relative aspect-square overflow-hidden rounded-xl bg-muted">
         <FotoVia v={v} g={g} ancho={640} grande />
         {estado && (
-          <span className="absolute top-1.5 left-1.5 grid size-7 place-items-center rounded-full bg-card/90 shadow-sm" title={estado.texto}>
+          <span className="absolute top-1.5 left-1.5 grid size-7 place-items-center rounded-full bg-card/90" title={estado.texto}>
             <estado.Icono className={cn('size-[18px]', estado.color)} strokeWidth={2.5} aria-hidden="true" />
             <span className="sr-only">{estado.texto}</span>
           </span>

@@ -121,6 +121,7 @@ test('vía ya encadenada: muestra lo tuyo y se edita con tus datos', async ({ pa
   await expect(page.getByRole('radiogroup').getByRole('button', { name: 'De primero' })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByRole('button', { name: '6a+', exact: true })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByLabel('Comentario')).toHaveValue('Linda')
+  await expect(page.getByText('Está marcada como')).toBeVisible()
   await page.getByRole('button', { name: '6b', exact: true }).click()
   await page.getByRole('button', { name: 'Guardar cambios' }).click()
   await expect.poll(() => rpcs.length).toBe(1)
@@ -197,6 +198,8 @@ test('Realization en galería: el color de la dificultad queda en la esquina de 
 test('volver de una vía deja la lista donde estaba; tocar la sección sube al principio', async ({ page, gimnasio }) => {
   await page.setViewportSize({ width: 390, height: 360 })
   await gimnasio('v11')
+  // Si la tipografía llega después de mover la lista, el navegador corrige la posición unos píxeles.
+  await page.evaluate(() => document.fonts.ready.then(() => new Promise(requestAnimationFrame)))
   await page.evaluate(() => window.scrollTo(0, 90))
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(90)
   await page.waitForTimeout(100)

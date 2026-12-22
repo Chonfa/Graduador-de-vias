@@ -121,7 +121,7 @@ function Detalle({ v, g }: { v: ViaConDatos; g?: Gimnasio }) {
         ? <FormEncadene v={v} g={g} alCerrar={() => setOpinando(false)} alCompartir={setCompartiendo} />
         : (
           <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom)+.75rem)] z-10 flex gap-2 pt-2">
-            <Button size="hero" className="flex-1 max-[359px]:px-3 shadow-lg shadow-primary/30" onClick={() => setOpinando(true)}>
+            <Button size="hero" className="flex-1 max-[359px]:px-3 ring-4 ring-background" onClick={() => setOpinando(true)}>
               <Check strokeWidth={3} />{t('laEncadene', g)}
             </Button>
             <BotonProyecto v={v} />
@@ -195,7 +195,7 @@ function BotonProyecto({ v }: { v: ViaConDatos }) {
   return (
     <Button size="hero" variant="outline" aria-pressed={es} onClick={tocar}
       title={es ? 'Sacar de mis proyectos' : 'Marcar como proyecto'}
-      className="px-4 max-[359px]:px-3 font-sans text-[15px] font-medium tracking-normal normal-case shadow-lg shadow-foreground/10">
+      className="px-4 max-[359px]:px-3 font-sans text-[15px] font-medium tracking-normal normal-case ring-4 ring-background">
       <Star className={cn('size-[18px]!', es ? 'fill-estrella text-estrella' : 'text-estrella')} />Proyecto
     </Button>
   )
