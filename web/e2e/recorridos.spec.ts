@@ -347,3 +347,18 @@ test('tocayo: si dice que la opinión no es suya, puede cargar la propia', async
   await expect(page.getByText('Otra persona ya opinó como Ana')).toBeVisible()
   await expect(page.locator('#tu-encadene')).toHaveCount(0)
 })
+
+test('editar en un celular de 320 px: el formulario entra en la tarjeta', async ({ page, gimnasio }) => {
+  await page.setViewportSize({ width: 320, height: 700 })
+  await gimnasio('v11')
+  await page.evaluate(() => localStorage.setItem('escalador', 'Ana'))
+  await page.goto('#/via/v-placa')
+  await page.getByRole('button', { name: 'Editar' }).click()
+  await expect(page.getByRole('button', { name: 'Guardar cambios' })).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
+  const cortados = await page.locator('#form-encadene').evaluate((c) => {
+    const borde = c.getBoundingClientRect().right - 8
+    return [...c.querySelectorAll('button, input')].filter((x) => x.getBoundingClientRect().right > borde).map((x) => x.textContent)
+  })
+  expect(cortados).toEqual([])
+})

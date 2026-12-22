@@ -220,8 +220,8 @@ export function FormEncadene({ v, g, inicial, alCerrar, alCompartir, alDescartar
 
           {error && <p role="alert" className="text-sm font-medium text-destructive">{error}</p>}
           <div className="flex gap-2">
-            <Button type="button" variant="secondary" onClick={alCerrar}>Cancelar</Button>
-            <Button type="submit" className="flex-1" cargando={enviando && (inicial ? 'Guardando…' : 'Enviando…')}>{inicial ? 'Guardar cambios' : 'Enviar opinión'}</Button>
+            <Button type="button" variant="secondary" className="max-[359px]:px-2.5" onClick={alCerrar}>Cancelar</Button>
+            <Button type="submit" className="flex-1 max-[359px]:px-2" cargando={enviando && (inicial ? 'Guardando…' : 'Enviando…')}>{inicial ? 'Guardar cambios' : 'Enviar opinión'}</Button>
           </div>
         </form>
       </CardContent>
