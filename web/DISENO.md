@@ -120,7 +120,8 @@ Principios: pensado primero para el celular y para usar con una mano, con áreas
 | Personal | Sin fondo, texto en negrita 12 px con un ícono de 15 px de color | ✓ Hice top / Encadenada (`ok`), ★ Proyecto (`estrella`) |
 
 - **Medida:** 20 px de alto, 6 px de margen a los costados, radio de 6, letra de 11 px en minúscula normal.
-- **Veredicto en la lista:** versión corta, solo el ícono y la frase («↑ Parece más dura», «✓ Se siente normal»). El grado de consenso y la cantidad de opiniones se ven en la pantalla de la vía.
+- **Veredicto en la lista:** versión corta, solo el ícono y la frase («↑ Parece más dura», «✓ Bien graduada»). El grado de consenso y la cantidad de opiniones se ven en la pantalla de la vía.
+- **En gimnasios por sensación** (Realization) se avisa solo lo que no es normal: «↑ Duro para ser azul», «↓ Suave para ser azul». Si a la gente le parece normal, no hay etiqueta en la lista ni recuadro «La gente dice». Sin opiniones, se dice como siempre.
 - **Sector:** texto común, sin etiqueta.
 
 ### Galería (vista alternativa de la lista)

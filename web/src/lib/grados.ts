@@ -30,6 +30,10 @@ export function consensoSensacion(opiniones: string[]): Consenso {
   return { votos: valores.length, grado_consenso: { dura: 'Duro', blanda: 'Suave', justa: 'Normal' }[veredicto], diferencia: 0, veredicto }
 }
 
+/** Lo que dice la gente en gimnasios por sensación: «Duro para ser azul». Si parece normal no hay nada para avisar. */
+export const fraseSensacion = (v: ViaConDatos) =>
+  !v.votos || v.veredicto === 'justa' ? null : `${v.grado_consenso} para ser ${v.grado.toLowerCase()}`
+
 export const porSensacion = (g?: Gimnasio) => g?.config?.opinion === 'sensacion'
 
 export function conConsenso(via: Via, encadenes: Encadene[], g?: Gimnasio): ViaConDatos {

@@ -1,7 +1,7 @@
 import { Card, CardContent } from '@/components/ui/card'
 import { Veredicto } from '@/components/Veredicto'
 import { GradoOficial } from '@/components/Etiquetas'
-import { SENSACIONES, textoDiferencia } from '@/lib/grados'
+import { SENSACIONES, fraseSensacion, textoDiferencia } from '@/lib/grados'
 import { plural } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 import type { Gimnasio, ViaConDatos } from '@/lib/tipos'
@@ -33,6 +33,7 @@ function contar(v: ViaConDatos, validas: string[]) {
 
 // El grado marcado ya está en la foto: acá va solo lo que dice la gente.
 // El gráfico aparece solo si no todos opinan lo mismo.
+// Por sensación, si a la gente le parece normal no aparece: solo avisa cuando hay algo distinto.
 export function Consenso({ v, g }: { v: ViaConDatos; g?: Gimnasio }) {
   if (!v.votos || !v.veredicto) {
     return (
@@ -44,6 +45,8 @@ export function Consenso({ v, g }: { v: ViaConDatos; g?: Gimnasio }) {
       </CardContent></Card>
     )
   }
+  const frase = v.sensacion ? fraseSensacion(v) : v.grado_consenso
+  if (!frase) return null
   const grados = g?.grados || []
   const cuenta = contar(v, v.sensacion ? Object.keys(SENSACIONES) : grados)
   let barras: [string, string, number][]
@@ -63,15 +66,17 @@ export function Consenso({ v, g }: { v: ViaConDatos; g?: Gimnasio }) {
         <div className="flex items-start gap-3">
           <div className="mr-auto">
             <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">La gente dice</p>
-            <p className={cn('mt-0.5 font-heading text-5xl leading-none font-extrabold', v.sensacion && 'uppercase')}>{v.grado_consenso}</p>
+            {!v.sensacion && <p className="mt-0.5 font-heading text-5xl leading-none font-extrabold">{frase}</p>}
           </div>
           <div className="flex flex-col items-end gap-1 text-right">
-            <Veredicto v={v} />
+            {!v.sensacion && <Veredicto v={v} />}
             <span className="text-xs text-muted-foreground">
               {v.diferencia && !v.sensacion ? `${textoDiferencia(v.diferencia)} · ` : ''}{plural(v.votos, 'opinión', 'opiniones')}
             </span>
           </div>
         </div>
+        {/* La frase es más larga que un grado: va en su propio renglón. */}
+        {v.sensacion && <p className="mt-1 font-heading text-3xl leading-none font-extrabold uppercase">{frase}</p>}
         {distintos > 1 && <Barras barras={barras} consenso={v.grado_consenso} marcado={v.sensacion ? undefined : v.grado} g={g} />}
         {distintos > 1 && !v.sensacion && (
           <p className="mt-2 text-xs text-muted-foreground">El grado lleno es el marcado.</p>

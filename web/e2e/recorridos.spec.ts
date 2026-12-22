@@ -395,3 +395,20 @@ test('editar en un celular de 320 px: el formulario entra en la tarjeta', async 
   })
   expect(cortados).toEqual([])
 })
+
+test('Realization: solo avisa si el bloque no parece normal', async ({ page, gimnasio }) => {
+  await gimnasio('realization')
+  await expect(page.locator('a[href*="b-azul"]')).toContainText('Duro para ser azul')
+  await page.goto('#/via/b-azul')
+  await expect(page.locator('article')).toContainText('La gente dice')
+  await expect(page.getByText('Duro para ser azul')).toHaveCount(1)
+  // Con la mayoría en «normal» no dice nada, ni en la lista ni adentro.
+  await page.route('**/rest/v1/encadenes*', (r) => r.fulfill({ json: datos.encadenes.map((e) => ({ ...e, grado_sugerido: e.via_id === 'b-azul' ? 'normal' : e.grado_sugerido })) }))
+  await page.reload()
+  await expect(page.getByText('La gente dice')).toHaveCount(0)
+  await expect(page.locator('article')).toContainText('Tops (2)')
+  await page.goto('#/')
+  await expect(page.locator('a[href*="b-azul"]')).toBeVisible()
+  await expect(page.locator('a[href*="b-azul"]')).not.toContainText(/para ser|Sin opiniones/)
+  await expect(page.locator('a[href*="b-verde"]')).toContainText('Sin opiniones')
+})

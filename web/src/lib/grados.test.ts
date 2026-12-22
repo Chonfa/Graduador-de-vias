@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { conConsenso, consenso, consensoSensacion, textoSobre, tituloVia } from './grados'
+import { conConsenso, consenso, consensoSensacion, fraseSensacion, textoSobre, tituloVia } from './grados'
 import { normalizar, plural } from './textos'
 import { esMio } from './yo'
 import { esPrimeroDelGrado } from './historia'
@@ -50,6 +50,9 @@ describe('conConsenso', () => {
     const v = conConsenso(D.vias.find((x) => x.id === 'b-azul')!, D.encadenes, reali)
     expect(v.sensacion).toBe(true)
     expect(v.grado_consenso).toBe('Duro')
+    expect(fraseSensacion({ ...v, grado: 'Azul' })).toBe('Duro para ser azul')
+    expect(fraseSensacion({ ...v, veredicto: 'justa', grado_consenso: 'Normal' })).toBeNull()
+    expect(fraseSensacion({ ...v, votos: 0 })).toBeNull()
   })
 })
 
