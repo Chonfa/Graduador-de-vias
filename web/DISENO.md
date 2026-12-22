@@ -19,7 +19,7 @@ Principios: pensado primero para el celular y para usar con una mano, con áreas
 | `elegido` | `#1d1b18` | `#f3f0eb` | Opción elegida (relleno invertido, texto en `superficie`) |
 | `enlace` | `#c2410c` | `#fb8a4a` | Links dentro de un texto (5,2:1 · 6,7:1). El `acento` no se usa en letra chica |
 | `ok` | `#2b8a3e` | `#40a957` | Tilde de «Hice top» / «Encadenada» (solo ícono) |
-| `estrella` | `#b87f00` | `#d39a1c` | Estrella de Proyecto y puntaje (3,5:1 sobre blanco) |
+| `estrella` | `#b87f00` | `#d39a1c` | Estrella de Proyecto y puntaje (3,5:1 sobre blanco: solo el ícono; el número va en `texto`) |
 
 - Todos los grises son cálidos. No se usan los neutros fríos de shadcn.
 - Sin sombras en ninguno de los dos modos. Las superficies se separan por contraste con el fondo; los botones que flotan sobre el contenido (héroe y Proyecto) llevan un anillo de 4 px del color del `fondo`. Los menús desplegables son la excepción.

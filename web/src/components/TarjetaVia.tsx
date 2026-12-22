@@ -34,7 +34,7 @@ export function TarjetaVia({ v, g, hecha, proyecto }: PropsVia) {
             : proyecto ? <Personal icono={Star} color="text-estrella">Proyecto</Personal>
             : esNueva(v) && <Badge><Sparkles />{t('nueva', g)}</Badge>}
           <Veredicto v={v} />
-          {v.estrellas_votos > 0 && <span className="text-xs font-semibold text-estrella">★ {String(Math.round(v.estrellas * 10) / 10).replace('.', ',')}</span>}
+          {v.estrellas_votos > 0 && <span className="text-xs font-semibold"><span className="text-estrella">★</span> {String(Math.round(v.estrellas * 10) / 10).replace('.', ',')}</span>}
         </div>
       </div>
     </Link>

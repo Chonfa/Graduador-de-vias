@@ -136,7 +136,7 @@ export function FormEncadene({ v, g, inicial, alCerrar, alCompartir }: {
               ))}
               {otros.length > 0 && (
                 <Select value={otros.includes(grado) ? grado : ''} onValueChange={setGrado}>
-                  <SelectTrigger className="w-full font-medium" aria-label="Otro grado"><SelectValue placeholder="Otro…" /></SelectTrigger>
+                  <SelectTrigger className="w-full gap-0.5 px-2 font-medium max-[379px]:justify-center max-[379px]:[&_svg]:hidden" aria-label="Otro grado"><SelectValue placeholder="Otro…" /></SelectTrigger>
                   <SelectContent>{otros.map((x) => <SelectItem key={x} value={x}>{x}</SelectItem>)}</SelectContent>
                 </Select>
               )}
