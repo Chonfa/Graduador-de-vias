@@ -4,7 +4,7 @@
 -- Cómo está armado:
 --   * Cualquiera puede LEER vías y encadenes (la página los muestra a todo el mundo).
 --   * Nadie puede escribir las tablas directamente. Todas las escrituras pasan por las
---     funciones de abajo (crear_via, encadenar, cambiar_activa, sugerir), que validan los datos.
+--     funciones de abajo (crear_via, editar_via, encadenar, cambiar_activa, sugerir), que validan los datos.
 --   * Las sugerencias no se pueden leer desde la página: solo se ven en el panel de Supabase.
 --   * Las fotos van al bucket público "fotos".
 --   * Cuentas (opcionales, con Google): quien entra elige un nombre en "perfiles". Ese nombre queda
@@ -345,6 +345,44 @@ begin
   update vias v set activa = cambiar_activa.activa where v.id = cambiar_activa.via_id;
 end $$;
 
+-- Editar una vía mal cargada: solo los administradores de su gimnasio, también donde cualquiera puede cargar.
+-- No toca la fecha, las opiniones ni si está activa. Sin foto nueva (null) queda la que tenía.
+create or replace function editar_via(
+  via_id text, nombre text, sector text, color text, grado text,
+  descripcion text, armador text, foto text default null
+) returns void
+language plpgsql security definer set search_path = public as $$
+#variable_conflict use_column
+declare
+  v_via vias;
+  v_grados text[];
+begin
+  select * into v_via from vias v where v.id = editar_via.via_id;
+  if v_via.id is null then
+    raise exception 'Vía no encontrada';
+  end if;
+  if not exists (select 1 from admins a where a.usuario_id = auth.uid() and a.gimnasio_id = v_via.gimnasio_id) then
+    raise exception 'Solo los administradores del gimnasio pueden editar';
+  end if;
+  select g.grados into v_grados from gimnasios g where g.id = v_via.gimnasio_id;
+  -- Un grado viejo que ya no está en la escala se puede dejar como estaba.
+  if editar_via.grado is null or not (editar_via.grado = any (array_append(v_grados, v_via.grado))) then
+    raise exception 'Grado inválido';
+  end if;
+  if limpiar(editar_via.nombre, 80) = '' and limpiar(editar_via.color, 30) = '' then
+    raise exception 'Si no le ponés nombre, elegí el color de las presas';
+  end if;
+  update vias v set
+    nombre      = limpiar(editar_via.nombre, 80),
+    sector      = limpiar(editar_via.sector, 60),
+    color       = limpiar(editar_via.color, 30),
+    grado       = editar_via.grado,
+    descripcion = limpiar(editar_via.descripcion, 1000),
+    armador     = limpiar(editar_via.armador, 60),
+    foto        = coalesce(nullif(limpiar(editar_via.foto, 200), ''), v.foto)
+  where v.id = editar_via.via_id;
+end $$;
+
 create or replace function sugerir(texto text, nombre text default '', gimnasio text default 'v11') returns void
 language plpgsql security definer set search_path = public as $$
 begin
@@ -382,9 +420,11 @@ begin
   end if;
 end $$;
 
-revoke execute on function crear_via, encadenar, cambiar_activa, sugerir, guardar_perfil, proyectar, puede_cargar from public;
+revoke execute on function crear_via, editar_via, encadenar, cambiar_activa, sugerir, guardar_perfil, proyectar, puede_cargar from public;
 revoke execute on function puede_cargar from anon, authenticated;
 grant execute on function crear_via, encadenar, cambiar_activa, sugerir, guardar_perfil, proyectar to anon, authenticated;
+revoke execute on function editar_via from anon;
+grant execute on function editar_via to authenticated;
 
 -- Fotos: bucket público de solo JPEG de hasta 2 MB (la página ya las achica antes de subirlas).
 -- Se puede subir pero no reemplazar ni borrar desde la página.

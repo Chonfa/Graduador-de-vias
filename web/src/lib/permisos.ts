@@ -7,3 +7,9 @@ export function usePuedeCargar(g?: Gimnasio) {
   const { adminDe } = useCuenta()
   return !!g && (g.config?.carga !== 'admins' || adminDe.has(g.id))
 }
+
+/** Editar lo ya cargado es solo de los administradores del gimnasio, aunque cargar pueda cualquiera. */
+export function useEsAdmin(g?: Gimnasio) {
+  const { adminDe } = useCuenta()
+  return !!g && adminDe.has(g.id)
+}

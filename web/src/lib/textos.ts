@@ -3,6 +3,7 @@ import type { Gimnasio } from './tipos'
 // Textos que cambian según el gimnasio: en boulder se habla de «bloques» (masculino) en vez de «vías».
 const TEXTOS = {
   cargar: ['Cargar vía', 'Cargar bloque'],
+  editar: ['Editar vía', 'Editar bloque'],
   actuales: ['Vías actuales', 'Bloques actuales'],
   masEncadenadas: ['Más encadenadas', 'Con más tops'],
   masNuevas: ['Más nuevas', 'Más nuevos'],

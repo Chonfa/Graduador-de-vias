@@ -19,7 +19,7 @@ import { elegirGimnasio, gimnasioActual, useGimnasioId } from '@/lib/gimnasio'
 import { conConsenso, promedio, textoEstilo, tituloVia } from '@/lib/grados'
 import { estiloPresa } from '@/lib/colores'
 import { useVolver } from '@/lib/navegacion'
-import { usePuedeCargar } from '@/lib/permisos'
+import { useEsAdmin, usePuedeCargar } from '@/lib/permisos'
 import { rpc, urlFoto } from '@/lib/supabase'
 import { hace, plural, t } from '@/lib/textos'
 import { esMio, iniciales, tono, useQuien, type Quien } from '@/lib/yo'
@@ -246,10 +246,11 @@ function FilaEncadene({ e, g, mio }: { e: Encadene; g?: Gimnasio; mio: boolean }
   )
 }
 
-/** Marcar como desmontada (o volver a activar). Solo si el gimnasio lo permite a esta persona. */
+/** Editar (solo admins) y marcar como desmontada o volver a activar. Solo si el gimnasio lo permite a esta persona. */
 function Desmontar({ v, g }: { v: ViaConDatos; g?: Gimnasio }) {
   const refrescar = useRefrescar()
   const puede = usePuedeCargar(g)
+  const esAdmin = useEsAdmin(g)
   const [enviando, setEnviando] = useState(false)
   if (!puede) return null
   // Se hace en un toque; si fue sin querer, el aviso permite deshacerlo.
@@ -268,7 +269,12 @@ function Desmontar({ v, g }: { v: ViaConDatos; g?: Gimnasio }) {
     }
   }
   return (
-    <div className="pt-3 text-center">
+    <div className="flex flex-wrap justify-center gap-x-2 pt-3">
+      {esAdmin && (
+        <Button asChild variant="ghost" className="text-muted-foreground">
+          <Link to={`/via/${encodeURIComponent(v.id)}/editar`}><Pencil />{t('editar', g)}</Link>
+        </Button>
+      )}
       <Button variant="ghost" className="text-muted-foreground" cargando={enviando && 'Guardando…'} onClick={() => cambiar(!v.activa)}>
         <Archive />{v.activa ? t('marcarDesmontada', g) : 'Volver a activar'}
       </Button>

@@ -1,4 +1,4 @@
-import { expect, test } from './base'
+import { expect, test, type Page } from './base'
 
 test('lista de V11: vías activas, desmontadas y sin botón de cargar (solo admins)', async ({ page, gimnasio }) => {
   await gimnasio('v11')
@@ -264,4 +264,48 @@ test('filtros: el título cuenta lo que se ve, una línea los muestra y se limpi
   await page.getByRole('button', { name: 'Limpiar filtros' }).click()
   await expect(page.locator('main ul li a')).toHaveCount(2)
   await expect(page.getByRole('button', { name: /Limpiar/ })).toHaveCount(0)
+})
+
+// Sesión falsa de alguien que administra V11 (y no Realization).
+async function entrarComoAdmin(page: Page) {
+  await page.addInitScript(() => {
+    const user = { id: '00000000-0000-4000-8000-000000000001', aud: 'authenticated', role: 'authenticated' }
+    localStorage.setItem('sb-anuontkibslaicmmlqeh-auth-token', JSON.stringify({
+      access_token: 'prueba', refresh_token: 'prueba', token_type: 'bearer', expires_in: 360000,
+      expires_at: Math.floor(Date.now() / 1000) + 360000, user,
+    }))
+  })
+  await page.route('**/rest/v1/admins**', (r) => r.fulfill({ json: [{ gimnasio_id: 'v11' }] }))
+}
+
+test('admin: corrige una vía y vuelve a verla', async ({ page, gimnasio, rpcs }) => {
+  await entrarComoAdmin(page)
+  await gimnasio('v11')
+  await page.getByText('Placa de prueba').click()
+  await page.getByRole('link', { name: 'Editar vía' }).click()
+  await expect(page.getByRole('heading', { name: 'Editar vía' })).toBeVisible()
+  await expect(page.getByLabel('Nombre')).toHaveValue('Placa de prueba')
+  await expect(page.getByRole('combobox', { name: 'Sector' })).toHaveText('Placa izquierda')
+  await page.getByRole('combobox', { name: 'Grado marcado' }).click()
+  await page.getByRole('option', { name: '6b', exact: true }).click()
+  await page.getByLabel('Nombre').fill('Placa corregida')
+  await page.getByRole('button', { name: 'Guardar cambios' }).click()
+  await expect(page).toHaveURL(/#\/via\/v-placa$/)
+  expect(rpcs).toEqual([{
+    funcion: 'editar_via',
+    datos: {
+      via_id: 'v-placa', nombre: 'Placa corregida', color: 'Rojo', sector: 'Placa izquierda', grado: '6b',
+      armador: 'Armador Prueba', descripcion: 'Arranca con las dos manos en la roja.', foto: null,
+    },
+  }])
+})
+
+test('editar es solo para admins de ese gimnasio, aunque cargar pueda cualquiera', async ({ page, gimnasio }) => {
+  await entrarComoAdmin(page)
+  await gimnasio('realization')
+  await page.goto('#/via/b-azul')
+  await expect(page.getByRole('button', { name: 'Marcar como desmontado' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Editar bloque' })).toHaveCount(0)
+  await page.goto('#/via/b-azul/editar')
+  await expect(page.getByText('Solo para administradores')).toBeVisible()
 })

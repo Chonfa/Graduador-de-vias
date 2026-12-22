@@ -60,7 +60,8 @@ Sin cuenta se puede usar todo igual. Quien entra con Google elige un nombre que 
 - **Pausa por inactividad:** en el plan gratis, si el proyecto pasa una semana sin uso, Supabase lo pausa.
   Se reactiva desde el panel con **Restore**.
 - **Administradores:** si un gimnasio tiene `"carga": "admins"` en su `config` (V11 lo tiene), solo sus
-  admins cargan vías y las marcan como desmontadas; en los demás puede cualquiera. Para sumar a alguien,
+  admins cargan vías y las marcan como desmontadas; en los demás puede cualquiera. **Editar** una vía ya
+  cargada pueden solo los admins de ese gimnasio, en todos. Para sumar a alguien,
   que entre una vez con Google y después, en el SQL Editor:
   `insert into admins select id, 'v11' from auth.users where email = 'su-mail@gmail.com';`
   (para sacarlo, `delete from admins where ...`). Los mails no van en este repositorio.

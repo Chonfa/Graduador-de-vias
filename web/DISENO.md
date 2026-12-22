@@ -141,6 +141,7 @@ Para que se sienta una sola app, estas reglas valen en todas las pantallas:
 - **Nada para mostrar** (`Aviso`): sin resultados, sin conexión, no encontrado y sin permiso usan el mismo aviso: la presa atenuada, un título en Barlow Condensed y un botón con la salida.
 - **Filtros activos:** el título cuenta lo que se ve, y una línea nombra todos los filtros puestos, con «Limpiar».
 - **Deshacer:** lo que se hace en un toque y se puede revertir (desmontar) no pide confirmación; el aviso ofrece «Deshacer».
+- **Editar** lo cargado usa el mismo formulario que cargar, ya completo. El botón (sin fondo, con lápiz) va al pie de la vía, al lado de desmontar, y solo lo ven los administradores del gimnasio.
 - **Errores:** en español, diciendo qué hacer. Lo escrito en un formulario no se pierde si falla el envío.
 
 ## 8. Usos correctos e incorrectos

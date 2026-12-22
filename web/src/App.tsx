@@ -15,6 +15,7 @@ import { SinConexion } from '@/components/Aviso'
 
 // Cargar se baja aparte, recién al abrirla.
 const Nueva = lazy(() => import('@/pantallas/Nueva'))
+const Editar = lazy(() => import('@/pantallas/Editar'))
 const Cuenta = lazy(() => import('@/pantallas/Cuenta'))
 const Sugerencias = lazy(() => import('@/pantallas/Sugerencias'))
 
@@ -48,6 +49,7 @@ export default function App() {
           <Route element={<Marco />}>
             <Route index element={<Lista />} />
             <Route path="via/:id" element={<Via />} />
+            <Route path="via/:id/editar" element={<Suspense><Editar /></Suspense>} />
             <Route path="nueva" element={<Suspense><Nueva /></Suspense>} />
             <Route path="cuenta" element={<Suspense><Cuenta /></Suspense>} />
             <Route path="sugerencias" element={<Suspense><Sugerencias /></Suspense>} />
