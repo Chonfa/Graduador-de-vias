@@ -275,8 +275,8 @@ test('filtros: el título cuenta lo que se ve, una línea los muestra y se limpi
   await expect(page.getByRole('button', { name: /Limpiar/ })).toHaveCount(0)
 })
 
-// Sesión falsa de alguien que administra V11 (y no Realization).
-async function entrarComoAdmin(page: Page) {
+// Sesión falsa de alguien que administra un solo gimnasio (V11 si no se dice otro).
+async function entrarComoAdmin(page: Page, gimnasio = 'v11') {
   await page.addInitScript(() => {
     const user = { id: '00000000-0000-4000-8000-000000000001', aud: 'authenticated', role: 'authenticated' }
     localStorage.setItem('sb-anuontkibslaicmmlqeh-auth-token', JSON.stringify({
@@ -284,7 +284,7 @@ async function entrarComoAdmin(page: Page) {
       expires_at: Math.floor(Date.now() / 1000) + 360000, user,
     }))
   })
-  await page.route('**/rest/v1/admins**', (r) => r.fulfill({ json: [{ gimnasio_id: 'v11' }] }))
+  await page.route('**/rest/v1/admins**', (r) => r.fulfill({ json: [{ gimnasio_id: gimnasio }] }))
 }
 
 test('admin: corrige una vía y vuelve a verla', async ({ page, gimnasio, rpcs }) => {
@@ -317,6 +317,73 @@ test('editar es solo para admins de ese gimnasio, aunque cargar pueda cualquiera
   await expect(page.getByRole('link', { name: 'Editar bloque' })).toHaveCount(0)
   await page.goto('#/via/b-azul/editar')
   await expect(page.getByText('Solo para administradores')).toBeVisible()
+})
+
+test('desmontar un sector entero: pregunta, se puede cancelar, va en un solo pedido y se deshace', async ({ page, gimnasio, rpcs }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await entrarComoAdmin(page, 'realization')
+  // Placa: dos activos y uno ya desmontado, que no se cuenta.
+  const azul = datos.vias.find((v) => v.id === 'b-azul')!
+  let vias = [...datos.vias, { ...azul, id: 'b-negro', grado: 'Negro' }, { ...azul, id: 'b-viejo', activa: false }]
+  await page.route('**/rest/v1/vias*', (r) => r.fulfill({ json: vias }))
+  await gimnasio('realization')
+  const boton = page.getByRole('button', { name: 'Desmontar todo el sector' })
+  await expect(page.locator('main ul li a')).toHaveCount(4)
+  await expect(boton).toHaveCount(0)
+  // Un sector sin bloques activos no lo ofrece.
+  await page.getByRole('button', { name: 'Sala jabalina' }).click()
+  await expect(page.getByText('No hay bloques que coincidan')).toBeVisible()
+  await expect(boton).toHaveCount(0)
+  await page.getByRole('button', { name: 'Placa', exact: true }).click()
+  await boton.click()
+  const dialogo = page.getByRole('dialog')
+  await expect(dialogo).toContainText('¿Desmontar Placa?')
+  await expect(dialogo).toContainText('2 bloques de Placa, en Realization Escalada')
+  await expect(dialogo).not.toContainText('filtros')
+  await expect(dialogo.getByRole('button', { name: 'Sí, desmontar' })).toBeInViewport({ ratio: 1 })
+  await dialogo.getByRole('button', { name: 'Cancelar' }).click()
+  await expect(dialogo).toHaveCount(0)
+  expect(rpcs).toHaveLength(0)
+  // Con otro filtro puesto se ve uno solo, pero avisa que son los dos.
+  await page.getByRole('button', { name: 'Filtrar por dificultad' }).click()
+  await page.getByRole('menuitemcheckbox', { name: /Negro/ }).click()
+  await page.keyboard.press('Escape')
+  await boton.click()
+  await expect(dialogo).toContainText('2 bloques de Placa')
+  await expect(dialogo).toContainText('lo que ahora no ves por los filtros')
+  // Si la base lo rechaza, lo dice ahí y no se cierra.
+  const rechazar = (r: import('@playwright/test').Route) => r.fulfill({ status: 400, json: { message: 'El sector cambió mientras tanto' } })
+  await page.route('**/rpc/cambiar_activa_sector', rechazar)
+  await dialogo.getByRole('button', { name: 'Sí, desmontar' }).click()
+  await expect(dialogo.getByRole('alert')).toHaveText('El sector cambió mientras tanto')
+  await page.unroute('**/rpc/cambiar_activa_sector', rechazar)
+  vias = vias.map((v) => (v.gimnasio_id === 'realization' && v.sector === 'Placa' ? { ...v, activa: false } : v))
+  await dialogo.getByRole('button', { name: 'Sí, desmontar' }).click()
+  await expect(page.getByText('Placa: 2 bloques desmontados')).toBeVisible()
+  await expect(dialogo).toHaveCount(0)
+  await expect(boton).toHaveCount(0)
+  await page.getByRole('button', { name: 'Deshacer' }).click()
+  await expect(page.getByText('Placa: 2 bloques activados de nuevo')).toBeVisible()
+  const pedido = { gimnasio: 'realization', sector: 'Placa', via_ids: ['b-azul', 'b-negro'] }
+  expect(rpcs).toEqual([
+    { funcion: 'cambiar_activa_sector', datos: { ...pedido, activa: false } },
+    { funcion: 'cambiar_activa_sector', datos: { ...pedido, activa: true } },
+  ])
+})
+
+test('desmontar un sector entero no aparece sin ser admin de Realization, ni en V11', async ({ page, gimnasio }) => {
+  const boton = page.getByRole('button', { name: 'Desmontar todo el sector' })
+  await entrarComoAdmin(page)
+  // V11: es admin, pero el gimnasio no lo tiene habilitado.
+  await gimnasio('v11')
+  await expect(page.getByRole('link', { name: /cargar/i })).toBeVisible()
+  await page.getByRole('button', { name: 'Placa izquierda' }).click()
+  await expect(page.locator('main ul li a')).toHaveCount(1)
+  await expect(boton).toHaveCount(0)
+  await gimnasio('realization')
+  await page.getByRole('button', { name: 'Placa', exact: true }).click()
+  await expect(page.locator('main ul li a')).toHaveCount(1)
+  await expect(boton).toHaveCount(0)
 })
 
 test('nombre repetido: «No es mía» pide otro nombre y no pisa la opinión', async ({ page, gimnasio, rpcs }) => {

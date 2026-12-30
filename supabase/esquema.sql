@@ -4,7 +4,7 @@
 -- Cómo está armado:
 --   * Cualquiera puede LEER vías y encadenes (la página los muestra a todo el mundo).
 --   * Nadie puede escribir las tablas directamente. Todas las escrituras pasan por las
---     funciones de abajo (crear_via, editar_via, encadenar, cambiar_activa, sugerir), que validan los datos.
+--     funciones de abajo (crear_via, editar_via, encadenar, cambiar_activa, cambiar_activa_sector, sugerir), que validan los datos.
 --   * Las sugerencias no se pueden leer desde la página: solo se ven en el panel de Supabase.
 --   * Las fotos van al bucket público "fotos".
 --   * Cuentas (opcionales, con Google): quien entra elige un nombre en "perfiles". Ese nombre queda
@@ -30,6 +30,7 @@ $$;
 --               opinion:      'sensacion' = en vez de un grado se opina suave / normal / dura.
 --               presas_extra: colores de presas que solo tiene ese gimnasio (["Marmolado"]).
 --               carga:        'admins' = solo sus administradores (tabla admins) cargan y desmontan vías.
+--               desmontar_sector: true = sus administradores pueden desmontar un sector entero de una vez.
 create table if not exists gimnasios (
   id       text primary key check (id ~ '^[a-z0-9-]{2,30}$'),
   nombre   text not null check (char_length(nombre) between 1 and 60),
@@ -79,6 +80,10 @@ update gimnasios
 -- En V11 solo los administradores cargan y desmontan vías.
 update gimnasios set config = config || '{"carga": "admins"}'
  where id = 'v11' and config->>'carga' is distinct from 'admins';
+
+-- En Realization sus administradores pueden desmontar un sector entero de una vez.
+update gimnasios set config = config || '{"desmontar_sector": true}'
+ where id = 'realization' and not config ? 'desmontar_sector';
 
 -- Tablas. El grado no se valida acá (sí en las funciones) para poder importar vías
 -- viejas con grados que ya no están en la escala, como 5b.
@@ -427,6 +432,37 @@ begin
   update vias v set activa = cambiar_activa.activa where v.id = cambiar_activa.via_id;
 end $$;
 
+-- Desmonta de una vez todas las vías activas de un sector (o las vuelve a activar, para deshacer).
+-- Solo administradores, y solo en los gimnasios que lo tienen en su config. Es todo o nada.
+-- via_ids son las que la persona vio al confirmar: si mientras tanto cambió el sector, no se toca nada.
+create or replace function cambiar_activa_sector(gimnasio text, sector text, via_ids text[], activa boolean) returns void
+language plpgsql security definer set search_path = public as $$
+#variable_conflict use_column
+declare
+  v_ids text[];
+begin
+  if not exists (select 1 from admins a where a.usuario_id = auth.uid() and a.gimnasio_id = cambiar_activa_sector.gimnasio) then
+    raise exception 'Solo los administradores del gimnasio pueden desmontar un sector entero';
+  end if;
+  if not exists (select 1 from gimnasios g where g.id = cambiar_activa_sector.gimnasio and g.config->'desmontar_sector' = 'true') then
+    raise exception 'En este gimnasio no se puede desmontar un sector entero';
+  end if;
+  if cambiar_activa_sector.activa is null or coalesce(cardinality(cambiar_activa_sector.via_ids), 0) = 0 then
+    raise exception 'No hay nada para cambiar en este sector';
+  end if;
+  -- Al desmontar tienen que ser justo las activas del sector; al reactivar, alcanza con que sean del sector.
+  select array_agg(x.id) into v_ids from (
+    select v.id from vias v
+     where v.gimnasio_id = cambiar_activa_sector.gimnasio and v.sector = cambiar_activa_sector.sector
+       and case when cambiar_activa_sector.activa then v.id = any (cambiar_activa_sector.via_ids) else v.activa end
+     order by v.id for update
+  ) x;
+  if v_ids is null or not (v_ids @> cambiar_activa_sector.via_ids and v_ids <@ cambiar_activa_sector.via_ids) then
+    raise exception 'El sector cambió mientras tanto y no se tocó nada. Cerrá y probá de nuevo.';
+  end if;
+  update vias v set activa = cambiar_activa_sector.activa where v.id = any (v_ids);
+end $$;
+
 -- Editar una vía mal cargada: solo los administradores de su gimnasio, también donde cualquiera puede cargar.
 -- No toca la fecha, las opiniones ni si está activa. Sin foto nueva (null) queda la que tenía.
 create or replace function editar_via(
@@ -502,11 +538,11 @@ begin
   end if;
 end $$;
 
-revoke execute on function crear_via, editar_via, encadenar, borrar_encadene, cambiar_activa, sugerir, guardar_perfil, proyectar, puede_cargar from public;
+revoke execute on function crear_via, editar_via, encadenar, borrar_encadene, cambiar_activa, cambiar_activa_sector, sugerir, guardar_perfil, proyectar, puede_cargar from public;
 revoke execute on function puede_cargar from anon, authenticated;
 grant execute on function crear_via, encadenar, borrar_encadene, cambiar_activa, sugerir, guardar_perfil, proyectar to anon, authenticated;
-revoke execute on function editar_via from anon;
-grant execute on function editar_via to authenticated;
+revoke execute on function editar_via, cambiar_activa_sector from anon;
+grant execute on function editar_via, cambiar_activa_sector to authenticated;
 
 -- Fotos: bucket público de solo JPEG de hasta 2 MB (la página ya las achica antes de subirlas).
 -- Se puede subir pero no reemplazar ni borrar desde la página.

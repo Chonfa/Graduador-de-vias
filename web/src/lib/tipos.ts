@@ -11,6 +11,8 @@ export interface ConfigGimnasio {
   presas_extra?: string[]
   /** 'admins': solo sus administradores cargan y desmontan vías. */
   carga?: 'admins'
+  /** Sus administradores pueden desmontar un sector entero de una vez. */
+  desmontar_sector?: boolean
 }
 
 export interface Gimnasio {

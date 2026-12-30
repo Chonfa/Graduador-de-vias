@@ -44,6 +44,8 @@ const TEXTOS = {
   bajadaCuenta: ['Entrá con tu cuenta para llevar registro de tus encadenes y ver algunas estadísticas.', 'Entrá con tu cuenta para llevar registro de tus tops y ver algunas estadísticas.'],
   marcarDesmontada: ['Marcar como desmontada', 'Marcar como desmontado'],
   marcadaDesmontada: ['Vía marcada como desmontada', 'Bloque marcado como desmontado'],
+  desmontadaN: ['desmontada', 'desmontado'],
+  activadaN: ['activada', 'activado'],
   activadaDeNuevo: ['Vía activada de nuevo', 'Bloque activado de nuevo'],
 } as const
 

@@ -8,6 +8,7 @@ import {
   DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Aviso } from '@/components/Aviso'
+import { DesmontarSector } from '@/components/DesmontarSector'
 import { CeldaVia, TarjetaVia } from '@/components/TarjetaVia'
 import { useDatos } from '@/lib/datos'
 import { cambiarFiltros, useFiltros } from '@/lib/filtros'
@@ -171,6 +172,10 @@ export function Lista() {
           <b className="truncate font-semibold text-foreground">{activos.join(', ')}</b>
           {filtradas.length > 0 && <Button variant="ghost" size="xs" className="ml-auto text-foreground after:absolute after:-inset-2" onClick={limpiar}><X />Limpiar</Button>}
         </div>
+      )}
+
+      {filtro.sector && !filtro.desmontadas && (
+        <DesmontarSector key={filtro.sector} g={g} sector={filtro.sector} activas={vias.filter((v) => v.activa && v.sector === filtro.sector)} visibles={filtradas.length} />
       )}
 
       {filtradas.length ? (

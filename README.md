@@ -19,7 +19,7 @@ App web para que la gente del gimnasio opine si las vías están bien graduadas.
   con la clave *publishable* de `web/.env`, que es pública a propósito.
 - **Las reglas** están en `supabase/esquema.sql`: cualquiera puede leer vías y encadenes, nadie puede
   escribir las tablas directamente y todas las escrituras pasan por funciones que validan los datos
-  (`crear_via`, `encadenar`, `cambiar_activa`, `sugerir`, `guardar_perfil`, `proyectar`). Las sugerencias
+  (`crear_via`, `encadenar`, `cambiar_activa`, `cambiar_activa_sector`, `sugerir`, `guardar_perfil`, `proyectar`). Las sugerencias
   no se pueden leer desde la página, y los proyectos los ve solo su dueño.
 - **Las fotos** nuevas van al bucket `fotos` en dos tamaños (`xxx.jpg` y `xxx-chica.jpg` para la lista).
   Las de antes de la mudanza se copiaron desde Drive (`fotos/drive-<id>.jpg`, ver `supabase/fotos-drive-a-supabase.sql`).
@@ -68,6 +68,8 @@ Sin cuenta se puede usar todo igual. Quien entra con Google elige un nombre que 
   que entre una vez con Google y después, en el SQL Editor:
   `insert into admins select id, 'v11' from auth.users where email = 'su-mail@gmail.com';`
   (para sacarlo, `delete from admins where ...`). Los mails no van en este repositorio.
+- **Desmontar un sector entero:** si el gimnasio tiene `"desmontar_sector": true` en su `config` (Realization lo tiene),
+  sus admins ven «Desmontar todo el sector» al elegir un sector en la lista. Pide confirmación, se puede deshacer y conserva las opiniones.
 - **Cambiar la escala, los sectores o los estilos de un gimnasio:** se editan en la tabla `gimnasios` (panel de Supabase → Table Editor). La página los lee de ahí.
 - **Agregar un gimnasio:** una fila nueva en `gimnasios` (ver los comentarios en `supabase/esquema.sql`). Su link es `…/#/gimnasio/<id>` (para el QR). Con más de un gimnasio activo aparece el botón para cambiar al lado del nombre.
   Las dos listas tienen que ser iguales; después de cambiar el SQL, volvé a correrlo en el SQL Editor.

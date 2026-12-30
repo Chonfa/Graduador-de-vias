@@ -74,6 +74,7 @@
      "Amarillo": "#fcc419"
     },
     "opinion": "sensacion",
+    "desmontar_sector": true,
     "presas_extra": [
      "Marmolado",
      "Blocar",
