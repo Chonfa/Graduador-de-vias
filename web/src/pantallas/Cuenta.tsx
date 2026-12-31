@@ -229,7 +229,7 @@ function Actividad({ g }: { g?: Gimnasio }) {
               {mios.map((e) => {
                 const v = vias.get(e.via_id)!
                 return (
-                  <Fila key={e.id} v={v} g={g} meta={[textoEstilo(e.estilo), hace(e.fecha)].filter(Boolean).join(' · ')}
+                  <Fila key={e.id} v={v} g={g} grado={v.grado} meta={[g.tipo === 'boulder' && v.sector, textoEstilo(e.estilo), hace(e.fecha)].filter(Boolean).join(' · ')}
                     derecha={<>
                       {e.grado_sugerido && <Opinion g={g} valor={e.grado_sugerido} />}
                       <Button variant="ghost" size="icon" className="text-muted-foreground" aria-label="Compartir"
@@ -248,14 +248,21 @@ function Actividad({ g }: { g?: Gimnasio }) {
   )
 }
 
-function Fila({ v, g, meta, derecha }: { v: Via; g: Gimnasio; meta: string; derecha: React.ReactNode }) {
+// En boulder el nombre ya dice el color de las tomas: va sin el punto (al lado de la dificultad, que también es
+// un color, confundiría) y sin el sector, que está abajo.
+function Fila({ v, g, meta, derecha, grado }: { v: Via; g: Gimnasio; meta: string; derecha: React.ReactNode; grado?: string }) {
+  const boulder = g.tipo === 'boulder'
   return (
     <li className="flex items-center gap-2 pr-1.5">
       <Link to={`/via/${encodeURIComponent(v.id)}`} className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-3">
-        <span className="size-2.5 shrink-0 rounded-full ring-1 ring-foreground/20 dark:ring-foreground/50" style={estiloPresa(v.color) || { background: 'var(--muted)' }} />
+        {!boulder && <span className="size-2.5 shrink-0 rounded-full ring-1 ring-foreground/20 dark:ring-foreground/50" style={estiloPresa(v.color) || { background: 'var(--muted)' }} />}
         <span className="min-w-0">
-          <span className="block truncate font-semibold">{tituloVia(v, g)}</span>
-          <span className="block truncate text-xs text-muted-foreground">{meta}</span>
+          <span className="block truncate font-semibold">{tituloVia(boulder ? { ...v, sector: '' } : v, g)}</span>
+          {/* Con la etiqueta el renglón es más largo: si no entra, sigue abajo en vez de cortarse. */}
+          <span className={cn('block text-xs text-muted-foreground', grado ? 'mt-0.5 leading-5' : 'truncate')}>
+            {grado && <GradoOficial g={g} grado={grado} className="mr-1.5 h-[18px] align-middle text-sm" />}
+            <span className={cn(grado && 'align-middle')}>{meta}</span>
+          </span>
         </span>
       </Link>
       {derecha}

@@ -96,7 +96,7 @@ Principios: pensado primero para el celular y para usar con una mano, con áreas
 | Tarjeta informativa (Sobre la vía, La gente dice, formulario) | Fondo `superficie`, margen de 12, sin borde ni sombra |
 | Tarjeta principal | Igual que las demás. Se destaca con el número grande (Barlow Condensed) y la etiqueta del veredicto con ícono y texto. Sin fondo de color ni franja lateral. En el histograma, la barra del consenso va en `texto` |
 | Totales (Mi escalada) | Tres iguales, en `superficie`, con el número en Barlow Condensed grande. El máximo grado va en su pastilla. Ninguno relleno de naranja |
-| Bloque de lista (encadenes, proyectos) | Una sola tarjeta con separadores entre filas. Filas de 44 px como mínimo |
+| Bloque de lista (encadenes, proyectos) | Una sola tarjeta con separadores entre filas. Filas de 44 px como mínimo. En «Tus tops», debajo del nombre va la pastilla del grado (18 px), y en boulder el sector; ahí no va el punto del color de las presas, para que no se confunda con la dificultad |
 | Vacío («Todavía no marcaste…») | Tarjeta `superficie` con texto en `texto-suave`, sin borde punteado |
 
 ## 6. Badge

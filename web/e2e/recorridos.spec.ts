@@ -469,6 +469,25 @@ test('desmontar un sector entero no aparece sin ser admin de Realization, ni en 
   await expect(boton).toHaveCount(0)
 })
 
+test('Mi escalada: tus tops muestran la dificultad y el sector', async ({ page, gimnasio }) => {
+  await entrarComoAdmin(page)
+  const usuario_id = '00000000-0000-4000-8000-000000000001'
+  await page.route('**/rest/v1/perfiles*', (r) => r.fulfill({ json: [{ nombre: 'Prueba' }] }))
+  await page.route('**/rest/v1/encadenes*', (r) => r.fulfill({ json: datos.encadenes.filter((e) => ['e1', 'e5'].includes(e.id)).map((e) => ({ ...e, usuario_id })) }))
+  await gimnasio('realization')
+  await page.goto('#/cuenta')
+  const tops = page.locator('section', { has: page.getByRole('heading', { name: /Tus tops/ }) }).getByRole('link')
+  await expect(tops).toHaveCount(1)
+  await expect(tops.getByText('Tomas fucsias', { exact: true })).toBeVisible()
+  await expect(tops.getByText('Azul', { exact: true })).toBeVisible()
+  await expect(tops).toContainText('Placa · ')
+  await gimnasio('v11')
+  await page.goto('#/cuenta')
+  const encadenes = page.locator('section', { has: page.getByRole('heading', { name: /Tus encadenes/ }) }).getByRole('link')
+  await expect(encadenes).toContainText('Placa de prueba')
+  await expect(encadenes.getByText('6a', { exact: true })).toBeVisible()
+})
+
 test('nombre repetido: «No es mía» pide otro nombre y no pisa la opinión', async ({ page, gimnasio, rpcs }) => {
   await gimnasio('v11')
   await page.goto('#/via/v-placa')
