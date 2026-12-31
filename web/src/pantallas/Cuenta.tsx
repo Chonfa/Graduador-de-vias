@@ -249,6 +249,9 @@ function Actividad({ g }: { g?: Gimnasio }) {
   )
 }
 
+// En oscuro la pastilla resalta demasiado en una lista larga: queda el punto de color y el nombre, en letra común.
+const PUNTO_Y_TEXTO = 'dark:mr-1 dark:gap-1.5 dark:bg-transparent dark:px-0 dark:font-sans dark:text-xs dark:font-medium dark:ring-0'
+
 // En boulder el nombre ya dice el color de las tomas: va sin el punto (al lado de la dificultad, que también es
 // un color, confundiría) y sin el sector, que está abajo.
 function Fila({ v, g, meta, derecha, grado }: { v: Via; g: Gimnasio; meta: string; derecha: React.ReactNode; grado?: string }) {
@@ -261,7 +264,8 @@ function Fila({ v, g, meta, derecha, grado }: { v: Via; g: Gimnasio; meta: strin
           <span className="block truncate font-semibold">{tituloVia(boulder ? { ...v, sector: '' } : v, g)}</span>
           {/* Con la etiqueta el renglón es más largo: si no entra, sigue abajo en vez de cortarse. */}
           <span className={cn('block text-xs text-muted-foreground', grado ? 'mt-0.5 leading-5' : 'truncate')}>
-            {grado && <GradoOficial g={g} grado={grado} className="mr-1.5 h-[18px] align-middle text-sm" />}
+            {grado && <GradoOficial g={g} grado={grado} className={cn('mr-1.5 h-[18px] align-middle text-sm', colorGrado(g, grado) && PUNTO_Y_TEXTO)} />}
+            {grado && colorGrado(g, grado) && <span className="mr-1 hidden align-middle dark:inline" aria-hidden="true">·</span>}
             <span className={cn(grado && 'align-middle')}>{meta}</span>
           </span>
         </span>

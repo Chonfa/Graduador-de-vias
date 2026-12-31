@@ -10,13 +10,13 @@ Principios: pensado primero para el celular y para usar con una mano, con áreas
 |---|---|---|---|
 | `fondo` | `#f3f0eb` | `#161412` | Fondo de la página |
 | `superficie` | `#ffffff` | `#24211d` | Tarjetas, diálogos, barras |
-| `texto` | `#1d1b18` | `#f3f0eb` | Texto principal (17:1 · 14:1) |
+| `texto` | `#1d1b18` | `#d6d0c7` | Texto principal (17:1 · 12:1). En oscuro no es casi blanco a propósito: encandilaba |
 | `texto-suave` | `#6f6a62` | `#a29c92` | Texto secundario (4,7:1 · 5,9:1) |
 | `relleno-gris` | `#efebe5` | `#2e2a25` | Botón gris, etiqueta informativa |
 | `borde` | `#d9d4cc` | `#3a3630` | Botón con borde, campos |
 | `separador` | `#ebe6df` | `#2e2a25` | Líneas entre filas de un bloque |
 | `acento` | `#ea580d` | `#ea580d` | Solo acciones principales. Mismo valor en los dos modos (blanco encima: 3,6:1, solo para texto grande o en negrita) |
-| `elegido` | `#1d1b18` | `#f3f0eb` | Opción elegida (relleno invertido, texto en `superficie`) |
+| `elegido` | `#1d1b18` | `#d6d0c7` | Opción elegida (relleno invertido, texto en `superficie`) |
 | `enlace` | `#c2410c` | `#fb8a4a` | Links dentro de un texto (5,2:1 · 6,7:1). El `acento` no se usa en letra chica |
 | `ok` | `#2b8a3e` | `#40a957` | Tilde de «Hice top» / «Encadenada» (solo ícono) |
 | `estrella` | `#b87f00` | `#d39a1c` | Estrella de Proyecto y puntaje (3,5:1 sobre blanco: solo el ícono; el número va en `texto`) |
@@ -96,7 +96,7 @@ Principios: pensado primero para el celular y para usar con una mano, con áreas
 | Tarjeta informativa (Sobre la vía, La gente dice, formulario) | Fondo `superficie`, margen de 12, sin borde ni sombra |
 | Tarjeta principal | Igual que las demás. Se destaca con el número grande (Barlow Condensed) y la etiqueta del veredicto con ícono y texto. Sin fondo de color ni franja lateral. En el histograma, la barra del consenso va en `texto` |
 | Totales (Mi escalada) | Tres iguales, en `superficie`, con el número en Barlow Condensed grande. El máximo grado va en su pastilla. Ninguno relleno de naranja |
-| Bloque de lista (encadenes, proyectos) | Una sola tarjeta con separadores entre filas. Filas de 44 px como mínimo. En «Tus tops», debajo del nombre va la pastilla del grado (18 px), y en boulder el sector; ahí no va el punto del color de las presas, para que no se confunda con la dificultad |
+| Bloque de lista (encadenes, proyectos) | Una sola tarjeta con separadores entre filas. Filas de 44 px como mínimo. En «Tus tops», debajo del nombre va la pastilla del grado (18 px), y en boulder el sector; en Realization y modo oscuro, en vez de la pastilla van solo el punto de color y el nombre en letra común («● Amarillo · Placa · ayer»); ahí no va el punto del color de las presas, para que no se confunda con la dificultad |
 | Vacío («Todavía no marcaste…») | Tarjeta `superficie` con texto en `texto-suave`, sin borde punteado |
 
 ## 6. Badge

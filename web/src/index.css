@@ -94,20 +94,20 @@
 
 .dark {
     --background: #161412;
-    --foreground: #f3f0eb;
+    --foreground: #d6d0c7;
     --card: #24211d;
-    --card-foreground: #f3f0eb;
+    --card-foreground: #d6d0c7;
     --popover: #24211d;
-    --popover-foreground: #f3f0eb;
+    --popover-foreground: #d6d0c7;
     /* El mismo naranja que en claro: con texto blanco da 3,6:1 (el más claro no llegaba a 3:1). */
     --primary: #ea580d;
     --primary-foreground: #ffffff;
     --secondary: #2e2a25;
-    --secondary-foreground: #f3f0eb;
+    --secondary-foreground: #d6d0c7;
     --muted: #2e2a25;
     --muted-foreground: #a29c92;
     --accent: #2e2a25;
-    --accent-foreground: #f3f0eb;
+    --accent-foreground: #d6d0c7;
     --destructive: oklch(0.704 0.191 22.216);
     --border: #2e2a25;
     --input: #3a3630;
@@ -121,11 +121,11 @@
     --chart-4: oklch(0.371 0 0);
     --chart-5: oklch(0.269 0 0);
     --sidebar: #24211d;
-    --sidebar-foreground: #f3f0eb;
-    --sidebar-primary: #f3f0eb;
+    --sidebar-foreground: #d6d0c7;
+    --sidebar-primary: #d6d0c7;
     --sidebar-primary-foreground: #1d1b18;
     --sidebar-accent: #2e2a25;
-    --sidebar-accent-foreground: #f3f0eb;
+    --sidebar-accent-foreground: #d6d0c7;
     --sidebar-border: #2e2a25;
     --sidebar-ring: #ea580d;
 }
