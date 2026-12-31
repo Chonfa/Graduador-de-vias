@@ -1,5 +1,5 @@
-import { lazy, Suspense, useEffect, useMemo, useReducer, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { Archive, ArrowLeft, BadgeCheck, Check, CircleCheck, Maximize2, Pencil, Share, Star } from 'lucide-react'
 import { toast } from 'sonner'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
@@ -51,8 +51,38 @@ export function Via() {
   return <Detalle key={v.id} v={v} g={g} />
 }
 
+// Opinar es un paso más en el historial, así el «atrás» del celular vuelve a la vía. No tiene dirección propia,
+// y al recargar se vuelve a la vía (por eso se compara con esta carga de la página).
+const ESTA_CARGA = performance.timeOrigin
+
+function useOpinando() {
+  const { state, key } = useLocation()
+  const navegar = useNavigate()
+  const [cerrado, setCerrado] = useState('')
+  const opinando = state?.opinando === ESTA_CARGA && cerrado !== key
+  // El formulario abre desde arriba; al cerrarlo, la vía queda donde estaba.
+  const posicion = useRef(0)
+  const antes = useRef(opinando)
+  useLayoutEffect(() => {
+    if (antes.current === opinando) return
+    antes.current = opinando
+    window.scrollTo(0, opinando ? 0 : posicion.current)
+  }, [opinando])
+  // Si se fue antes de que terminara el envío, al terminar no hay nada que cerrar (retrocedería de más).
+  const abierto = useRef(false)
+  useEffect(() => {
+    abierto.current = opinando
+    return () => { abierto.current = false }
+  }, [opinando])
+  return {
+    opinando,
+    abrir: () => { posicion.current = window.scrollY; navegar('.', { state: { opinando: ESTA_CARGA } }) },
+    cerrar: () => { if (abierto.current) { setCerrado(key); navegar(-1) } },
+  }
+}
+
 function Detalle({ v, g }: { v: ViaConDatos; g?: Gimnasio }) {
-  const [opinando, setOpinando] = useState(false)
+  const { opinando, abrir, cerrar } = useOpinando()
   const [verFoto, setVerFoto] = useState(false)
   const [compartiendo, setCompartiendo] = useState<Encadene | null>(null)
   const [, redibujar] = useReducer((n: number) => n + 1, 0)
@@ -63,9 +93,23 @@ function Detalle({ v, g }: { v: ViaConDatos; g?: Gimnasio }) {
   const cuando = hace(v.creada)
   const armado = (v.armador ? `${t('armadaPor', g)} ${v.armador} · ` : `${t('armada', g)} `) + (/^\d/.test(cuando) ? `el ${cuando}` : cuando)
 
-  useEffect(() => {
-    if (opinando) document.getElementById('form-encadene')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }, [opinando])
+  // Al opinar se ve solo el formulario: lo que dijo el resto no distrae ni influye.
+  if (opinando) {
+    return (
+      <>
+        <Button variant="ghost" className="-ml-2 mb-1 text-muted-foreground" onClick={cerrar}><ArrowLeft />Volver</Button>
+        <div className="mb-3 flex items-center gap-3">
+          {v.foto && <img src={urlFoto(v.foto, 320)} alt="" className="size-14 shrink-0 rounded-lg object-cover" />}
+          <div className="mr-auto min-w-0">
+            <h1 className="line-clamp-2 font-heading text-2xl leading-none font-extrabold uppercase">{tituloVia(v, g)}</h1>
+            {v.nombre && <p className="mt-1 truncate text-sm text-muted-foreground">{[v.color, v.sector].filter(Boolean).join(' · ')}</p>}
+          </div>
+          <GradoOficial g={g} grado={v.grado} />
+        </div>
+        <FormEncadene key={mia ? 'editar' : 'nueva'} v={v} g={g} inicial={mia} alCerrar={cerrar} alCompartir={setCompartiendo} alDescartar={redibujar} />
+      </>
+    )
+  }
 
   return (
     <article className="space-y-2">
@@ -106,9 +150,7 @@ function Detalle({ v, g }: { v: ViaConDatos; g?: Gimnasio }) {
         </CardContent></Card>
       )}
 
-      {mia && (opinando
-        ? <FormEncadene v={v} g={g} inicial={mia} alCerrar={() => setOpinando(false)} alCompartir={setCompartiendo} alDescartar={redibujar} />
-        : <TuEncadene e={mia} g={g} alEditar={() => setOpinando(true)} alCompartir={() => setCompartiendo(mia)} />)}
+      {mia && <TuEncadene e={mia} g={g} alEditar={abrir} alCompartir={() => setCompartiendo(mia)} />}
 
       <Consenso v={v} g={g} />
 
@@ -119,16 +161,14 @@ function Detalle({ v, g }: { v: ViaConDatos; g?: Gimnasio }) {
         </p>
       )}
 
-      {!mia && (opinando
-        ? <FormEncadene v={v} g={g} alCerrar={() => setOpinando(false)} alCompartir={setCompartiendo} />
-        : (
-          <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom)+.75rem)] z-10 flex gap-2 pt-2">
-            <Button size="hero" className="flex-1 max-[359px]:px-3 ring-4 ring-background" onClick={() => { medir('Empezó a opinar', g?.id, !!quien.usuarioId); setOpinando(true) }}>
-              <Check strokeWidth={3} />{t('laEncadene', g)}
-            </Button>
-            <BotonProyecto v={v} />
-          </div>
-        ))}
+      {!mia && (
+        <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom)+.75rem)] z-10 flex gap-2 pt-2">
+          <Button size="hero" className="flex-1 max-[359px]:px-3 ring-4 ring-background" onClick={() => { medir('Empezó a opinar', g?.id, !!quien.usuarioId); abrir() }}>
+            <Check strokeWidth={3} />{t('laEncadene', g)}
+          </Button>
+          <BotonProyecto v={v} />
+        </div>
+      )}
 
       <Encadenes v={v} g={g} quien={quien} />
       <Desmontar v={v} g={g} />

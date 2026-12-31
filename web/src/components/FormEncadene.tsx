@@ -143,7 +143,7 @@ export function FormEncadene({ v, g, inicial, alCerrar, alCompartir, alDescartar
   }
 
   return (
-    <Card id="form-encadene" className="scroll-mt-20 gap-4">
+    <Card id="form-encadene" className="gap-4">
       <CardHeader><CardTitle className="font-heading text-2xl leading-none font-extrabold uppercase">{inicial ? 'Editar tu opinión' : '¡Bien ahí! Contanos'}</CardTitle></CardHeader>
       <CardContent>
         <form onSubmit={enviar} className="grid gap-5">

@@ -143,6 +143,7 @@ Para que se sienta una sola app, estas reglas valen en todas las pantallas:
 - **Filtros activos:** el título cuenta lo que se ve, y una línea nombra todos los filtros puestos, con «Limpiar».
 - **Deshacer:** lo que se hace en un toque y se puede revertir (desmontar) no pide confirmación; el aviso ofrece «Deshacer».
 - **Desmontar un sector entero** (solo admins, donde el gimnasio lo tiene habilitado): aparece arriba de la lista al elegir un sector, sin fondo, con el ícono de archivo. Como afecta a muchos, pregunta antes diciendo el sector y la cantidad, y además ofrece «Deshacer». No es rojo porque se puede revertir.
+- **Opinar** (cargar o editar la opinión) ocupa toda la pantalla: arriba, qué vía es (foto chica, nombre y grado), y el formulario. No se ve nada de lo que opinó el resto. «Volver», «Cancelar» y el «atrás» del celular llevan a la vía, donde estaba.
 - **Editar** lo cargado usa el mismo formulario que cargar, ya completo. El botón (sin fondo, con lápiz) va al pie de la vía, al lado de desmontar, y solo lo ven los administradores del gimnasio.
 - **Nombre repetido** (sin cuenta): un aviso gris debajo del nombre, sin rojo ni íconos. Si no se sabe de quién es la opinión, pregunta «¿La hiciste vos?»; si es de otra persona, sugiere cómo distinguirse. Aparece al dejar de escribir, no con cada letra.
 - **Borrar mi opinión** va al pie de «Editar tu opinión» (sin fondo, con tacho). Como no se puede deshacer, pregunta antes en un diálogo: «Cancelar» gris y «Sí, borrar» con borde y texto rojo.

@@ -82,6 +82,65 @@ test('vía: opiniones y formulario de encadene', async ({ page, gimnasio, rpcs }
   await expect.poll(() => page.evaluate(() => localStorage.getItem('opiniones-propias'))).toBe('["op-nueva"]')
 })
 
+test('al opinar se ve solo el formulario, y «atrás» vuelve a la vía', async ({ page, gimnasio, rpcs }) => {
+  await gimnasio('realization')
+  await page.locator('a[href*="b-azul"]').click()
+  const abrir = page.getByRole('button', { name: /Hice top/ })
+  const form = page.locator('#form-encadene')
+  const deOtros = page.getByText(/La gente dice|Duro para ser azul|^Dani$|^Eli$|Marcar como desmontado|Proyecto|votos/)
+  await expect(page.getByText('Dani', { exact: true })).toBeVisible()
+  await page.evaluate(() => window.scrollTo(0, 60))
+  const cerrar = [
+    () => page.goBack(),
+    () => page.getByRole('button', { name: 'Volver' }).click(),
+    () => page.getByRole('button', { name: 'Cancelar' }).click(),
+  ]
+  for (const salir of cerrar) {
+    await abrir.click()
+    await expect(form).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Fucsia')
+    await expect(deOtros).toHaveCount(0)
+    expect(await page.evaluate(() => scrollY)).toBe(0)
+    await salir()
+    await expect(form).toHaveCount(0)
+    await expect(page.getByText('Dani', { exact: true })).toBeVisible()
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(60)
+  }
+  // Al enviar vuelve a la vía, y «Volver» desde ahí va a la lista (no al formulario).
+  await abrir.click()
+  await page.getByLabel('Tu nombre').fill('Gabi')
+  await page.getByRole('button', { name: 'Enviar opinión' }).click()
+  await expect.poll(() => rpcs.length).toBe(1)
+  await expect(page.getByText('La gente dice')).toBeVisible()
+  await page.getByRole('link', { name: 'Volver' }).click()
+  await expect(page.locator('main ul li a')).toHaveCount(3)
+  // Al recargar en el formulario se ve la vía.
+  await page.locator('a[href*="b-azul"]').click()
+  await abrir.click()
+  await expect(form).toBeVisible()
+  await page.reload()
+  await expect(page.getByText('La gente dice')).toBeVisible()
+  await expect(form).toHaveCount(0)
+})
+
+test('volver atrás mientras se envía la opinión no retrocede de más', async ({ page, gimnasio }) => {
+  await gimnasio('realization')
+  await page.locator('a[href*="b-azul"]').click()
+  await page.getByRole('button', { name: /Hice top/ }).click()
+  await page.getByLabel('Tu nombre').fill('Gabi')
+  let soltar = () => {}
+  const espera = new Promise<void>((listo) => { soltar = listo })
+  await page.route('**/rpc/encadenar', async (r) => { await espera; await r.fulfill({ json: 'op-nueva' }) })
+  await page.getByRole('button', { name: 'Enviar opinión' }).click()
+  await page.goBack()
+  await expect(page.getByText('La gente dice')).toBeVisible()
+  soltar()
+  await expect(page.getByText('Tu opinión quedó guardada')).toBeVisible()
+  await page.waitForTimeout(200)
+  await expect(page).toHaveURL(/#\/via\/b-azul$/)
+  await expect(page.getByText('La gente dice')).toBeVisible()
+})
+
 test('Realization: la sensación es opcional y se desmarca', async ({ page, gimnasio, rpcs }) => {
   await gimnasio('realization')
   await page.goto('#/via/b-azul')
