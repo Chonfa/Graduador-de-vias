@@ -4,7 +4,7 @@ import { Badge } from '@/components/ui/badge'
 import { Logo } from '@/components/Encabezado'
 import { GradoOficial, Personal } from '@/components/Etiquetas'
 import { Veredicto } from '@/components/Veredicto'
-import { esNueva, textoPresa, tituloVia } from '@/lib/grados'
+import { colorGrado, esNueva, textoPresa, tituloVia } from '@/lib/grados'
 import { cn } from '@/lib/utils'
 import { estiloPresa } from '@/lib/colores'
 import { urlFoto } from '@/lib/supabase'
@@ -76,7 +76,9 @@ function FotoVia({ v, g, ancho, grande }: { v: ViaConDatos; g?: Gimnasio; ancho:
       {v.foto
         ? <img src={urlFoto(v.foto, ancho)} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
         : <div className="absolute inset-0 grid place-items-center opacity-30"><Logo className={grande ? 'size-12' : 'size-8'} /></div>}
-      <GradoOficial g={g} grado={v.grado} tam="m" sobreFoto className={cn('absolute', grande ? 'right-2 bottom-2' : 'right-1.5 bottom-1.5')} />
+      {/* En la foto chica de la fila, «Amarillo» con su punto solo entra en el tamaño chico. */}
+      <GradoOficial g={g} grado={v.grado} tam={!grande && colorGrado(g, v.grado) ? 's' : 'm'} sobreFoto
+        className={cn('absolute', grande ? 'right-2 bottom-2' : colorGrado(g, v.grado) ? 'right-1 bottom-1' : 'right-1.5 bottom-1.5')} />
     </>
   )
 }

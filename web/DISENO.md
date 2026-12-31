@@ -92,7 +92,7 @@ Principios: pensado primero para el celular y para usar con una mano, con áreas
 
 | Tipo | Regla |
 |---|---|
-| Tarjeta con foto (vía de la lista) | Foto de 84 px a la izquierda. Sobre la foto, solo el grado: la pastilla mediana (en Realization, con el nombre y el color de la dificultad, para no confundirla con el color de presa del título). El estado y el veredicto van en la columna de texto. Toda la tarjeta se toca y al apretarla se hunde. Sin flechita |
+| Tarjeta con foto (vía de la lista) | Foto de 84 px a la izquierda. Sobre la foto, solo el grado: la pastilla mediana (en Realization, con el nombre y un punto del color de la dificultad, para no confundirla con el color de presa del título). El estado y el veredicto van en la columna de texto. Toda la tarjeta se toca y al apretarla se hunde. Sin flechita |
 | Tarjeta informativa (Sobre la vía, La gente dice, formulario) | Fondo `superficie`, margen de 12, sin borde ni sombra |
 | Tarjeta principal | Igual que las demás. Se destaca con el número grande (Barlow Condensed) y la etiqueta del veredicto con ícono y texto. Sin fondo de color ni franja lateral. En el histograma, la barra del consenso va en `texto` |
 | Totales (Mi escalada) | Tres iguales, en `superficie`, con el número en Barlow Condensed grande. El máximo grado va en su pastilla. Ninguno relleno de naranja |
@@ -105,11 +105,12 @@ Principios: pensado primero para el celular y para usar con una mano, con áreas
 
 | | V11 | Realization |
 |---|---|---|
-| Oficial | Pastilla llena `elegido` (negra en claro, crema en oscuro) | Pastilla llena del color del grado, con su nombre, también en la lista |
+| Oficial | Pastilla llena `elegido` (negra en claro, crema en oscuro) | Pastilla blanca con un punto del color del grado y su nombre, también en la lista |
 | Opinión de una persona | La misma pastilla, solo con borde de 1,5 px en `texto` | Borde, con flecha y sensación: «↑ Duro», «– Normal», «↓ Suave» |
 
-- **Tamaños:** chico de 20 px (filas, proyectos), mediano de 24 (foto de la lista) y grande de 36 (foto de la vía).
+- **Tamaños:** chico de 20 px (filas, proyectos), mediano de 24 (foto de la lista y la galería; con color, chico en la lista y mediano en «Máximo», para que entre «Amarillo») y grande de 36 (foto de la vía).
 - **Forma:** Barlow Condensed 800 y radio de 6 px.
+- **Letra en Realization:** siempre `#1d1b18` sobre blanco, igual en todos los colores y en los dos modos. El color va solo en el punto (10, 12 y 16 px según el tamaño). Fuera de las fotos lleva un borde interno fino para no perderse sobre `superficie`.
 - **Sobre una foto:** anillo blanco de 2 px.
 
 ### Etiquetas

@@ -53,12 +53,6 @@ export function conConsenso(via: Via, encadenes: Encadene[], g?: Gimnasio): ViaC
 /** El color de un grado en gimnasios con grados de colores (config.colores). */
 export const colorGrado = (g: Gimnasio | undefined, grado: string) => g?.config?.colores?.[grado]
 
-/** Texto oscuro o claro según el color de fondo. */
-export function textoSobre(hex: string) {
-  const [r, gg, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
-  return 0.299 * r + 0.587 * gg + 0.114 * b > 150 ? '#1d1b18' : '#fff'
-}
-
 // En boulder la dificultad también es un color: se dice «Tomas negras» para que no se confundan.
 // Las que se conocen por la marca quedan con su nombre («Blocar»), igual que lo escrito a mano.
 const MARCAS = ['Blocar', 'Blocar blanca', 'Arrampicata', 'Tenaci']

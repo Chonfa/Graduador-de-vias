@@ -278,9 +278,15 @@ test('galería: mismos resultados que la lista, se recuerda y abre la misma fich
 })
 
 test('Realization: la dificultad se lee sobre la foto, en la lista y en la galería', async ({ page, gimnasio }) => {
+  // Con el nombre más largo, para ver que la etiqueta entra en la foto chica.
+  await page.route('**/rest/v1/vias*', (r) => r.fulfill({ json: datos.vias.map((v) => (v.id === 'b-azul' ? { ...v, grado: 'Amarillo' } : v)) }))
   await gimnasio('realization')
   const dificultad = page.locator('main ul li a > div:first-child').getByText(/^(Gris|Verde|Amarillo|Azul|Rojo|Negro)$/)
   await expect(dificultad).toHaveCount(3)
+  const amarillo = page.locator('main ul li a > div:first-child').getByText('Amarillo', { exact: true })
+  const etiqueta = await amarillo.boundingBox()
+  const foto = await amarillo.locator('..').boundingBox()
+  expect(etiqueta!.x).toBeGreaterThanOrEqual(foto!.x + 2)
   await page.getByRole('button', { name: 'Ver en galería' }).click()
   await expect(page.locator('main ul.grid li a')).toHaveCount(3)
   await expect(dificultad).toHaveCount(3)

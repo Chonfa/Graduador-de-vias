@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { conConsenso, consenso, consensoSensacion, fraseSensacion, textoPresa, textoSobre, tituloVia } from './grados'
+import { conConsenso, consenso, consensoSensacion, fraseSensacion, textoPresa, tituloVia } from './grados'
 import { normalizar, plural } from './textos'
 import { esMio } from './yo'
 import { esPrimeroDelGrado } from './historia'
@@ -69,10 +69,6 @@ describe('textos', () => {
     expect(colores.map((c) => textoPresa(c, reali).replace('Tomas ', ''))).toEqual(['amarillas', 'naranjas', 'rojas', 'bordó', 'rosas', 'violetas', 'azules', 'celestes', 'verdes', 'blancas', 'grises', 'marrones', 'marmoladas', 'fucsias'])
     for (const marca of ['Blocar', 'Blocar blanca', 'Arrampicata', 'Tenaci', 'Escrito a mano', '']) expect(textoPresa(marca, reali)).toBe(marca)
     expect(textoPresa('Rojo', v11)).toBe('Rojo')
-  })
-  it('texto oscuro sobre colores claros y claro sobre oscuros', () => {
-    expect(textoSobre('#ffd43b')).toBe('#1d1b18')
-    expect(textoSobre('#1d1b18')).toBe('#fff')
   })
   it('normalizar y plural', () => {
     expect(normalizar('  Ágata ')).toBe(normalizar('agata'))

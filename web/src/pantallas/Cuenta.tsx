@@ -13,7 +13,7 @@ import Compartir from '@/components/Compartir'
 import { botonGoogle, entrarConRedireccion, guardarPerfil, salir, useCuenta } from '@/lib/cuenta'
 import { useDatos } from '@/lib/datos'
 import { gimnasioActual, useGimnasioId } from '@/lib/gimnasio'
-import { conConsenso, textoEstilo, tituloVia } from '@/lib/grados'
+import { colorGrado, conConsenso, textoEstilo, tituloVia } from '@/lib/grados'
 import { GradoOficial, Opinion } from '@/components/Etiquetas'
 import { estiloPresa } from '@/lib/colores'
 import { hace, t } from '@/lib/textos'
@@ -180,7 +180,8 @@ function Actividad({ g }: { g?: Gimnasio }) {
         </CardContent></Card>
         <Card><CardContent>
           <p className="flex h-9 items-end">
-            {max ? <GradoOficial g={g} grado={max.grado} tam="l" /> : <span className="font-heading text-4xl leading-none font-extrabold">–</span>}
+            {max ? <span className="flex h-9 items-center"><GradoOficial g={g} grado={max.grado} tam={colorGrado(g, max.grado) ? 'm' : 'l'}
+              className={colorGrado(g, max.grado) && 'max-[359px]:h-5 max-[359px]:text-base'} /></span> : <span className="font-heading text-4xl leading-none font-extrabold">–</span>}
           </p>
           <p className="mt-1.5 text-xs text-muted-foreground">{dePrimero.length ? 'Máximo de primero' : 'Máximo'}</p>
         </CardContent></Card>
