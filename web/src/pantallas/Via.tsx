@@ -16,7 +16,7 @@ import { FormEncadene } from '@/components/FormEncadene'
 import { Logo } from '@/components/Encabezado'
 import { useDatos, useRefrescar } from '@/lib/datos'
 import { elegirGimnasio, gimnasioActual, useGimnasioId } from '@/lib/gimnasio'
-import { conConsenso, promedio, textoEstilo, tituloVia } from '@/lib/grados'
+import { conConsenso, promedio, textoEstilo, textoPresa, tituloVia } from '@/lib/grados'
 import { estiloPresa } from '@/lib/colores'
 import { medir } from '@/lib/medir'
 import { useVolver } from '@/lib/navegacion'
@@ -102,7 +102,7 @@ function Detalle({ v, g }: { v: ViaConDatos; g?: Gimnasio }) {
           {v.foto && <img src={urlFoto(v.foto, 320)} alt="" className="size-14 shrink-0 rounded-lg object-cover" />}
           <div className="mr-auto min-w-0">
             <h1 className="line-clamp-2 font-heading text-2xl leading-none font-extrabold uppercase">{tituloVia(v, g)}</h1>
-            {v.nombre && <p className="mt-1 truncate text-sm text-muted-foreground">{[v.color, v.sector].filter(Boolean).join(' · ')}</p>}
+            {v.nombre && <p className="mt-1 truncate text-sm text-muted-foreground">{[textoPresa(v.color, g), v.sector].filter(Boolean).join(' · ')}</p>}
           </div>
           <GradoOficial g={g} grado={v.grado} />
         </div>
@@ -134,7 +134,7 @@ function Detalle({ v, g }: { v: ViaConDatos; g?: Gimnasio }) {
             {v.nombre && (
               <p className="mt-1 flex items-center gap-1.5 text-sm text-white/85">
                 {estiloPresa(v.color) && <span className="size-3 rounded-full ring-1 ring-white/50" style={estiloPresa(v.color)} />}
-                {[v.color, v.sector].filter(Boolean).join(' · ')}
+                {[textoPresa(v.color, g), v.sector].filter(Boolean).join(' · ')}
               </p>
             )}
             <p className="mt-0.5 text-sm text-white/70">{armado}</p>

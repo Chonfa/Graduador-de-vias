@@ -59,13 +59,24 @@ export function textoSobre(hex: string) {
   return 0.299 * r + 0.587 * gg + 0.114 * b > 150 ? '#1d1b18' : '#fff'
 }
 
+// En boulder la dificultad también es un color: se dice «Tomas negras» para que no se confundan.
+// Las que se conocen por la marca quedan con su nombre («Blocar»), igual que lo escrito a mano.
+const MARCAS = ['Blocar', 'Blocar blanca', 'Arrampicata', 'Tenaci']
+export function textoPresa(color: string, g?: Gimnasio) {
+  const nombre = TODOS_LOS_COLORES.find(([n]) => normalizar(n) === normalizar(color))?.[0]
+  if (g?.tipo !== 'boulder' || !nombre || MARCAS.includes(nombre)) return nombre || color
+  const c = nombre.toLowerCase()
+  const plural = c === 'bordó' ? c : c === 'marrón' ? 'marrones' : /[ls]$/.test(c) ? `${c}es` : `${c.replace(/o$/, 'a')}s`
+  return `Tomas ${plural}`
+}
+
 // El nombre es opcional: si no tiene, se arma con el color y el sector ("Amarilla · Placa izquierda").
-// En vías los colores se pasan a femenino ("la vía amarilla"); en boulder quedan en masculino.
+// En vías los colores se pasan a femenino ("la vía amarilla"); en boulder, «Tomas amarillas».
 export function tituloVia(v: Via, g?: Gimnasio) {
   if (v.nombre) return v.nombre
   const conocido = TODOS_LOS_COLORES.find(([n]) => normalizar(n) === normalizar(v.color))
   const boulder = g?.tipo === 'boulder'
-  const color = conocido ? (boulder ? conocido[0] : conocido[0].replace(/o$/, 'a')) : v.color
+  const color = conocido && !boulder ? conocido[0].replace(/o$/, 'a') : textoPresa(v.color, g)
   return [color, v.sector].filter(Boolean).join(' · ') || t('sinNombre', g)
 }
 

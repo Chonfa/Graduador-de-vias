@@ -5,7 +5,7 @@ import '@fontsource/barlow/400-italic.css'
 import '@fontsource/barlow/500.css'
 import '@fontsource/barlow/700.css'
 import { datosPresa } from './colores'
-import { nombreGrado, textoEstilo, tituloVia } from './grados'
+import { nombreGrado, textoEstilo, textoPresa, tituloVia } from './grados'
 import { urlFoto } from './supabase'
 import { normalizar } from './textos'
 import type { Datos, Encadene, Gimnasio, Via, ViaConDatos } from './tipos'
@@ -123,7 +123,7 @@ export async function imagenHistoria(v: ViaConDatos, e: Encadene, formato: Forma
   const etiqueta = [primero ? `MI PRIMER ${nombreGrado(v, g)}`.toUpperCase() : (g?.tipo === 'boulder' ? 'HICE TOP' : 'ENCADENADA'), estilo].filter(Boolean).join(' ');
   const marca = g?.nombre || '';
   const titulo = nombreCitado(v, g).toUpperCase();
-  const detalle = [v.nombre && v.color, v.nombre && v.sector].filter(Boolean).join(' · ');
+  const detalle = [v.nombre && textoPresa(v.color, g), v.nombre && v.sector].filter(Boolean).join(' · ');
   const hex = datosPresa(v.color)?.[2] || null;
   const estrellas = Number(e.estrellas) || 0;
   const url = (location.host + baseApp()).replace(/\/$/, '');

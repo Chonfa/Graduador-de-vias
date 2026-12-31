@@ -123,6 +123,7 @@ Principios: pensado primero para el celular y para usar con una mano, con áreas
 - **Veredicto en la lista:** versión corta, solo el ícono y la frase («↑ Parece más dura», «✓ Bien graduada»). El grado de consenso y la cantidad de opiniones se ven en la pantalla de la vía.
 - **En gimnasios por sensación** (Realization) se avisa solo lo que no es normal: «↑ Duro para ser azul», «↓ Suave para ser azul». Si a la gente le parece normal, no hay etiqueta en la lista ni recuadro «La gente dice». Sin opiniones, se dice como siempre.
 - **Sector:** texto común, sin etiqueta.
+- **Color de las presas en boulder:** «Tomas negras», para que no se confunda con la dificultad, que también es un color. Las que se conocen por la marca van con su nombre: Blocar, Arrampicata, Tenaci.
 
 ### Galería (vista alternativa de la lista)
 
@@ -130,7 +131,8 @@ Principios: pensado primero para el celular y para usar con una mano, con áreas
 - Sin fondo de tarjeta: foto con `rounded-xl` y el nombre debajo, en una línea con `truncate` (con el punto del color de presa).
 - Sobre la foto, lo mismo que en la fila: la pastilla del grado abajo a la derecha.
 - Lo tuyo («Encadenada» / «Hice top», «Proyecto») va como un círculo chico `bg-card/90` arriba a la izquierda, con el ícono de color y el texto solo para lectores de pantalla.
-- Se oculta lo secundario: sector y armador como subtítulo, «Nueva», el veredicto y las estrellas.
+- En boulder el sector va en un segundo renglón, chico y en `texto-suave`: al lado de «Tomas amarillas» quedaría cortado.
+- Se oculta lo secundario: armador (y en vías, el sector) como subtítulo, «Nueva», el veredicto y las estrellas.
 - Se elige con un botón de ícono al lado de Ordenar (muestra la vista a la que se pasa) y se recuerda en el celular (`vista`). No cambia filtros ni orden.
 
 ## 7. Comportamiento común

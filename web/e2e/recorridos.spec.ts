@@ -98,7 +98,7 @@ test('al opinar se ve solo el formulario, y «atrás» vuelve a la vía', async 
   for (const salir of cerrar) {
     await abrir.click()
     await expect(form).toBeVisible()
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Fucsia')
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Tomas fucsias')
     await expect(deOtros).toHaveCount(0)
     expect(await page.evaluate(() => scrollY)).toBe(0)
     await salir()
@@ -284,6 +284,9 @@ test('Realization: la dificultad se lee sobre la foto, en la lista y en la galer
   await page.getByRole('button', { name: 'Ver en galería' }).click()
   await expect(page.locator('main ul.grid li a')).toHaveCount(3)
   await expect(dificultad).toHaveCount(3)
+  // Las tomas se nombran distinto de la dificultad, y en la galería el sector va en su propio renglón.
+  await expect(page.getByText('Tomas negras', { exact: true })).toBeVisible()
+  await expect(page.locator('a[href*="b-rojo"]').getByText('Desplome', { exact: true })).toBeVisible()
 })
 
 test('volver de una vía deja la lista donde estaba; tocar la sección sube al principio', async ({ page, gimnasio }) => {

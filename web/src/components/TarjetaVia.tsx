@@ -4,7 +4,7 @@ import { Badge } from '@/components/ui/badge'
 import { Logo } from '@/components/Encabezado'
 import { GradoOficial, Personal } from '@/components/Etiquetas'
 import { Veredicto } from '@/components/Veredicto'
-import { esNueva, tituloVia } from '@/lib/grados'
+import { esNueva, textoPresa, tituloVia } from '@/lib/grados'
 import { cn } from '@/lib/utils'
 import { estiloPresa } from '@/lib/colores'
 import { urlFoto } from '@/lib/supabase'
@@ -15,7 +15,7 @@ type PropsVia = { v: ViaConDatos; g?: Gimnasio; hecha: boolean; proyecto?: boole
 
 // Sobre la foto va solo el grado; el estado y el veredicto, al costado (así no tapan la presa de salida).
 export function TarjetaVia({ v, g, hecha, proyecto }: PropsVia) {
-  const subtitulo = [v.nombre && v.sector, v.nombre && v.color, v.armador && `por ${v.armador}`].filter(Boolean).join(' · ')
+  const subtitulo = [v.nombre && v.sector, v.nombre && textoPresa(v.color, g), v.armador && `por ${v.armador}`].filter(Boolean).join(' · ')
   return (
     <Link to={`/via/${encodeURIComponent(v.id)}`}
       className="flex overflow-hidden rounded-xl bg-card transition-transform outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:translate-y-px active:brightness-[.97]">
@@ -46,6 +46,8 @@ export function TarjetaVia({ v, g, hecha, proyecto }: PropsVia) {
 export function CeldaVia({ v, g, hecha, proyecto }: PropsVia) {
   const estado = hecha ? { Icono: CircleCheck, color: 'text-ok', texto: t('encadenada', g) }
     : proyecto ? { Icono: Star, color: 'text-estrella', texto: 'Proyecto' } : null
+  // En boulder el sector va abajo: al lado de «Tomas amarillas» no entra y quedaría cortado.
+  const aparte = g?.tipo === 'boulder' && !!v.sector
   return (
     <Link to={`/via/${encodeURIComponent(v.id)}`}
       className="block rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:translate-y-px active:brightness-[.97]">
@@ -58,10 +60,11 @@ export function CeldaVia({ v, g, hecha, proyecto }: PropsVia) {
           </span>
         )}
       </div>
-      <p className="mt-1.5 mb-1 flex items-center gap-1.5 px-0.5 text-sm font-semibold leading-snug">
+      <p className={cn('mt-1.5 flex items-center gap-1.5 px-0.5 text-sm font-semibold leading-snug', !aparte && 'mb-1')}>
         {datosColor(v.color, 'mt-0')}
-        <span className="truncate">{tituloVia(v, g)}</span>
+        <span className="truncate">{tituloVia(aparte ? { ...v, sector: '' } : v, g)}</span>
       </p>
+      {aparte && <p className="mb-1 truncate px-0.5 text-xs text-muted-foreground">{v.sector}</p>}
     </Link>
   )
 }
