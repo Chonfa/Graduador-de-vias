@@ -35,6 +35,27 @@ test('V11: filtro por grado, solo los que tienen vías', async ({ page, gimnasio
   await expect(page.getByRole('button', { name: 'Filtrar por dificultad (1)' })).toBeVisible()
 })
 
+test('el filtro por dificultad cuenta solo las del sector elegido', async ({ page, gimnasio }) => {
+  const azul = datos.vias.find((v) => v.id === 'b-azul')!
+  const vias = [...datos.vias, { ...azul, id: 'b-azul-2' }, { ...azul, id: 'b-azul-3', sector: 'Desplome' }, { ...azul, id: 'b-viejo', activa: false }]
+  await page.route('**/rest/v1/vias*', (r) => r.fulfill({ json: vias }))
+  await gimnasio('realization')
+  const opciones = page.getByRole('menuitemcheckbox')
+  const contar = async (esperado: string[]) => {
+    await page.getByRole('button', { name: /Filtrar por dificultad/ }).click()
+    await expect(opciones).toHaveText(esperado)
+    await page.keyboard.press('Escape')
+    await expect(opciones).toHaveCount(0)
+  }
+  await contar(['Verde1', 'Azul3', 'Rojo1'])
+  await page.getByRole('button', { name: 'Placa', exact: true }).click()
+  await contar(['Azul2'])
+  await page.getByRole('button', { name: 'Desplome', exact: true }).click()
+  await contar(['Azul1', 'Rojo1'])
+  await page.getByRole('button', { name: 'Desplome', exact: true }).click()
+  await contar(['Verde1', 'Azul3', 'Rojo1'])
+})
+
 test('vía: opiniones y formulario de encadene', async ({ page, gimnasio, rpcs }) => {
   await gimnasio('v11')
   await page.getByText('Placa de prueba').click()

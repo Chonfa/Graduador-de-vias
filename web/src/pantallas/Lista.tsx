@@ -71,8 +71,9 @@ export function Lista() {
     ...g.grados.filter((x) => elegidos.includes(x)), filtro.desmontadas && t('desmontadas', g),
   ].filter(Boolean)
   const limpiar = () => cambiarFiltros({ grados: [], sector: '', proyectos: false, sinEncadenar: false, desmontadas: false })
-  const cuantos = (x: string) => vias.filter((v) => v.activa === !filtro.desmontadas && v.grado === x).length
-  // En el menú, las dificultades que tienen alguna vía (y las ya marcadas, aunque no queden).
+  // Con un sector elegido, cuenta solo las de ese sector.
+  const cuantos = (x: string) => vias.filter((v) => v.activa === !filtro.desmontadas && (!filtro.sector || v.sector === filtro.sector) && v.grado === x).length
+  // En el menú, las dificultades que tienen alguna vía ahí (y las ya marcadas, aunque no queden).
   const conVias = g.grados.filter((x) => cuantos(x) > 0 || elegidos.includes(x))
 
   const ordenes: [Orden, string][] = [
