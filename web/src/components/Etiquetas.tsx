@@ -14,8 +14,8 @@ type Tamano = keyof typeof TAMANOS
 const PUNTOS: Record<Tamano, string> = { s: 'size-2.5', m: 'size-3', l: 'size-4' }
 const BASE = 'inline-flex shrink-0 items-center gap-0.5 rounded-sm font-heading leading-none font-extrabold whitespace-nowrap'
 
-/** El grado marcado: negro (crema en oscuro) o, si el gimnasio usa colores, blanco con un punto del color.
- *  La letra es la misma en todos los colores y en los dos modos. */
+/** El grado marcado: negro (crema en oscuro) o, si el gimnasio usa colores, una pastilla neutra con un punto del color.
+ *  La letra es la misma en todos los colores. Blanca, salvo en oscuro fuera de las fotos, donde encandila. */
 export function GradoOficial({ g, grado, tam = 's', sobreFoto, className }: {
   g?: Gimnasio; grado: string; tam?: Tamano; sobreFoto?: boolean; className?: string
 }) {
@@ -23,8 +23,8 @@ export function GradoOficial({ g, grado, tam = 's', sobreFoto, className }: {
   return (
     <span className={cn(BASE, TAMANOS[tam], color ? 'bg-white text-[#1d1b18]' : 'bg-foreground text-background',
       color && (tam === 'l' ? 'gap-2' : 'gap-1'),
-      sobreFoto ? 'ring-2 ring-white' : color && 'ring-1 ring-black/20 ring-inset', className)}>
-      {color && <span className={cn('shrink-0 rounded-full', PUNTOS[tam])} style={{ background: color }} aria-hidden="true" />}
+      sobreFoto ? 'ring-2 ring-white' : color && 'ring-1 ring-black/20 ring-inset dark:bg-muted dark:text-foreground dark:ring-white/10', className)}>
+      {color && <span className={cn('shrink-0 rounded-full', PUNTOS[tam], !sobreFoto && 'dark:ring-1 dark:ring-white/35')} style={{ background: color }} aria-hidden="true" />}
       {grado}
     </span>
   )

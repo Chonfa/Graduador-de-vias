@@ -110,7 +110,7 @@ Principios: pensado primero para el celular y para usar con una mano, con áreas
 
 - **Tamaños:** chico de 20 px (filas, proyectos), mediano de 24 (foto de la lista y la galería; con color, chico en la lista y mediano en «Máximo», para que entre «Amarillo») y grande de 36 (foto de la vía).
 - **Forma:** Barlow Condensed 800 y radio de 6 px.
-- **Letra en Realization:** siempre `#1d1b18` sobre blanco, igual en todos los colores y en los dos modos. El color va solo en el punto (10, 12 y 16 px según el tamaño). Fuera de las fotos lleva un borde interno fino para no perderse sobre `superficie`.
+- **Letra en Realization:** `#1d1b18` sobre blanco, igual en todos los colores. En modo oscuro, fuera de las fotos («Mi escalada», formulario), va `texto` sobre `relleno-gris`, porque el blanco encandila; el punto lleva un aro fino claro para que se vea «Negro». El color va solo en el punto (10, 12 y 16 px según el tamaño). Fuera de las fotos lleva un borde interno fino para no perderse sobre `superficie`.
 - **Sobre una foto:** anillo blanco de 2 px.
 
 ### Etiquetas
